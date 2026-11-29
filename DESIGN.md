@@ -86,3 +86,6 @@
 - 포커스 링 제거, 색만으로 정보 전달, 11px 미만 글자, 영문 전용 폰트를 한글 본문에 사용.
 - `prefers-reduced-motion`을 무시하는 애니메이션.
 - 라이트/다크 한쪽에만 있는 토큰 키.
+
+## Scrollbars
+Slim pill thumb on a transparent track (12px box, 2px transparent border), color `--scrollbar-thumb` (muted foreground at 45%), `--scrollbar-thumb-hover` (accent). Defined in `tokens.css`, applied globally in `base.css` (WebKit/Blink pseudo-elements; Firefox via `scrollbar-width: thin` + `scrollbar-color`).

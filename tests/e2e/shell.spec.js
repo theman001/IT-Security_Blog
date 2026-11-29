@@ -268,3 +268,16 @@ test('webfont chunk aborted: no page error; retried once on `online`', async ({ 
   await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Pretendard')))).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('custom scrollbars: slim pill thumb on a transparent track (themed via tokens)', async ({ page }) => {
+  await page.goto('/about');
+  const g = await page.evaluate(() => {
+    const cs = (p) => getComputedStyle(document.documentElement, p);
+    return { w: cs('::-webkit-scrollbar').width, track: cs('::-webkit-scrollbar-track').backgroundColor, radius: cs('::-webkit-scrollbar-thumb').borderRadius,
+      thumb: getComputedStyle(document.documentElement).getPropertyValue('--scrollbar-thumb').trim() };
+  });
+  expect(g.w).toBe('12px');
+  expect(g.track).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  expect(g.radius).toBe('999px');
+  expect(g.thumb).toContain('color-mix');
+});

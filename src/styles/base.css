@@ -8,6 +8,35 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Scrollbars (page, code blocks, tables, nav): slim pill thumb, no track, accent on hover. */
+::-webkit-scrollbar {
+  width: var(--space-3);
+  height: var(--space-3);
+  background: transparent;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  background-clip: padding-box;
+  border: calc(var(--space-1) / 2) solid transparent;
+  border-radius: var(--radius-pill);
+  transition: background-color var(--duration-fast) var(--ease);
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--scrollbar-thumb-hover);
+}
+/* Firefox (no ::-webkit-scrollbar): standard properties */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
+
 body {
   margin: 0;
   background: var(--color-bg);

@@ -70,6 +70,9 @@
   --radius-pill: 999px;
 
   /* rules, focus, motion */
+  /* scrollbars: derived from the theme colors, so light/dark follow automatically */
+  --scrollbar-thumb: color-mix(in oklch, var(--color-fg-muted) 45%, transparent);
+  --scrollbar-thumb-hover: var(--color-accent);
   --border: 1px solid var(--color-border);
   --rule: 1px solid var(--color-border);
   --rule-strong: 2px solid var(--color-fg);
