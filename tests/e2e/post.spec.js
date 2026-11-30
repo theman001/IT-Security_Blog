@@ -570,3 +570,19 @@ test('sidebar: the guide line under an open folder sits exactly under the tip of
     expect(Math.abs(m.tip - m.line)).toBeLessThanOrEqual(0.5);
   }
 });
+
+test('tablet widths: the sidebar <details> and the TOC <details> share the same width cap', async ({ page }) => {
+  await mockPost(page, [tech]);
+  for (const width of [1190, 1100, 900, 700]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(href(tech.post.slug));
+    await expect(page.locator('details.post-sidenav-mobile')).toBeVisible();
+    await expect(page.locator('details.post-toc-mobile')).toBeVisible();
+    // one synchronous read: the cap is in ch, so it moves when the webfont lands; both boxes must move together
+    const [a, b] = await page.evaluate(() => ['details.post-sidenav-mobile', 'details.post-toc-mobile'].map((s) => document.querySelector(s).getBoundingClientRect().width));
+    expect(Math.abs(a - b), `width @${width}`).toBeLessThan(1);
+  }
+  // at the widest of these the cap (not the viewport) decides: narrower than the container
+  await page.setViewportSize({ width: 1190, height: 900 });
+  expect(await page.locator('details.post-sidenav-mobile').evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(1000);
+});
