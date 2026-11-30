@@ -245,6 +245,7 @@
   display: none; /* >= 1280px only: a reserved left column; below that the collapsible copy is used */
 }
 .post-sidenav-mobile {
+  max-width: var(--measure-tech); /* same cap as .post-toc-mobile */
   margin-bottom: var(--space-4);
   border: var(--border);
   border-radius: var(--radius-md);
