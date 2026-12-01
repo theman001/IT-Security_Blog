@@ -6,6 +6,7 @@
 // remaining decoded segments joined with '/' (params['*'] === 'a/b/c'); it needs >= 1 segment.
 // `route('*', page)` registers the not-found page. Routes match in registration order.
 import { escapeHtml } from './lib/escape.js';
+import { withTransition } from './lib/motion.js';
 
 import { SITE, HOME_TITLE } from './lib/site.js';
 const routes = [];
@@ -97,10 +98,8 @@ async function show(initial = false, animate = !initial) {
     }
     scrollToHash(); // after the reset above, so a deep link is not overwritten
   };
-  // Cross-fade via the View Transitions API; browsers without it (or reduced motion) swap instantly.
-  if (animate && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    await document.startViewTransition(swap).updateCallbackDone;
-  } else swap();
+  if (animate) await withTransition(swap);
+  else swap();
 }
 
 // Scroll to the element named by location.hash (the browser could not: the content did not exist yet).

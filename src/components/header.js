@@ -1,4 +1,5 @@
 import { getTheme, toggleTheme } from '../lib/theme.js';
+import { withTransition } from '../lib/motion.js';
 import { onNavigate } from '../router.js';
 import { SITE, SITE_SUBTITLE } from '../lib/site.js';
 
@@ -35,7 +36,7 @@ export function mountHeader(el) {
   const btn = el.querySelector('.theme-toggle');
   const sync = () => btn.setAttribute('aria-pressed', String(getTheme() === 'dark'));
   sync();
-  btn.addEventListener('click', () => (toggleTheme(), sync()));
+  btn.addEventListener('click', () => withTransition(() => (toggleTheme(), sync())));
   // With an explicit data-theme getTheme() ignores the OS, so this only matters when none is set.
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', sync);
   onNavigate((pathname) => {

@@ -155,7 +155,8 @@ test('stale async load never renders after a newer navigation', async ({ page })
   await expect(page.locator('#main')).not.toContainText('slow-data');
 });
 
-test('navigation cross-fades via View Transitions; reduced motion swaps without one', async ({ page }) => {
+test('navigation and theme toggle cross-fade via View Transitions; reduced motion skips them', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
   await setup(page);
   await page.evaluate(() => {
@@ -163,13 +164,20 @@ test('navigation cross-fades via View Transitions; reduced motion swaps without 
     const orig = document.startViewTransition.bind(document);
     document.startViewTransition = (cb) => (window.vt++, orig(cb));
   });
+  const html = page.locator('html');
+  const toggle = page.locator('.theme-toggle');
   await page.evaluate(() => window.go('/a'));
   await expect(page.locator('#main h1')).toHaveText('A');
-  expect(await page.evaluate(() => window.vt)).toBe(1);
+  await toggle.click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => window.vt)).toBe(2);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(() => window.go('/b'));
   await expect(page.locator('#main h1')).toHaveText('B');
-  expect(await page.evaluate(() => window.vt)).toBe(1);
+  await toggle.click();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  expect(await page.evaluate(() => window.vt)).toBe(2);
 });
 
 test('a transition overtaken by a newer navigation never mounts its page', async ({ page }) => {
