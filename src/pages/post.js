@@ -6,6 +6,7 @@ import { categoryHref, postHref } from '../lib/urls.js';
 import { postLayoutHtml, sectionOfSlug } from '../lib/post-header.js';
 import { buildToc, observeToc } from '../components/toc.js';
 import { relatedByHtml } from '../components/related-card.js';
+import { SECTIONS } from '../content/sections.js';
 import { sidenavHtml } from '../components/sidenav.js';
 import { mountNotFound, notFoundView } from './not-found.js';
 
@@ -78,7 +79,7 @@ export default {
       html: postLayoutHtml(post, {
         related,
         bodyHtml: data.bodyHtml,
-        tailHtml: `${essay ? '' : relatedByHtml(relatedBy)}\n${navHtml(data, post.slug, essay)}`,
+        tailHtml: `${essay ? '' : relatedByHtml(relatedBy, (sec) => SECTIONS[sec]?.title)}\n${navHtml(data, post.slug, essay)}`,
       }),
     };
   },

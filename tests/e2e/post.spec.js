@@ -147,7 +147,7 @@ test('relatedBy: box after the body for tech, absent when empty', async ({ page 
   await page.goto(href(tech.post.slug));
   const box = page.locator('.related-by');
   await expect(box).toBeVisible();
-  await expect(box.getByRole('heading', { name: '이 글에서 이어진 사유' })).toBeVisible();
+  await expect(box.getByRole('heading', { name: '이 글에서 이어진 글' })).toBeVisible();
   await expect(box.locator('.related-card')).toHaveCount(tech.relatedBy.length);
   await expect(box.locator('.related-card a')).toHaveAttribute('href', href(tech.relatedBy[0].slug));
   const after = await page.evaluate(() => document.querySelector('.article').compareDocumentPosition(document.querySelector('.related-by')));
@@ -155,6 +155,17 @@ test('relatedBy: box after the body for tech, absent when empty', async ({ page 
   await page.goto(href('tech/security/empty'));
   await expect(page.locator('h1')).toBeVisible();
   await expect(page.locator('.related-by')).toHaveCount(0);
+});
+
+test('relatedBy: heading is neutral and every card carries its own section label (기술/동향/사유)', async ({ page }) => {
+  const card = (slug, title) => ({ ...tech.relatedBy[0], slug, title });
+  const mixed = clone(tech, {}, { relatedBy: [card('trends/ai/a', '동향 글'), card('tech/security/b', '기술 글'), card('essays/thoughts/c', '사유 글')].map((c) => ({ ...c, section: c.slug.split('/')[0] })) });
+  await mockPost(page, [mixed]);
+  await page.goto(href(tech.post.slug));
+  const box = page.locator('.related-by');
+  await expect(box.getByRole('heading', { name: '이 글에서 이어진 글' })).toBeVisible();
+  await expect(box).not.toContainText('이어진 사유');
+  await expect(box.locator('.related-card .related-card__label')).toHaveText(['동향', '기술', '사유']);
 });
 
 test('prev / 목록 / next hrefs round-trip the encoding', async ({ page }) => {

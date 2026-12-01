@@ -9,11 +9,11 @@ export const relatedCardHtml = (r, label) => `<article class="related-card">
   <time class="related-card__date" datetime="${e(r.date)}">${e(r.date)}</time>
 </article>`;
 
-/** "이 글에서 이어진 사유" box with one card per post; empty list -> ''. */
-export const relatedByHtml = (list) =>
+/** "이 글에서 이어진 글" box, one card per post, each labelled with its section (titleOf(section), e.g. 기술/동향/사유); empty list -> ''. */
+export const relatedByHtml = (list, titleOf = () => '') =>
   list?.length
     ? `<section class="related-by" aria-labelledby="related-by-h">
-  <h2 id="related-by-h" class="related-card__label">이 글에서 이어진 사유</h2>
-  ${list.map((r) => relatedCardHtml(r)).join('')}
+  <h2 id="related-by-h" class="related-card__label">이 글에서 이어진 글</h2>
+  ${list.map((r) => relatedCardHtml(r, titleOf(r.section))).join('')}
 </section>`
     : '';
