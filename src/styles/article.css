@@ -161,7 +161,8 @@
   border-radius: var(--radius-sm);
   font: inherit;
   cursor: pointer;
-  transition: background var(--duration-fast) var(--ease);
+  transition: background var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
 }
 .code-block__copy:hover {
   background: var(--color-surface);

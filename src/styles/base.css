@@ -94,6 +94,19 @@ a:hover {
   outline-offset: var(--space-1);
 }
 
+/* Motion: View Transitions cross-fade for SPA pages and the theme toggle (src/lib/motion.js; skipped under reduced motion) and button press. */
+::view-transition-group(root) {
+  animation-duration: var(--duration-base);
+  animation-timing-function: var(--ease);
+}
+button {
+  transition: transform var(--duration-fast) var(--ease);
+}
+button:not(:disabled):active,
+.support-widget:active {
+  transform: scale(0.97);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -98,7 +98,8 @@ body {
   font-family: var(--font-support);
   font-size: var(--text-base);
   text-decoration: none;
-  transition: background-color var(--duration-fast) var(--ease);
+  transition: background-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
 }
 .support-widget:hover {
   background: var(--color-surface);
@@ -171,7 +172,8 @@ body {
   background: transparent;
   color: var(--color-fg);
   cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease);
+  transition: background-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
 }
 .theme-toggle:hover {
   background: var(--color-surface);
