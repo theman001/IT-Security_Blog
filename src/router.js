@@ -51,7 +51,7 @@ function match(pathname) {
   return { page: notFoundPage, params: {} };
 }
 
-async function show(initial = false) {
+async function show(initial = false, animate = !initial) {
   const id = ++navId;
   const url = new URL(location.href);
   lastKey = url.pathname + url.search;
@@ -75,25 +75,32 @@ async function show(initial = false) {
     };
   }
   const main = document.getElementById('main');
-  main.innerHTML = out.html;
-  document.title = out.title ? `${out.title} - ${SITE}` : HOME_TITLE;
-  current = page;
-  try {
-    page?.mount?.(main, data);
-  } catch (err) {
+  const swap = () => {
+    if (id !== navId) return; // a newer navigation started while the transition waited for its snapshot
+    main.innerHTML = out.html;
+    document.title = out.title ? `${out.title} - ${SITE}` : HOME_TITLE;
+    current = page;
     try {
-      page.unmount?.(); // release whatever mount() set up before it threw
-    } catch {
-      // already failing; keep showing the mount error
+      page?.mount?.(main, data);
+    } catch (err) {
+      try {
+        page.unmount?.(); // release whatever mount() set up before it threw
+      } catch {
+        // already failing; keep showing the mount error
+      }
+      current = null;
+      main.innerHTML = `<p role="alert">${escapeHtml(err?.message || '문제가 발생했습니다.')}</p>`;
     }
-    current = null;
-    main.innerHTML = `<p role="alert">${escapeHtml(err?.message || '문제가 발생했습니다.')}</p>`;
-  }
-  if (!initial) {
-    main.focus();
-    scrollTo(0, 0);
-  }
-  scrollToHash(); // after the reset above, so a deep link is not overwritten
+    if (!initial) {
+      main.focus();
+      scrollTo(0, 0);
+    }
+    scrollToHash(); // after the reset above, so a deep link is not overwritten
+  };
+  // Cross-fade via the View Transitions API; browsers without it (or reduced motion) swap instantly.
+  if (animate && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    await document.startViewTransition(swap).updateCallbackDone;
+  } else swap();
 }
 
 // Scroll to the element named by location.hash (the browser could not: the content did not exist yet).
@@ -129,8 +136,9 @@ export function start() {
     }
     navigate(u.pathname + u.search + u.hash);
   });
-  addEventListener('popstate', () => {
-    if (location.pathname + location.search !== lastKey) show();
+  addEventListener('popstate', (e) => {
+    // skip our fade when the browser already animated the gesture (e.g. iOS swipe back)
+    if (location.pathname + location.search !== lastKey) show(false, !e.hasUAVisualTransition);
   });
   return show(true);
 }

@@ -155,6 +155,48 @@ test('stale async load never renders after a newer navigation', async ({ page })
   await expect(page.locator('#main')).not.toContainText('slow-data');
 });
 
+test('navigation cross-fades via View Transitions; reduced motion swaps without one', async ({ page }) => {
+  await page.goto('/');
+  await setup(page);
+  await page.evaluate(() => {
+    window.vt = 0;
+    const orig = document.startViewTransition.bind(document);
+    document.startViewTransition = (cb) => (window.vt++, orig(cb));
+  });
+  await page.evaluate(() => window.go('/a'));
+  await expect(page.locator('#main h1')).toHaveText('A');
+  expect(await page.evaluate(() => window.vt)).toBe(1);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => window.go('/b'));
+  await expect(page.locator('#main h1')).toHaveText('B');
+  expect(await page.evaluate(() => window.vt)).toBe(1);
+});
+
+test('a transition overtaken by a newer navigation never mounts its page', async ({ page }) => {
+  await page.goto('/');
+  await setup(page);
+  await page.evaluate(async () => {
+    const { route } = await import('/src/router.js');
+    const w = window;
+    w.mounts = [];
+    const mk = (t) => ({ render: () => ({ title: t, html: `<h1>${t}</h1>` }), mount: () => w.mounts.push(t) });
+    route('/va', mk('VA'));
+    route('/vb', mk('VB'));
+    // start /vb while /va's transition still waits to run its DOM update
+    const orig = document.startViewTransition.bind(document);
+    document.startViewTransition = (cb) => {
+      const t = orig(cb);
+      if (location.pathname === '/va') w.go('/vb');
+      return t;
+    };
+  });
+  await page.evaluate(() => { window.go('/va'); });
+  await expect(page.locator('#main h1')).toHaveText('VB');
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => window.mounts)).toEqual(['VB']);
+  await expect(page).toHaveTitle('VB - TheMan의 Patch Notes');
+});
+
 test('load error renders escaped message and navigation keeps working', async ({ page }) => {
   await page.goto('/');
   await setup(page);

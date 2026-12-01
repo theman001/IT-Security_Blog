@@ -86,3 +86,23 @@
   text-decoration: underline;
   text-underline-offset: var(--space-1);
 }
+
+/* Scroll reveal for list cards: fade/rise while entering the viewport. Cards already on screen are
+   fully visible from the first frame; browsers without scroll-driven animations show them static. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .post-card,
+    .post-row,
+    .pull-quote {
+      animation: card-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+@keyframes card-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-4));
+  }
+}

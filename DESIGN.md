@@ -61,6 +61,9 @@
 - 반경: `--radius-sm: 0.25rem`, `--radius-md: 0.5rem`, `--radius-pill: 999px`(칩/태그만).
 - 선: `--border: 1px solid var(--color-border)`, 강조 선 `--rule-strong: 2px solid var(--color-fg)`(마스트헤드).
 - 모션: `--duration-fast: 120ms`, `--duration-base: 200ms`, `--ease: cubic-bezier(0.2, 0, 0, 1)`. `prefers-reduced-motion: reduce`에서는 모든 transition/animation을 0으로(읽기 진행선 포함).
+  - 페이지 전환: SPA 이동 시 View Transitions API 크로스페이드(`--duration-base`, `router.js`). 첫 로드, reduced motion, 브라우저가 이미 제스처 전환을 보여준 뒤로가기(`hasUAVisualTransition`)에서는 생략. 미지원 브라우저는 즉시 교체.
+  - 버튼 누름: `button`, `.support-widget`이 `:active`에서 `scale(0.97)`(`--duration-fast`).
+  - 스크롤: 목록 카드(`.post-card`, `.post-row`, `.pull-quote`)만 화면에 들어올 때 투명도와 `--space-4` 상승(scroll-driven `animation-timeline: view()`, 미지원 브라우저는 정지 상태). 글 본문에는 스크롤 모션을 넣지 않는다. 애니메이션 라이브러리는 쓰지 않는다.
 - 브레이크포인트(미디어쿼리 값은 변수 불가이므로 문서화): 모바일 `<640px`, 태블릿 `<1024px`, 목차 고정은 `>=1200px`.
 - 공용 선/포커스 토큰: `--rule: 1px solid var(--color-border)`, `--focus-ring: 2px solid var(--color-focus)`.
 - 그림자는 쓰지 않는다(선과 면으로 위계). 터치 대상 최소 44x44px.
