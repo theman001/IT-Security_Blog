@@ -4,8 +4,8 @@
 
 ## 흐름
 ```
-n8n 08:50 ─> 후처리 5개 ─> 브리핑/Merge ─> 브리핑/조립 ─> 브리핑/GitHub 생성(실패 시 덮어쓰기)
-                                            └(오류)─> MM_BRIEFING_ERROR (Mattermost)
+n8n 08:50 ─> 후처리 5개 ─> MM_*_BOT 5개(기존) ─> 브리핑/Merge ─> 브리핑/조립 ─> 브리핑/GitHub 생성(실패 시 덮어쓰기)
+                                                                └(오류)─> MM_BRIEFING_ERROR (Mattermost)
 Blog_Briefing(main) push ─> GitHub Actions sync ─> Neon briefings ─> 블로그 /briefing, 홈 제목
 ```
 기존 Mattermost 전송 노드는 수정하지 않는다. 새 갈래가 실패해도 기존 5개 메시지는 나간다.
