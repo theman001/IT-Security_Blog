@@ -1,7 +1,8 @@
 import '../styles/home.css';
-import { getPosts } from '../lib/api.js';
+import { getPosts, getBriefings } from '../lib/api.js';
 import { escapeHtml as e } from '../lib/escape.js';
 import { SITE, SITE_TAGLINE } from '../lib/site.js';
+import { briefingHref, briefingTitle, BRIEFING_EMPTY } from '../lib/briefing.js';
 import { categoryHref, postHref } from '../lib/urls.js';
 import { postCardHtml, pullQuoteHtml } from '../components/post-card.js';
 
@@ -23,6 +24,16 @@ const leadHtml = (p) =>
   <p class="home-lead__excerpt">${e(p.excerpt)}</p>
   <p class="post-meta"><time datetime="${e(p.date)}">${e(p.date)}</time><span>읽는 시간 ${e(p.readingMinutes)}분</span></p>`
     : notice(p === undefined ? '불러오지 못했습니다.' : '아직 사유 글이 없습니다.');
+
+// briefing: { date } | null (none yet) | undefined (request failed). Label + one title link, nothing else.
+const briefingBlockHtml = (b) => `<section class="home-briefing" aria-labelledby="home-briefing">
+    <h2 id="home-briefing" class="home-label">브리핑</h2>
+    ${
+      b
+        ? `<a class="home-briefing__link" data-link href="${e(briefingHref(b.date))}">${e(briefingTitle(b.date))}</a>`
+        : notice(b === undefined ? '브리핑을 불러오지 못했습니다.' : BRIEFING_EMPTY)
+    }
+  </section>`;
 
 const recentHtml = (list) =>
   list?.length
@@ -49,25 +60,30 @@ const sectionHtml = ([key, label], list, empty = `아직 ${label} 글이 없습�
 export default {
   async load() {
     // one essays request feeds both the lead (first) and the Essays section (next 3)
-    const [essays, recent, tech, trends] = await Promise.all([
+    const [essays, recent, tech, trends, briefings] = await Promise.all([
       items(getPosts({ section: 'essays', limit: 4 })),
       items(getPosts({ limit: 8 })),
       items(getPosts({ section: 'tech', limit: 3 })),
       items(getPosts({ section: 'trends', limit: 3 })),
+      items(getBriefings({ limit: 1 })),
     ]);
     const first = essays ? (essays[0] ?? null) : undefined;
     return {
       lead: first,
+      briefing: briefings ? (briefings[0] ?? null) : undefined,
       recent: recent?.filter((p) => p.slug !== first?.slug).slice(0, 5) ?? null,
       sections: [tech, trends, essays && essays.slice(1)],
     };
   },
-  render({ lead, recent, sections }) {
+  render({ lead, briefing, recent, sections }) {
     return {
       title: '',
       html: `<h1 class="home-sr">${e(SITE)}: ${e(SITE_TAGLINE)}</h1>
 <div class="home-top">
-  <div class="home-lead">${leadHtml(lead)}</div>
+  <div class="home-main">
+    <div class="home-lead">${leadHtml(lead)}</div>
+    ${briefingBlockHtml(briefing)}
+  </div>
   <aside class="home-recent" aria-labelledby="home-recent">
     <h2 id="home-recent" class="home-label">최근 글</h2>
     ${recentHtml(recent)}

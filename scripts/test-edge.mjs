@@ -94,6 +94,15 @@ try {
   check('POST /about -> 405 with Allow: GET, HEAD', post405.status === 405 && post405.headers.get('allow') === 'GET, HEAD', `${post405.status} ${post405.headers.get('allow')}`);
   for (const p of ['/', '/about', '/about/', '/privacy', '/contact', '/tech', '/trends', '/essays']) check(`${p} -> 200`, (await get(p)).r.status === 200);
 
+  // Briefing: the table may be empty (200 empty state) or filled; both must be 200 + noindex. Bodies are never printed.
+  const NOINDEX = '<meta name="robots" content="noindex">';
+  const br = await get('/briefing');
+  check('/briefing -> 200 with noindex', br.r.status === 200 && br.t.includes(NOINDEX), String(br.r.status));
+  const br404 = await get('/briefing/2000-01-01');
+  check('/briefing/2000-01-01 -> 404 with noindex', br404.r.status === 404 && br404.t.includes(NOINDEX), String(br404.r.status));
+  const bl = await get('/api/briefings?limit=1');
+  check('/api/briefings?limit=1 -> 200 JSON with an items array', bl.r.status === 200 && (() => { try { return Array.isArray(JSON.parse(bl.t).items); } catch { return false; } })(), String(bl.r.status));
+
   const sm = await get('/sitemap.xml');
   check('/sitemap.xml 200 application/xml', sm.r.status === 200 && sm.r.headers.get('content-type').startsWith('application/xml'));
   const rss = await get('/rss.xml');

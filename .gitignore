@@ -17,3 +17,6 @@ playwright-report/
 blog_contents/
 __pycache__/
 *.pyc
+tests/news/
+blog_briefing/
+*.old

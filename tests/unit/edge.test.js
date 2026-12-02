@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isAssetPath, handlePost, handleCatchAll, handleSitemap, handleRss, handleRobots } from '../../functions/_lib/edge-handlers.js';
+import { isAssetPath, handleBriefing, handlePost, handleCatchAll, handleSitemap, handleRss, handleRobots } from '../../functions/_lib/edge-handlers.js';
 import { renderShell } from '../../functions/_lib/shell.js';
+import { BRIEFING_EMPTY } from '../../src/lib/briefing.js';
 
 // Fake HTMLRewriter: records handlers and applies them to a tiny fake <head>/<main>.
 class FakeHR {
@@ -226,4 +227,63 @@ test('naver-site-verification meta lives in index.html (once) and the shell rewr
   const shell = readFileSync(new URL('../../functions/_lib/shell.js', import.meta.url), 'utf8');
   const removed = shell.match(/const REPLACED = \[([^\]]*)\]/)[1];
   assert.ok(!/naver/.test(removed));
+});
+
+// ---- /briefing[/YYYY-MM-DD] ----
+const BR = { date: '2026-12-02', content_md: 'x </script><x>', prev: '2026-12-01', next: null };
+const countDb = (rows) => { const db = { n: 0, query: async () => (db.n++, rows) }; return db; };
+test('briefing: latest (also with trailing slash) -> 200 noindex, title, canonical /briefing', async () => {
+  for (const [p, params] of [['/briefing', {}], ['/briefing/', { date: [''] }]]) {
+    const r = await handleBriefing(mk(p, { params }), deps(fakeDb([BR])));
+    assert.equal(r.status, 200, p);
+    assert.ok(noindex(r), p);
+    assert.ok(r.rewrite.head.includes('<title>12월 2일 보안 브리핑 - TheMan의 Patch Notes</title>'), p);
+    assert.ok(r.rewrite.head.includes('<link rel="canonical" href="http://x/briefing">'), p);
+  }
+});
+test('briefing: dated (also with trailing slash) -> 200 noindex, canonical /briefing/<date>, inline payload escaped', async () => {
+  for (const [p, params] of [['/briefing/2026-12-02', { date: ['2026-12-02'] }], ['/briefing/2026-12-02/', { date: ['2026-12-02', ''] }]]) {
+    const r = await handleBriefing(mk(p, { params }), deps(fakeDb([BR])));
+    assert.equal(r.status, 200, p);
+    assert.ok(noindex(r), p);
+    assert.ok(r.rewrite.head.includes('href="http://x/briefing/2026-12-02"'), p);
+    assert.ok(r.rewrite.main.includes('id="briefing-data"'), p);
+    assert.ok(r.rewrite.main.includes('post--briefing'), p);
+    assert.equal(r.rewrite.main.split('</script>').length, 2); // only the closing tag of the data script
+    assert.ok(r.rewrite.main.includes('\\u003c/script>\\u003cx>'));
+  }
+});
+test('briefing: invalid paths -> 404 noindex, db never queried', async () => {
+  for (const [p, params] of [['/briefing/2026-02-30', { date: ['2026-02-30'] }], ['/briefing/x', { date: ['x'] }], ['/briefing/0000-01-01', { date: ['0000-01-01'] }], ['/briefing/2026-12-02/x', { date: ['2026-12-02', 'x'] }]]) {
+    const db = countDb([BR]);
+    const r = await handleBriefing(mk(p, { params }), deps(db));
+    assert.equal(r.status, 404, p);
+    assert.ok(noindex(r), p);
+    assert.equal(db.n, 0, p);
+  }
+});
+test('briefing: missing date -> 404 noindex; empty table latest -> 200 noindex with empty text', async () => {
+  const r = await handleBriefing(mk('/briefing/2026-12-02', { params: { date: ['2026-12-02'] } }), deps(fakeDb([])));
+  assert.equal(r.status, 404);
+  assert.ok(noindex(r));
+  const e = await handleBriefing(mk('/briefing'), deps(fakeDb([])));
+  assert.equal(e.status, 200);
+  assert.ok(noindex(e));
+  assert.ok(e.rewrite.main.includes(BRIEFING_EMPTY));
+});
+test('briefing: db error -> 500 noindex no-store; POST -> 405', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const r = await handleBriefing(mk('/briefing'), throwing);
+  assert.equal(r.status, 500);
+  assert.ok(noindex(r));
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+  const p = await handleBriefing(mk('/briefing', { method: 'POST' }), deps(fakeDb([BR])));
+  assert.equal(p.status, 405);
+  assert.equal(p.headers.get('allow'), 'GET, HEAD');
+});
+test('briefing is not in sitemap or rss', async () => {
+  const sm = await (await handleSitemap(mk('/sitemap.xml'), deps(fakeDb([{ slug: 'tech', name: 'T' }], [])))).text();
+  assert.ok(!sm.includes('/briefing'));
+  const rss = await (await handleRss(mk('/rss.xml'), deps(fakeDb([])))).text();
+  assert.ok(!rss.includes('/briefing'));
 });

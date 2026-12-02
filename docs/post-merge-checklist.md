@@ -6,6 +6,14 @@
 
 > **중요: 콘텐츠 DB는 이미 바뀌어 있다.** Blog_Contents sync가 운영 DB의 내용을 새 샘플 글(`sample-*`)로 교체했다. **옛(live) 프론트도 같은 DB를 읽는다.** 병합 전부터 옛 사이트에는 새 샘플 글이 보일 수 있다. 샘플 글 제거는 Blog_Contents에서 해당 파일을 삭제해 병합하면 sync가 행을 삭제한다. 런칭 전에 지울지 후에 지울지는 사용자가 결정한다. 이 레포에서 DB를 직접 고치지 않는다.
 
+## 0. 일일 브리핑 사용자 작업 ([briefing-repo.md](briefing-repo.md))
+병합 전부터 진행해도 된다(sync는 병합과 무관하게 데이터를 쌓는다).
+- [ ] Neon SQL Editor(소유자)에서 `docs/sql/briefings.sql` 실행(테이블, GRANT, `briefing_writer`), 이어서 Data API 역할 정리(모든 public 테이블/시퀀스/함수 + `neondb_owner` 기본 권한 REVOKE, SQL과 확인 쿼리는 [briefing-repo.md](briefing-repo.md#db-권한)) 후 `information_schema.role_table_grants`, `pg_default_acl` 조회로 확인(2026-12-02 실행 완료). Data API를 쓰지 않으면 Neon 콘솔에서 끄는 것도 좋다
+- [ ] private 레포 `Blog_Briefing` 생성, push, secret `DATABASE_URL`(`briefing_writer`) 등록
+- [ ] n8n 노드 적용: 운영 워크플로우 **복제본**(MM 봇 비활성화)에 먼저 붙여 넣어 수동 실행 -> 커밋, Actions, DB 행 확인 -> 운영에 적용
+- [ ] 첫 브리핑이 사이트 `/briefing`에 보이고(병합 전에는 프리뷰 `https://renewal.it-security-blog.pages.dev/briefing`, 병합 후 운영 도메인), `curl -s https://<도메인>/briefing | grep noindex`로 noindex를 확인하며, 홈에 제목이 나온다
+- [ ] 안 보이면 Cloudflare Purge Cache(`/briefing`, `/api/briefings*`, `/`)
+
 ## 1. 배포 전 환경변수 (Cloudflare Pages -> Settings -> Environment variables)
 - [ ] Production: `DATABASE_URL`(읽기 전용 `app_reader`), `NODE_VERSION=22`
 - [ ] Production: `SITE_URL=https://<도메인>` (끝 슬래시 없이. 없으면 pages.dev와 중복 색인 위험)

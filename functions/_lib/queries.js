@@ -133,3 +133,20 @@ export const listSitemapEntries = (db) =>
 export async function isUrlReferenced(db, url) {
   return (await db.query('SELECT 1 AS ok FROM reports WHERE strpos(content_md, $1) > 0 LIMIT 1', [url])).length > 0;
 }
+
+export const listBriefings = (db, { limit }) =>
+  db.query(`SELECT to_char(date, 'YYYY-MM-DD') AS date FROM briefings ORDER BY date DESC LIMIT $1::int`, [limit]);
+
+// date = null -> the latest briefing. prev/next: neighbouring briefing dates (or null).
+export async function getBriefing(db, date) {
+  const rows = await db.query(
+    `SELECT to_char(b.date, 'YYYY-MM-DD') AS date, b.content_md,
+       (SELECT to_char(max(p.date), 'YYYY-MM-DD') FROM briefings p WHERE p.date < b.date) AS prev,
+       (SELECT to_char(min(n.date), 'YYYY-MM-DD') FROM briefings n WHERE n.date > b.date) AS next
+     FROM briefings b
+     WHERE b.date = COALESCE($1::date, (SELECT max(date) FROM briefings))`,
+    [date],
+  );
+  const r = rows[0];
+  return r ? { date: r.date, content: r.content_md, prev: r.prev ?? null, next: r.next ?? null } : null;
+}

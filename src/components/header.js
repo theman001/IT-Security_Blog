@@ -2,13 +2,14 @@ import { getTheme, toggleTheme } from '../lib/theme.js';
 import { withTransition } from '../lib/motion.js';
 import { onNavigate } from '../router.js';
 import { SITE, SITE_SUBTITLE } from '../lib/site.js';
+import { BRIEFING_LABEL } from '../lib/briefing.js';
 
 const SECTIONS = [
   ['', 'Home'],
   ['tech', 'Tech'],
   ['trends', 'Trends'],
   ['essays', 'Essays'],
-  ['about', 'About'],
+  ['briefing', BRIEFING_LABEL],
 ];
 
 // Moon while the theme is light (click = go dark), sun while dark; CSS picks one from aria-pressed. Strokes use currentColor, so the icon follows the theme tokens.

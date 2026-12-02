@@ -1,8 +1,9 @@
 import { fail } from './http.js';
 import { decodeSlug } from './slug.js';
-import { getPost, listCategories, listPosts, listSitemapEntries } from './queries.js';
+import { getBriefing, getPost, listCategories, listPosts, listSitemapEntries } from './queries.js';
 import { renderShell } from './shell.js';
 import { postLayoutHtml } from '../../src/lib/post-header.js';
+import { BRIEFING_DESCRIPTION, BRIEFING_EMPTY, briefingHref, briefingLayoutHtml, briefingTitle, isBriefingDate } from '../../src/lib/briefing.js';
 import { SECTIONS } from './sections.js';
 import { DEFAULT_DESCRIPTION, SITE, buildRss, buildSitemap, headTagsHtml, metaTags, pageMeta, siteOrigin } from './seo.js';
 
@@ -32,7 +33,7 @@ async function guarded(ctx, deps, run, onError) {
 const shell500 = (ctx, deps) => () => renderShell(ctx.env, ctx.request, { status: 500, noindex: true, cache: 'none' }, deps.HTMLRewriter);
 
 // Same payload as /api/posts/<slug>, so the SPA can skip that request. `<` escaped: no </script> breakout.
-const inlineData = (out) => `<script type="application/json" id="post-data">${JSON.stringify(out).replace(/</g, '\\u003c')}</script>`;
+const inlineData = (out, id = 'post-data') => `<script type="application/json" id="${id}">${JSON.stringify(out).replace(/</g, '\\u003c')}</script>`;
 
 export const handlePost = (ctx, deps) =>
   guarded(ctx, deps, async () => {
@@ -41,6 +42,22 @@ export const handlePost = (ctx, deps) =>
     const out = await getPost(deps.getDb(ctx.env), slug);
     if (!out) return notFound(ctx, deps);
     return page(ctx, deps, metaTags(out, siteOrigin(ctx.env, ctx.request)), { mainHtml: postLayoutHtml(out.post, { related: out.related }) + inlineData(out) });
+  }, shell500(ctx, deps));
+
+// /briefing[/YYYY-MM-DD]: always noindex (not in sitemap/RSS). Latest canonical is /briefing.
+export const handleBriefing = (ctx, deps) =>
+  guarded(ctx, deps, async () => {
+    const parts = asParts(ctx.params?.date).filter(Boolean); // Pages may append '' for a trailing slash
+    if (parts.length > 1 || (parts.length && !isBriefingDate(parts[0]))) return notFound(ctx, deps);
+    const latest = !parts.length;
+    const out = await getBriefing(deps.getDb(ctx.env), latest ? null : parts[0]);
+    if (!out) {
+      if (!latest) return notFound(ctx, deps);
+      const meta = pageMeta({ title: 'Briefing', description: BRIEFING_DESCRIPTION, path: '/briefing' }, siteOrigin(ctx.env, ctx.request));
+      return page(ctx, deps, meta, { noindex: true, mainHtml: `<p class="briefing-empty">${BRIEFING_EMPTY}</p>` });
+    }
+    const meta = pageMeta({ title: briefingTitle(out.date), description: BRIEFING_DESCRIPTION, path: latest ? '/briefing' : briefingHref(out.date) }, siteOrigin(ctx.env, ctx.request));
+    return page(ctx, deps, meta, { noindex: true, mainHtml: briefingLayoutHtml(out) + inlineData(out, 'briefing-data') });
   }, shell500(ctx, deps));
 
 // Static-file lookups (served by Pages, never edge-cached by us); `/categories/*` may contain dots.

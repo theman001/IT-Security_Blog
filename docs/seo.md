@@ -48,9 +48,13 @@ curl -sI https://<운영 도메인>/tech | grep -i -E 'x-edge-cache|cf-cache-sta
 | `/tech` `/trends` `/essays` | `<섹션 제목> - TheMan의 Patch Notes` | 섹션 설명(`functions/_lib/sections.js`) | website | 없음 |
 | `/categories/<섹션>/<하위>` | `<카테고리명> - TheMan의 Patch Notes` | 사이트 기본 설명 | website | 없음 |
 | `/posts/<slug>` | `<글 제목> - TheMan의 Patch Notes` | 글 `description`, 없으면 본문 앞부분 요약 | article (+`article:published_time`) | `BlogPosting`: headline, datePublished, dateModified(=글 날짜), description, url, mainEntityOfPage, author(Person, 사이트명), keywords(태그), articleSection |
+| `/briefing`, `/briefing/<날짜>` | `<M>월 <D>일 보안 브리핑 - TheMan의 Patch Notes` | 고정 문구(국내외 보안 뉴스, 보안 공지, 취약점, 랜섬웨어 동향 브리핑) | website | 없음. **항상 `<meta name="robots" content="noindex">`** |
 | 404 / 500 | 셸 기본값 | 셸 기본값 | - | 없음. `<meta name="robots" content="noindex">` 추가 |
 
 글 페이지는 추가로 글 헤더를 프리렌더하고 API 페이로드를 인라인한다(LCP와 요청 수 개선). JSON-LD의 `<`는 `\u003c`로 이스케이프된다.
+
+### 브리핑 noindex 정책
+브리핑(`/briefing*`)은 자동 생성된 AI 요약이라 검색에 내보내지 않는다(사이트 품질 평가 보호). HTML은 항상 noindex, sitemap/RSS에는 넣지 않는다(`reports`만 읽으므로 자동으로 빠지고 테스트로 고정). **robots.txt로 막지 않는다**: 막으면 크롤러가 페이지를 읽지 못해 noindex를 볼 수 없다. 운영: [briefing-repo.md](briefing-repo.md).
 
 ## 3-1. SEO 한계
 글 본문은 JSON(`#post-data`)으로 브라우저에 전달되어 클라이언트에서 렌더된다. 첫 HTML에는 글 헤더와 description만 들어 있으므로, JS를 실행하지 않는 크롤러(네이버 일부 포함 가능)는 헤더와 description만 색인할 수 있다. 완화책은 서버 측 본문 프리렌더(후속 작업).

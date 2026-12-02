@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { fixture, mockPosts, mockPost } from './mock-api.js';
+import { fixture, mockPosts, mockPost, mockBriefings } from './mock-api.js';
 
 const normal = fixture('posts-normal');
 const xss = fixture('posts-xss');
@@ -173,12 +173,13 @@ test('header: Home link is first, left of Tech, and current on the home page onl
   await mockPosts(page, normal);
   await page.goto('/');
   const links = page.locator('.site-header__nav a');
-  await expect(links).toHaveText(['Home', 'Tech', 'Trends', 'Essays', 'About']);
+  await expect(links).toHaveText(['Home', 'Tech', 'Trends', 'Essays', 'Briefing']);
   await expect(links.first()).toHaveAttribute('href', '/');
   await expect(links.first()).toHaveAttribute('aria-current', 'page');
-  await page.goto('/about');
+  await mockBriefings(page);
+  await page.goto('/briefing');
   await expect(links.first()).not.toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('.site-header__nav a[href="/about"]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.site-header__nav a[href="/briefing"]')).toHaveAttribute('aria-current', 'page');
 });
 
 test('theme toggle: icon (not text), follows the theme colors, swaps moon/sun', async ({ page }) => {

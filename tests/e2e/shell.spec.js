@@ -86,7 +86,7 @@ test('header links navigate and mark aria-current', async ({ page }) => {
   await setup(page);
   await page.evaluate(async () => {
     const { route } = await import('/src/router.js');
-    route('/about', { render: () => ({ title: 'About', html: '<h1>About</h1>' }) });
+    route('/briefing', { render: () => ({ title: 'Briefing', html: '<h1>Briefing</h1>' }) });
     route('/tech', { render: () => ({ title: 'Tech', html: '<h1>Tech</h1>' }) });
     window.go('/');
   });
@@ -94,15 +94,15 @@ test('header links navigate and mark aria-current', async ({ page }) => {
   const nav = page.locator('header nav');
   await expect(nav.locator('[aria-current="page"]')).toHaveText('Home'); // the home page marks Home only
   await expect(nav.locator('[aria-current]')).toHaveCount(1);
-  await nav.getByRole('link', { name: 'About' }).click();
-  await expect(page).toHaveURL(/\/about$/);
-  await expect(nav.locator('[aria-current="page"]')).toHaveText('About');
+  await nav.getByRole('link', { name: 'Briefing' }).click();
+  await expect(page).toHaveURL(/\/briefing$/);
+  await expect(nav.locator('[aria-current="page"]')).toHaveText('Briefing');
   await nav.getByRole('link', { name: 'Tech' }).click();
   await expect(nav.locator('[aria-current="page"]')).toHaveText('Tech');
   await expect(nav.locator('[aria-current]')).toHaveCount(1);
-  expect(await nav.getByRole('link').allTextContents()).toEqual(['Home', 'Tech', 'Trends', 'Essays', 'About']);
+  expect(await nav.getByRole('link').allTextContents()).toEqual(['Home', 'Tech', 'Trends', 'Essays', 'Briefing']);
   await page.goBack();
-  await expect(nav.locator('[aria-current="page"]')).toHaveText('About');
+  await expect(nav.locator('[aria-current="page"]')).toHaveText('Briefing');
 });
 
 test('back/forward re-render without reload', async ({ page }) => {

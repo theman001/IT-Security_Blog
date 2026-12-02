@@ -99,8 +99,18 @@ Category = {
 - 오류: 잘못된 url 400, 글에 없는 url 404, 상대 사이트 응답 실패/HTML 아님/타임아웃 502(`upstream_failed`, 저장 안 함), DB 오류 500. 클라이언트는 어떤 오류든 카드를 도메인+링크 그대로 둔다.
 - 캐시: 성공(200)은 엣지에 **24시간**(`ttl: 86400`) 저장, 404는 60초. 구현: `functions/_lib/link-preview.js`, `functions/api/link-preview.js`.
 
+## `GET /api/briefings?limit=` · `GET /api/briefings/latest|YYYY-MM-DD`
+하루 한 번 올라오는 보안 브리핑(Neon `briefings` 테이블, `docs/sql/briefings.sql`). 목록과 상세 두 가지다.
+```json
+{ "items": [{ "date": "YYYY-MM-DD" }] }
+{ "date": "YYYY-MM-DD", "content": string, "prev": "YYYY-MM-DD" | null, "next": "YYYY-MM-DD" | null }
+```
+- 목록: 날짜 내림차순, `limit` 1-1000(기본 1000, 숫자 4자리까지만 허용). 본문은 SELECT하지 않는다. 상세: `latest`는 가장 최근 것, 날짜는 실제 달력 날짜만 허용한다(`2026-02-30`, `2026-1-2` 등은 400). `content`는 마크다운 원문(클라이언트가 `marked` -> DOMPurify). `prev`/`next`는 이웃 브리핑 날짜.
+- 오류: 잘못된 limit/날짜 400(DB 조회 없음), 없는 날짜 404, 경로 세그먼트가 2개 이상이면 404, DB 오류 500. GET 외 405(`Allow: GET`). 끝 슬래시(`''` 세그먼트)는 무시한다.
+- 캐시: 기본 엣지 캐시(성공 600초). 구현: `listBriefings`/`getBriefing`(`functions/_lib/queries.js`), `handleBriefings`, `functions/api/briefings/[[date]].js`. 날짜는 `to_char(date,'YYYY-MM-DD')`, 값은 `$n` 바인딩.
+
 ## 엣지 캐시
-Cloudflare는 Pages Function이 만든 응답을 `Cache-Control: s-maxage`만으로는 캐시하지 않는다(Cache API를 직접 써야 한다). 그래서 `functions/_lib/cache.js`의 `withEdgeCache`가 각 라우트(`/api/posts*`, `/api/categories*`, `/posts/*`, catch-all의 HTML 응답, `/sitemap.xml`, `/rss.xml`, `/robots.txt`)의 `onRequest`를 감싼다.
+Cloudflare는 Pages Function이 만든 응답을 `Cache-Control: s-maxage`만으로는 캐시하지 않는다(Cache API를 직접 써야 한다). 그래서 `functions/_lib/cache.js`의 `withEdgeCache`가 각 라우트(`/api/posts*`, `/api/categories*`, `/api/briefings*`, `/posts/*`, `/briefing*`, catch-all의 HTML 응답, `/sitemap.xml`, `/rss.xml`, `/robots.txt`)의 `onRequest`를 감싼다.
 - GET만 캐시한다(HEAD 등은 통과, `X-Edge-Cache: BYPASS`). 키는 요청 URL 전체(쿼리 포함). catch-all의 정적 파일 통과(`env.ASSETS`)는 감싸지 않는다.
 - 저장 대상은 200, 301, 404뿐이다. 400, 405, 5xx, `Cache-Control: no-store` 응답은 절대 저장하지 않는다.
 - TTL: 200/301 600초(10분), 404 60초. 저장본에만 `public, max-age=<TTL>`을 붙이고, 클라이언트에는 핸들러가 정한 원래 `Cache-Control`을 돌려준다.
@@ -116,6 +126,7 @@ Cloudflare는 Pages Function이 만든 응답을 `Cache-Control: s-maxage`만으
 | 경로 | 응답 |
 |---|---|
 | `/posts/<slug…>` (`functions/posts/[[slug]].js`) | 글이 있으면 200: title, description, canonical, OG/Twitter, JSON-LD `BlogPosting` + 글 헤더 프리렌더(`src/lib/post-header.js`, SPA와 공유) + 같은 내용의 `/api/posts/<slug>` 페이로드를 `<script type="application/json" id="post-data">`로 인라인(`<`는 `\u003c`로 이스케이프). 슬러그가 잘못됐거나 글이 없으면 404 |
+| `/briefing`, `/briefing/<YYYY-MM-DD>` (`functions/briefing/[[date]].js`) | 브리핑이 있으면 200: title `<M>월 <D>일 보안 브리핑`, 고정 description, canonical(`/briefing` 또는 `/briefing/<날짜>`), OG/Twitter(JSON-LD 없음) + 헤더 프리렌더(`src/lib/briefing.js`) + 같은 내용의 `/api/briefings/<날짜>` 페이로드를 `<script type="application/json" id="briefing-data">`로 인라인(`<`는 `\u003c`). **항상 `<meta name="robots" content="noindex">`**(sitemap/RSS/robots.txt에는 넣지 않는다). 테이블이 비어 있으면 `/briefing`은 빈 상태 문구와 함께 200 noindex. 날짜 형식이 잘못됐거나(`/briefing/2026-02-30`, `/briefing/x`), 세그먼트가 2개 이상이거나, 그 날짜가 없으면 404 noindex(잘못된 경로는 DB 조회 없음). 끝 슬래시 허용 |
 | `/`, `/about`, `/privacy`, `/contact`, `/tech`, `/trends`, `/essays`, DB에 있는 `/categories/<섹션>/<하위…>` | 200, 해당 페이지 메타(JSON-LD 없음). 끝 슬래시는 무시(`/about/` = `/about`) |
 | `/categories/<섹션>` (섹션 루트) | **301** `Location: /<섹션>` (URL 하나당 페이지 하나). 섹션 목록과 같은 화면이므로 sitemap에도 `/<섹션>`만 들어간다 |
 | `/sitemap.xml` | `application/xml`. `/`, `/about`, `/privacy`, `/contact`, 섹션 3개, 섹션 하위 카테고리, 모든 글(`<lastmod>`=글 날짜) |
