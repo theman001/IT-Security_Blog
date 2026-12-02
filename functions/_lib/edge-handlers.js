@@ -58,7 +58,7 @@ export const handleBriefing = (ctx, deps) =>
     }
     const meta = pageMeta({ title: briefingTitle(out.date), description: BRIEFING_DESCRIPTION, path: latest ? '/briefing' : briefingHref(out.date) }, siteOrigin(ctx.env, ctx.request));
     return page(ctx, deps, meta, { noindex: true, mainHtml: briefingLayoutHtml(out) + inlineData(out, 'briefing-data') });
-  }, () => renderShell(ctx.env, ctx.request, { status: 500, noindex: true, cache: 'none' }, deps.HTMLRewriter));
+  }, shell500(ctx, deps));
 
 // Static-file lookups (served by Pages, never edge-cached by us); `/categories/*` may contain dots.
 export const isAssetPath = (raw) =>

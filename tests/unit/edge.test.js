@@ -254,7 +254,7 @@ test('briefing: dated (also with trailing slash) -> 200 noindex, canonical /brie
   }
 });
 test('briefing: invalid paths -> 404 noindex, db never queried', async () => {
-  for (const [p, params] of [['/briefing/2026-02-30', { date: ['2026-02-30'] }], ['/briefing/x', { date: ['x'] }], ['/briefing/2026-12-02/x', { date: ['2026-12-02', 'x'] }]]) {
+  for (const [p, params] of [['/briefing/2026-02-30', { date: ['2026-02-30'] }], ['/briefing/x', { date: ['x'] }], ['/briefing/0000-01-01', { date: ['0000-01-01'] }], ['/briefing/2026-12-02/x', { date: ['2026-12-02', 'x'] }]]) {
     const db = countDb([BR]);
     const r = await handleBriefing(mk(p, { params }), deps(db));
     assert.equal(r.status, 404, p);

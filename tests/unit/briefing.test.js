@@ -4,7 +4,7 @@ import { isBriefingDate, briefingTitle, briefingHref, briefingLayoutHtml, BRIEFI
 
 test('isBriefingDate accepts real calendar dates only', () => {
   assert.equal(isBriefingDate('2026-12-02'), true);
-  for (const s of ['2026-02-30', '2026-1-2', '2026-12-02x', '', null, undefined, 20261202, '../x', '2026-13-01']) assert.equal(isBriefingDate(s), false, String(s));
+  for (const s of ['2026-02-30', '2026-1-2', '2026-12-02x', '', null, undefined, 20261202, '../x', '2026-13-01', '0000-01-01', '0999-01-01']) assert.equal(isBriefingDate(s), false, String(s));
 });
 test('title and href', () => {
   assert.equal(briefingTitle('2026-12-02'), '12월 2일 보안 브리핑');
