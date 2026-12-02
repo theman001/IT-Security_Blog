@@ -1,9 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { fixture, mockPosts } from './mock-api.js';
+import { fixture, mockPosts, mockBriefings } from './mock-api.js';
 
 const normal = fixture('posts-normal');
 const lead = normal.find((p) => p.section === 'essays'); // newest essay
 const section = (page, name) => page.locator(`[data-section="${name}"]`);
+
+// the home page always asks for the latest briefing; tests that care re-register (the most recent route wins)
+test.beforeEach(({ page }) => mockBriefings(page));
 
 test('title is exactly the site name', async ({ page }) => {
   await mockPosts(page, normal);
@@ -242,4 +245,56 @@ test('lead kicker: "사유" label like the other section labels + smaller foregr
   const darkFg = await page.evaluate(() => getComputedStyle(document.body).color);
   expect((await st(page.locator('.home-lead__def'))).color).toBe(darkFg);
   expect(darkFg).not.toBe(fg);
+});
+
+test('briefing: title-only block under the lead essay on desktop, about one third of the column', async ({ page }) => {
+  await mockPosts(page, normal);
+  const reqs = [];
+  page.on('request', (r) => /\/api\/briefings/.test(r.url()) && reqs.push(new URL(r.url()).pathname + new URL(r.url()).search));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const link = page.locator('.home-briefing__link');
+  await expect(link).toHaveText('12월 2일 보안 브리핑');
+  await expect(link).toHaveAttribute('href', '/briefing/2026-12-02');
+  await expect(page.locator('.home-briefing .home-label')).toHaveText('브리핑');
+  await expect(page.locator('.home-briefing .post-meta')).toHaveCount(0);
+  await expect(page.locator('.home-briefing p')).toHaveCount(0);
+  await expect(page.locator('.home-recent a[href*="briefing"]')).toHaveCount(0);
+  await expect(page.locator('.home-sections a[href*="briefing"]')).toHaveCount(0);
+  const [l, b, r] = await page.evaluate(() => ['.home-lead', '.home-briefing', '.home-recent'].map((s) => document.querySelector(s).getBoundingClientRect().toJSON()));
+  expect(b.top).toBeGreaterThanOrEqual(l.bottom - 1);
+  expect(b.x).toBe(l.x);
+  expect(b.right).toBeLessThan(r.left);
+  const ratio = b.height / (l.height + b.height);
+  expect(ratio).toBeGreaterThan(0.25);
+  expect(ratio).toBeLessThan(0.4);
+  expect(reqs).toEqual(['/api/briefings?limit=1']);
+});
+
+test('briefing: mobile order is essay, briefing, recent', async ({ page }) => {
+  await mockPosts(page, normal);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('.home-briefing__link')).toBeVisible();
+  const [l, b, r] = await page.evaluate(() => ['.home-lead', '.home-briefing', '.home-recent'].map((s) => document.querySelector(s).getBoundingClientRect().top));
+  expect(l).toBeLessThan(b);
+  expect(b).toBeLessThan(r);
+});
+
+test('briefing: failed request -> notice, essay still renders; empty -> empty notice', async ({ page }) => {
+  await mockPosts(page, normal);
+  await mockBriefings(page, { fail: true });
+  await page.goto('/');
+  await expect(page.locator('.home-briefing .home-notice')).toHaveText('브리핑을 불러오지 못했습니다.');
+  await expect(page.locator('.home-lead__title')).toBeVisible();
+  await mockBriefings(page, { empty: true });
+  await page.goto('/');
+  await expect(page.locator('.home-briefing .home-notice')).toHaveText('아직 브리핑이 없습니다.');
+  await expect(page.locator('.home-lead__title')).toBeVisible();
+});
+
+test('briefing: still rendered when there is no lead essay', async ({ page }) => {
+  await mockPosts(page, normal.filter((p) => p.section !== 'essays'));
+  await page.goto('/');
+  await expect(page.locator('.home-briefing__link')).toBeVisible();
 });
