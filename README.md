@@ -1,6 +1,6 @@
 # TheMan의 Patch Notes
 
-**IT Security Blog** · 기술을 읽고, 생각을 적는다. IT·AI·보안의 기술과 동향, 그리고 보안을 바라보는 생각을 기록하는 블로그(영문 표기 `TheMan's Patch Notes`). 세 섹션(`tech` 기술, `trends` 동향, `essays` 사유)을 가진 에디토리얼 스타일 SPA다. 글은 마크다운으로 Neon Postgres에 저장되고 Cloudflare Pages Functions가 읽기 전용으로 제공한다.
+**IT Security Blog** · 기술을 읽고, 생각을 적는다. IT·AI·보안의 기술과 동향, 그리고 보안을 바라보는 생각을 기록하는 블로그(영문 표기 `TheMan's Patch Notes`). 세 섹션(`tech` 기술, `trends` 동향, `essays` 사유)과 매일 자동으로 올라오는 보안 브리핑(`/briefing`, 검색 비노출)을 가진 에디토리얼 스타일 SPA다. 글은 마크다운으로 Neon Postgres에 저장되고 Cloudflare Pages Functions가 읽기 전용으로 제공한다.
 
 ## Stack
 - Frontend: Vanilla JS (ES modules), CSS variables(`DESIGN.md` 토큰), Vite 8. History API 라우터. 폰트는 npm 패키지 셀프 호스팅(Pretendard, Noto Serif KR, JetBrains Mono).
@@ -50,6 +50,7 @@ npm run check:bundle  # dist/ 에 DB 접속 정보·드라이버 문자열이 �
 - [docs/seo.md](docs/seo.md): 네이버/구글 등록, 캐시 퍼지, 메타 주입, Lighthouse
 - [docs/post-merge-checklist.md](docs/post-merge-checklist.md): 병합 후 체크리스트와 롤백
 - [docs/contents-repo.md](docs/contents-repo.md): Blog_Contents 구조 요약
+- [docs/briefing-repo.md](docs/briefing-repo.md): 일일 보안 브리핑(Blog_Briefing, n8n, sync, DB 권한)
 - [docs/backlog.md](docs/backlog.md): 추후 일감(후원 위젯, 방문자 통계/광고, 파비콘 등)
 - [DESIGN.md](DESIGN.md): 디자인 토큰 계약. [docs/PLAN.md](docs/PLAN.md): 구현 계획. 설계 문서: `docs/superpowers/specs/`
 
