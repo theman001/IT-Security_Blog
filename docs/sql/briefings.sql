@@ -17,3 +17,13 @@ GRANT SELECT ON briefings TO app_reader;
 -- 쓰기 전용 계정
 CREATE ROLE briefing_writer WITH LOGIN PASSWORD '<CHANGE_ME>';
 GRANT SELECT, INSERT, UPDATE, DELETE ON briefings TO briefing_writer;
+
+-- (e) Neon Data API 기본 권한 정리 (2026-12-02 실행)
+-- Data API 역할 anonymous/authenticated가 briefings, reports, categories 전부와 neondb_owner의 기본 권한을 갖고 있었다. 이 사이트는 Data API를 쓰지 않는다.
+-- REVOKE ALL ON ALL TABLES    IN SCHEMA public FROM anonymous, authenticated;
+-- REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anonymous, authenticated;
+-- REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM anonymous, authenticated;
+-- ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public REVOKE ALL ON TABLES    FROM anonymous, authenticated;
+-- ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anonymous, authenticated;
+-- ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anonymous, authenticated;
+-- 확인: pg_default_acl에는 neondb_owner tables 행 {app_reader=r/neondb_owner}만 남는다(유지). cloud_admin 행은 Neon 관리.

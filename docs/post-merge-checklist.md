@@ -8,10 +8,10 @@
 
 ## 0. 일일 브리핑 사용자 작업 ([briefing-repo.md](briefing-repo.md))
 병합 전부터 진행해도 된다(sync는 병합과 무관하게 데이터를 쌓는다).
-- [ ] Neon SQL Editor(소유자)에서 `docs/sql/briefings.sql` 실행(테이블, GRANT, `briefing_writer`), 이어서 `REVOKE ALL ON briefings FROM anonymous, authenticated;` 실행 후 `information_schema.role_table_grants` 조회로 `app_reader`/`briefing_writer`만 남았는지 확인
+- [ ] Neon SQL Editor(소유자)에서 `docs/sql/briefings.sql` 실행(테이블, GRANT, `briefing_writer`), 이어서 Data API 역할 정리(모든 public 테이블/시퀀스/함수 + `neondb_owner` 기본 권한 REVOKE, SQL과 확인 쿼리는 [briefing-repo.md](briefing-repo.md#db-권한)) 후 `information_schema.role_table_grants`, `pg_default_acl` 조회로 확인(2026-12-02 실행 완료). Data API를 쓰지 않으면 Neon 콘솔에서 끄는 것도 좋다
 - [ ] private 레포 `Blog_Briefing` 생성, push, secret `DATABASE_URL`(`briefing_writer`) 등록
 - [ ] n8n 노드 적용: 운영 워크플로우 **복제본**(MM 봇 비활성화)에 먼저 붙여 넣어 수동 실행 -> 커밋, Actions, DB 행 확인 -> 운영에 적용
-- [ ] 첫 브리핑이 사이트 `/briefing`에 보이고(`curl -s https://<도메인>/briefing | grep noindex`), 홈에 제목이 나온다
+- [ ] 첫 브리핑이 사이트 `/briefing`에 보이고(병합 전에는 프리뷰 `https://renewal.it-security-blog.pages.dev/briefing`, 병합 후 운영 도메인) `curl -s https://<도메인>/briefing | grep noindex`로 noindex 확인), 홈에 제목이 나온다
 - [ ] 안 보이면 Cloudflare Purge Cache(`/briefing`, `/api/briefings*`, `/`)
 
 ## 1. 배포 전 환경변수 (Cloudflare Pages -> Settings -> Environment variables)

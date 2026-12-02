@@ -60,6 +60,7 @@ GitHub Blog_Briefing(main) ── push ──> Actions sync ──> Neon briefin
 ```
 
 ### 5.2 n8n 변경 (기존 노드는 수정하지 않는다)
+- **구현 시 변경**: Merge 입력 1-5는 `후처리`가 아니라 `MM_*_BOT` 5개의 출력에 연결한다. n8n 실행 순서(v1)에서는 한 노드의 분기가 캔버스 위쪽부터 하나씩 실행되어, `후처리`에 달면 Merge -> 조립 -> GitHub가 마지막 Mattermost 발송보다 먼저 돌 수 있기 때문이다(발송 지연 금지). 조립은 노드 이름으로 요약을 읽으므로 데이터는 같다.
 - **브리핑/Merge**: Merge v3, append, 입력 5개. 입력 1-5에 `국내 뉴스 / 후처리`, `국외 뉴스 / 후처리`, `국내 보안 공지 / 후처리`, `취약점 / 후처리`, `랜섬웨어 / 후처리`를 연결한다(각 노드는 기존 MM 봇에도 그대로 연결). 각 `후처리`는 AI 실패 때도 항상 `{summary}` 1개를 내보내므로 Merge가 멈추지 않는다. 대기 역할만 하며, 순서는 조립 단계에서 노드 이름으로 정한다.
 - **브리핑/조립**(Code): 각 `후처리`의 `summary`를 노드 이름으로 읽어(`$('국내 뉴스 / 후처리').first().json.summary` 등) 아래 규칙으로 마크다운 1개를 만든다. 출력: `{ path, content, message }`.
   - 날짜 = 실행 시각의 KST 날짜(`$now.setZone('Asia/Seoul')`). 경로 `briefings/YYYY/YYYY-MM-DD.md`. 커밋 메시지 `briefing: YYYY-MM-DD`.

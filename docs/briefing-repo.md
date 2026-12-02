@@ -17,13 +17,15 @@ Blog_Briefing(main) push ─> GitHub Actions sync ─> Neon briefings ─> 블�
 
 ## 파일 규칙과 sync
 - 경로 `briefings/YYYY/YYYY-MM-DD.md`, 폴더 연도 = 파일 연도, 실제 달력 날짜, UTF-8, 비어 있지 않음, 512KB 이하. 하나라도 어긋나면 DB에 쓰지 않고 전체가 실패한다.
+- `briefings/` 아래에는 일반 소문자 `.md` 파일만 둔다. README, `.gitkeep`, 심볼릭 링크, `.MD` 등 그 외 항목이 있으면 sync 전체가 실패한다.
 - 파일 전체를 미러한다(md5 비교로 바뀐 것만 upsert, 파일이 없는 날짜의 행은 삭제, 트랜잭션 하나). 10건 초과 또는 50% 초과 삭제는 변수 `ALLOW_MASS_DELETE=1` 없이는 중단된다(끝나면 끈다).
 - 트리거: `main`에 `briefings/**` push, 또는 수동 `workflow_dispatch`. secret `DATABASE_URL`은 `briefing_writer` 접속 문자열이다. 로컬 확인: `DATABASE_URL=... node scripts/sync.js --dry-run`.
 
 ## n8n 노드
-`후처리` 5개 -> `브리핑/Merge`(Merge v3, 입력 5개) -> `브리핑/조립`(Code, `assemble.js`) -> `브리핑/GitHub 생성`(같은 날 파일이 있으면 `브리핑/GitHub 덮어쓰기`). 조립은 h2 5개(국내 보안 뉴스, 국외 보안 뉴스, 국내 보안 공지, 취약점, 랜섬웨어)를 고정하고, AI 실패 문구는 `_오늘은 이 항목을 정리하지 못했습니다._`로 바꾸고, 포맷 경고 문단과 앞뒤 `---`를 지우고, 내부 제목을 h3부터 오게 내린다.
-- 자격증명: GitHub fine-grained PAT(대상 레포 하나, Contents read/write만)와 Mattermost. 노드 JSON에는 자격증명이 없으니 붙여 넣은 뒤 직접 선택한다.
-- 적용 절차(사본 먼저): 운영 워크플로우 복제 -> 사본의 MM 봇 비활성화 -> `blog_briefing/n8n/briefing-nodes.json` 붙여 넣기 -> `후처리` 5개를 Merge 입력 1-5에 연결 -> 자격증명 선택, GitHub 노드 파라미터 확인 -> 수동 실행으로 커밋, Actions, DB 행 확인 -> 같은 날 재실행으로 덮어쓰기 확인 -> 운영에 적용.
+MM 봇 `MM_*_BOT` 5개의 출력 -> `브리핑/Merge`(Merge v3, 입력 5개) -> `브리핑/조립`(Code, `assemble.js`) -> `브리핑/GitHub 생성`(같은 날 파일이 있으면 `브리핑/GitHub 덮어쓰기`). 조립은 h2 5개(국내 보안 뉴스, 국외 보안 뉴스, 국내 보안 공지, 취약점, 랜섬웨어)를 고정하고, AI 실패 문구는 `_오늘은 이 항목을 정리하지 못했습니다._`로 바꾸고, 포맷 경고 문단과 앞뒤 `---`, 코드 펜스 밖의 운영용 단독 줄(`⚠️ NVD …`, `⚠️ AI 정리 실패 …`)을 지우고, 내부 제목을 h3부터 오게 내린다.
+- Merge를 `후처리`가 아니라 MM 봇 출력에 다는 이유: n8n 실행 순서(v1)는 한 노드의 분기를 캔버스 위쪽부터 하나씩 실행하므로, `후처리`에 달면 Merge -> 조립 -> GitHub가 해당 Mattermost 발송보다 먼저 돌 수 있다(발송이 늦어지면 안 된다). 조립은 요약을 `$('… 후처리')`로 이름을 지정해 읽어 Merge 입력 아이템에 의존하지 않는다. 비활성화된 MM 봇은 아이템을 통과시키므로 사본(MM 봇 비활성화)에서도 Merge에 도달한다. Workflow Settings의 Execution order가 v1인지 확인하고, 사본 실행 화면에서 MM 5개가 `브리핑/Merge`보다 먼저 실행됐는지 본다.
+- 자격증명: GitHub fine-grained PAT(대상 레포 하나, Contents read/write만)와 Mattermost. 노드 JSON에는 자격증명이 없으니 붙여 넣은 뒤 직접 선택한다. PAT를 발급할 때 만료일을 기록해 둔다. 만료되면 `MM_BRIEFING_ERROR`가 매일 알리니 n8n 자격증명에서 PAT를 갱신한다.
+- 적용 절차(사본 먼저): 운영 워크플로우 복제 -> 사본의 MM 봇 비활성화 -> `blog_briefing/n8n/briefing-nodes.json` 붙여 넣기 -> MM 봇 5개 출력을 Merge 입력 1-5에 연결 -> 자격증명 선택, GitHub 노드 파라미터 확인 -> 수동 실행으로 커밋, Actions, DB 행 확인 -> 같은 날 재실행으로 덮어쓰기 확인 -> 운영에 적용.
 - 조립 규칙을 바꿀 때는 `assemble.js` 수정 -> `node n8n/build-nodes.mjs` -> `npm test` -> 운영의 `브리핑/조립` 노드 내용 교체.
 
 ## 수정·삭제
@@ -32,14 +34,23 @@ Blog_Briefing(main) push ─> GitHub Actions sync ─> Neon briefings ─> 블�
 
 ## DB 권한
 - 스키마와 권한: `docs/sql/briefings.sql`(사용자가 Neon SQL Editor에서 소유자로 실행. 비밀번호 자리는 비워 둔다). `app_reader`는 SELECT만, `briefing_writer`는 `briefings`에 SELECT/INSERT/UPDATE/DELETE만 갖고 `reports`/`categories` 권한은 없다.
-- Neon Data API 역할 `anonymous`/`authenticated`가 새 테이블에 기본 권한(default grants)을 받는다. 의도한 상태는 `app_reader`(SELECT)와 `briefing_writer`(SELECT/INSERT/UPDATE/DELETE)만 접근 가능한 것이다. 아래로 회수하고 확인한다.
+- Neon Data API 역할 `anonymous`/`authenticated`가 `briefings`, `reports`, `categories` 전부에 권한을 갖고 있었고, `neondb_owner`의 기본 권한(default privileges: tables r, sequences S, functions f)으로 새 객체에도 자동 부여됐다. 이 사이트는 Data API를 쓰지 않는다(Functions + `app_reader`, Blog_Contents sync는 pg 연결 문자열). 의도한 상태는 `app_reader`(SELECT)와 `briefing_writer`(`briefings` 쓰기)만 접근 가능한 것이다. 2026-12-02에 아래로 정리했다(새 환경이면 다시 실행).
 ```sql
-REVOKE ALL ON briefings FROM anonymous, authenticated;
+REVOKE ALL ON ALL TABLES    IN SCHEMA public FROM anonymous, authenticated;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anonymous, authenticated;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM anonymous, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public REVOKE ALL ON TABLES    FROM anonymous, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anonymous, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anonymous, authenticated;
 
-SELECT grantee, privilege_type FROM information_schema.role_table_grants
-WHERE table_schema = 'public' AND table_name = 'briefings' ORDER BY grantee, privilege_type;
+-- 확인 1: 테이블별 권한 (anonymous/authenticated가 없어야 한다, 소유자 행은 정상)
+SELECT table_name, grantee, string_agg(privilege_type, ', ' ORDER BY privilege_type) AS privileges
+FROM information_schema.role_table_grants WHERE table_schema = 'public'
+GROUP BY table_name, grantee ORDER BY table_name, grantee;
+-- 확인 2: 기본 권한
+SELECT * FROM pg_default_acl;
 ```
-결과에 `anonymous`/`authenticated`가 없어야 한다(소유자 행은 정상).
+`pg_default_acl`에는 `neondb_owner`의 tables 행 `{app_reader=r/neondb_owner}`만 남아야 한다(새 테이블을 `app_reader`가 읽게 하는 설정이니 유지). `cloud_admin` 행은 Neon이 관리하니 건드리지 않는다. Data API를 쓰지 않으면 Neon 콘솔에서 끄는 것이 추가 방어층이다.
 
 ## 장애 시 확인 순서
 1. Mattermost 오류 알림(`MM_BRIEFING_ERROR`): n8n 조립 또는 GitHub 커밋 실패. n8n 실행 기록을 본다.
