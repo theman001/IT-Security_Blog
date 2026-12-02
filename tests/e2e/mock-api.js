@@ -57,6 +57,37 @@ export async function mockPost(page, responses) {
   return calls;
 }
 
+const readJson = (name) => JSON.parse(readFileSync(new URL(`../fixtures/api/${name}.json`, import.meta.url), 'utf8'));
+const NOT_FOUND = '{"error":{"code":"not_found","message":"Not found"}}';
+
+/**
+ * Mock GET /api/briefings (list, cut to ?limit) and /api/briefings/<date|latest>.
+ * prev = the next older date in the list, next = the next newer one. A date outside the list -> 404 (so is latest when `empty`); `fail` -> 500.
+ * `content` overrides the fixture body markdown. Returns the request pathnames of the detail calls.
+ */
+export async function mockBriefings(page, { fail = false, empty = false, content } = {}) {
+  const dates = empty ? [] : fixture('briefings').map((d) => d.date);
+  const body = content ?? readJson('briefing-detail').content;
+  const calls = [];
+  const json = (route, status, data) => route.fulfill({ status, contentType: 'application/json', body: typeof data === 'string' ? data : JSON.stringify(data) });
+  await page.route('**/api/briefings{,?*}', (route) => {
+    if (fail) return json(route, 500, '{"error":{"code":"internal","message":"x"}}');
+    const limit = Number(new URL(route.request().url()).searchParams.get('limit') ?? dates.length);
+    return json(route, 200, { items: dates.slice(0, limit).map((date) => ({ date })) });
+  });
+  await page.route('**/api/briefings/**', (route) => {
+    const { pathname } = new URL(route.request().url());
+    calls.push(pathname);
+    if (fail) return json(route, 500, '{"error":{"code":"internal","message":"x"}}');
+    const arg = pathname.slice('/api/briefings/'.length);
+    const date = arg === 'latest' ? dates[0] : arg;
+    const i = dates.indexOf(date);
+    if (i < 0) return json(route, 404, NOT_FOUND);
+    return json(route, 200, { date, content: body, prev: dates[i + 1] ?? null, next: dates[i - 1] ?? null });
+  });
+  return calls;
+}
+
 /** Everything the site needs for a whole-site walk (a11y / screenshots): lists, categories, tech + essay posts, and the home lead essay's slug. */
 export async function mockSite(page) {
   const posts = fixture('posts-normal');
@@ -66,6 +97,7 @@ export async function mockSite(page) {
   await mockPosts(page, posts);
   await mockPost(page, [tech, essay, { ...essay, post: { ...essay.post, slug: lead.slug, title: lead.title } }]);
   await page.route('**/api/categories', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: fixture('categories-deep') }) }));
+  await mockBriefings(page);
   return { posts, lead, tech, essay };
 }
 

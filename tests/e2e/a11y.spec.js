@@ -20,7 +20,7 @@ test('keyboard: Tab order is skip link, site name, support widget, nav links (Ho
       return a.classList.contains('skip-link') ? 'skip' : a.classList.contains('theme-toggle') ? 'toggle' : a.getAttribute('href');
     }));
   }
-  expect(stops).toEqual(['skip', '/', 'https://litt.ly/theman', '/', '/tech', '/trends', '/essays', '/about', 'toggle']);
+  expect(stops).toEqual(['skip', '/', 'https://litt.ly/theman', '/', '/tech', '/trends', '/essays', '/briefing', 'toggle']);
   for (let i = 0; i < 8; i++) await page.keyboard.press('Shift+Tab'); // toggle -> nav -> support widget -> name -> skip link
   expect(await activeIs(page, '.skip-link')).toBe(true);
   await page.keyboard.press('Enter');
@@ -48,7 +48,7 @@ test('keyboard: Enter on a post card link navigates and moves focus to #main wit
 
 for (const [label, href, title] of [
   ['section', '/tech', '기술'],
-  ['about', '/about', 'About'],
+  ['briefing', '/briefing', '12월 2일 보안 브리핑'],
 ]) {
   test(`keyboard: nav link to ${label} moves focus to #main and updates the title`, async ({ page }) => {
     await page.goto('/');
@@ -100,6 +100,7 @@ const PAGES = [
   ['section', () => '/tech', '.list-row, .list-rows > *'],
   ['category', () => '/categories/tech/security', '.cat-tree'],
   ['about', () => '/about', '.static-page'],
+  ['briefing', () => '/briefing', '.article'],
   ['not-found', () => '/no/such/page', '.nf'],
 ];
 
