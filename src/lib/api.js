@@ -1,4 +1,5 @@
 // Thin client for /api/* (contract: docs/api.md). Read-only GETs.
+import { isBriefingDate } from './briefing.js';
 export class ApiError extends Error {
   constructor(status, code, message) {
     super(message);
@@ -55,3 +56,24 @@ export const getPost = async (slug) => takeInlinePost(slug) ?? get(`/api/posts/$
 export const getCategories = () => get('/api/categories');
 export const getNav = () => get('/api/nav');
 export const getCategoryPosts = async (path) => get(`/api/categories/${seg(path)}/posts`);
+
+export function getBriefings({ limit } = {}) {
+  return get(`/api/briefings${limit ? `?limit=${encodeURIComponent(limit)}` : ''}`);
+}
+// Same boot-time capture as the post payload: used at most once, by the first getBriefing, and only for the matching date.
+let inlineBriefing = typeof document === 'undefined' ? null : document.getElementById('briefing-data');
+function takeInlineBriefing(date) {
+  const el = inlineBriefing;
+  inlineBriefing = null;
+  el?.remove();
+  try {
+    const data = el && JSON.parse(el.textContent);
+    return data && (date == null || data.date === date) ? data : null;
+  } catch {
+    return null;
+  }
+}
+export async function getBriefing(date) {
+  if (date != null && !isBriefingDate(date)) throw new ApiError(404, 'not_found', 'Not found');
+  return takeInlineBriefing(date) ?? get(`/api/briefings/${date ?? 'latest'}`);
+}

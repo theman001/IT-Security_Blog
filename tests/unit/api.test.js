@@ -87,3 +87,50 @@ test('getPost uses the inlined edge payload only on the initial navigation (slug
     delete globalThis.document;
   }
 });
+
+test('getBriefings / getBriefing URLs; invalid date -> 404 without a request', async () => {
+  const api = await import(`../../src/lib/api.js?boot=${Math.random()}`);
+  const calls = stub(json({ items: [] }));
+  await api.getBriefings({ limit: 1 });
+  await api.getBriefings();
+  await api.getBriefing(null);
+  await api.getBriefing('2026-12-01');
+  assert.deepEqual(calls, ['/api/briefings?limit=1', '/api/briefings', '/api/briefings/latest', '/api/briefings/2026-12-01']);
+  for (const d of ['..', '2026-02-30', 'latest', '']) {
+    await assert.rejects(api.getBriefing(d), (e) => e instanceof api.ApiError && e.status === 404 && e.code === 'not_found');
+  }
+  assert.equal(calls.length, 4);
+});
+
+test('getBriefing uses the inlined #briefing-data once (null or same date), then removes it', async () => {
+  const el = (text) => ({ textContent: text, removed: false, remove() { this.removed = true; } });
+  const boot = async (node) => {
+    globalThis.document = { getElementById: (id) => (id === 'briefing-data' ? node : null) };
+    return import(`../../src/lib/api.js?boot=${Math.random()}`);
+  };
+  const payload = JSON.stringify({ date: '2026-12-02', content: 'x', prev: null, next: null });
+  try {
+    for (const arg of [null, '2026-12-02']) {
+      const node = el(payload);
+      const calls = stub(json({ date: '2026-12-01' }));
+      const api = await boot(node);
+      assert.equal((await api.getBriefing(arg)).date, '2026-12-02');
+      assert.equal(node.removed, true);
+      assert.equal(calls.length, 0);
+      assert.equal((await api.getBriefing(arg)).date, '2026-12-01'); // second call -> network
+      assert.equal(calls.length, 1);
+    }
+    const node = el(payload);
+    const calls = stub(json({ date: '2026-12-01' }));
+    const api = await boot(node);
+    assert.equal((await api.getBriefing('2026-12-01')).date, '2026-12-01'); // other date -> network, payload dropped
+    assert.equal(node.removed, true);
+    assert.equal((await api.getBriefing(null)).date, '2026-12-01');
+    assert.equal(calls.length, 2);
+    const bad = await boot(el('{broken'));
+    await bad.getBriefing(null);
+    assert.equal(calls.length, 3);
+  } finally {
+    delete globalThis.document;
+  }
+});
