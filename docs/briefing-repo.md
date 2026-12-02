@@ -10,6 +10,8 @@ Blog_Briefing(main) push ─> GitHub Actions sync ─> Neon briefings ─> 블�
 ```
 기존 Mattermost 전송 노드는 수정하지 않는다. 새 갈래가 실패해도 기존 5개 메시지는 나간다.
 
+수집 범위(2026-12-02 변경): 모든 소스 필터가 어제 00:00~24:00 KST(뉴스·공지·Exploit-DB·Ransomwatch는 `pubDate`, NVD는 공개/수정 시각, CISA KEV는 `dateAdded`가 어제 날짜와 같은 것). 실행은 08:50 그대로라 기사 수가 적은 RSS(Bleeping Computer 15개)는 어제 앞부분이 빠질 수 있다(감수). 브리핑 날짜는 실행일(KST)이므로 `12월 3일 보안 브리핑`은 12월 2일 하루 치를 담는다.
+
 ## 레포 구조 (private)
 - `briefings/YYYY/YYYY-MM-DD.md`: 하루 한 파일. front matter 없음. 날짜의 유일한 출처는 경로다. 제목은 DB에 없고 `src/lib/briefing.js`의 `briefingTitle()`이 날짜에서 만든다(`12월 2일 보안 브리핑`).
 - `scripts/sync.js`, `scripts/lib/`: 파일 -> Neon 미러. `n8n/`: 조립 코드(`assemble.js`)와 붙여 넣을 노드 JSON. `.github/workflows/sync.yml`.
