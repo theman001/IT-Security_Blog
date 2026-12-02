@@ -75,6 +75,14 @@ test('XSS fixture: nothing executes and nothing dangerous survives sanitizing', 
   expect(await page.evaluate(() => window.__xss)).toBeUndefined();
   await expect(page.locator('.article script, .article [onerror]')).toHaveCount(0);
   await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0);
+  await expect(page.locator('.article img')).toHaveCount(0); // no third-party images from AI-generated bodies
+});
+
+test('code blocks get Prism highlighting and the copy button, as on posts', async ({ page }) => {
+  await mockBriefings(page, { content: '## 취약점\n\n```js\nconst a = 1;\n```\n' });
+  await page.goto('/briefing');
+  await expect(page.locator('.article .code-block .code-block__copy')).toHaveCount(1);
+  await expect(page.locator('.article .code-block .token').first()).toBeVisible();
 });
 
 test('320px: all five header links fit the viewport', async ({ page }) => {

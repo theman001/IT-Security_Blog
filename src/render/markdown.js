@@ -60,7 +60,7 @@ const parser = new Marked({ tokenizer: { del: () => undefined }, renderer: { cod
  * Markdown -> sanitized HTML string. marked -> DOMPurify (no hooks, so no global state
  * leaks between calls) -> a DOM pass that only ADDS safe attributes, so content can't spoof them.
  */
-export function renderMarkdown(src) {
+export function renderMarkdown(src, { images = true } = {}) { // images: false = drop every <img> (untrusted briefing bodies must not load third-party files)
   try {
     const clean = DOMPurify.sanitize(parser.parse(src, { gfm: true, breaks: false }), {
       USE_PROFILES: { html: true },
@@ -96,6 +96,7 @@ export function renderMarkdown(src) {
     });
 
     root.querySelectorAll('img').forEach((img) => {
+      if (!images) return img.remove();
       const src = img.getAttribute('src') ?? '';
       // relative or https only (asset.taeuk.site is https); drops data:, http:, anything else
       if (HAS_SCHEME.test(src) && !/^https:/i.test(src)) return img.remove();

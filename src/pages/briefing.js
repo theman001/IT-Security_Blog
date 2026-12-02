@@ -48,8 +48,8 @@ export default {
   async load(params) {
     if (params.date != null && !isBriefingDate(params.date)) return { notFound: true };
     try {
-      const [data, { renderMarkdown }] = await Promise.all([getBriefing(params.date ?? null), import('../render/markdown.js')]);
-      return { ...data, bodyHtml: renderMarkdown(data.content) };
+      const [data, { renderMarkdown }, { enhanceCodeBlocks }] = await Promise.all([getBriefing(params.date ?? null), import('../render/markdown.js'), import('../render/code-blocks.js')]);
+      return { ...data, bodyHtml: renderMarkdown(data.content, { images: false }), enhanceCodeBlocks };
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) return params.date != null ? { notFound: true } : { empty: true };
       throw err;
@@ -70,6 +70,7 @@ export default {
     if (data.empty) return;
     cleanups.push(mountSideNav(root, data.date));
     const article = root.querySelector('.article');
+    data.enhanceCodeBlocks(article);
     const toc = buildToc(article);
     if (toc.count < TOC_MIN) return;
     // two copies, as on posts: <details> below 1200px, sticky column at >= 1200px
