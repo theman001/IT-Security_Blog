@@ -148,6 +148,7 @@
     grid-column: 1 / span 8;
     display: grid;
     grid-template-rows: 2fr 1fr;
+    row-gap: var(--space-8);
   }
   .home-briefing {
     margin-top: 0;

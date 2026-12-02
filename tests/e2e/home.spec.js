@@ -264,6 +264,9 @@ test('briefing: title-only block under the lead essay on desktop, about one thir
   const [l, b, r] = await page.evaluate(() => ['.home-lead', '.home-briefing', '.home-recent'].map((s) => document.querySelector(s).getBoundingClientRect().toJSON()));
   expect(b.top).toBeGreaterThanOrEqual(l.bottom - 1);
   expect(b.x).toBe(l.x);
+  // breathing room between the essay's last line and the briefing rule
+  const gap = await page.evaluate(() => document.querySelector('.home-briefing').getBoundingClientRect().top - document.querySelector('.home-lead').lastElementChild.getBoundingClientRect().bottom);
+  expect(gap).toBeGreaterThanOrEqual(16);
   expect(b.right).toBeLessThan(r.left);
   const ratio = b.height / (l.height + b.height);
   expect(ratio).toBeGreaterThan(0.25);
