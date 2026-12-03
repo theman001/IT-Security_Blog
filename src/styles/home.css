@@ -56,7 +56,9 @@
   min-height: var(--space-12);
   font-family: var(--font-display);
   font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
   line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-title);
   color: var(--color-fg);
   text-decoration: none;
   overflow-wrap: anywhere;
