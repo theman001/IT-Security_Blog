@@ -55,7 +55,7 @@
   padding-block: var(--space-2);
   min-height: var(--space-12);
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-3xl);
   line-height: var(--leading-tight);
   color: var(--color-fg);
   text-decoration: none;
@@ -153,7 +153,8 @@
   .home-briefing {
     margin-top: 0;
   }
-  .home-lead__title {
+  .home-lead__title,
+  .home-briefing__link {
     font-size: var(--text-4xl);
   }
   .home-recent {
