@@ -4,11 +4,13 @@
 
 ## 흐름
 ```
-n8n 08:50 ─> 후처리 5개 ─> MM_*_BOT 5개(기존) ─> 브리핑/Merge ─> 브리핑/조립 ─> 브리핑/GitHub 생성(실패 시 덮어쓰기)
-                                                                └(오류)─> MM_BRIEFING_ERROR (Mattermost)
+n8n 00:10 ─> 후처리 5개 ─> 전송 대기/Merge ─> 전송 대기/08:50(Wait) ─> MM_*_BOT 5개 ─> 브리핑/Merge ─> 브리핑/조립 ─> 브리핑/GitHub 생성(실패 시 덮어쓰기)
+                                                                                                         └(오류)─> MM_BRIEFING_ERROR (Mattermost)
 Blog_Briefing(main) push ─> GitHub Actions sync ─> Neon briefings ─> 블로그 /briefing, 홈 제목
 ```
-기존 Mattermost 전송 노드는 수정하지 않는다. 새 갈래가 실패해도 기존 5개 메시지는 나간다.
+새 갈래가 실패해도 기존 5개 메시지는 나간다. MM 봇 5개는 `전송 대기/08:50` 하나에서 아이템 5개를 받으므로 "Execute Once"를 켜고, 메시지는 자기 `후처리`를 이름으로 읽는다(`={{ $('국내 뉴스 / 후처리').first().json.summary }}` 등).
+
+수집 범위(2026-12-02 변경): 모든 소스 필터가 어제 00:00~24:00 KST(뉴스·공지·Exploit-DB·Ransomwatch는 `pubDate`, NVD는 공개/수정 시각, CISA KEV는 미국 날짜인 `dateAdded`가 KST 기준 그제 날짜와 같은 것: 00:10에 다 끝난 마지막 미국 날짜이고, 그날 등재는 대부분 KST 어제 새벽에 일어난다). 00:10에 수집·요약해 RSS가 약 24시간 치만 있어도 빠짐없이 모으고, `전송 대기/08:50`(Wait, 지난 시각이면 바로 진행)에서 기다렸다가 08:50에 Mattermost 5개와 브리핑을 보낸다. 실행은 그동안 "Waiting" 상태로 남는다. 브리핑 날짜는 실행일(KST)이므로 `12월 3일 보안 브리핑`은 12월 2일 하루 치를 담는다.
 
 ## 레포 구조 (private)
 - `briefings/YYYY/YYYY-MM-DD.md`: 하루 한 파일. front matter 없음. 날짜의 유일한 출처는 경로다. 제목은 DB에 없고 `src/lib/briefing.js`의 `briefingTitle()`이 날짜에서 만든다(`12월 2일 보안 브리핑`).
