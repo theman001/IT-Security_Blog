@@ -37,9 +37,9 @@ test('home page: title, WebSite JSON-LD with name + alternateName; other pages c
   assert.equal(pageMeta({ title: '기술', description: 'x', path: '/tech' }, 'https://blog.example').title, `기술 - ${SITE}`);
 });
 
-test('posts: short "| Patch Notes" title, bare og/twitter title, author with url + sameAs; RSS channel uses the brand', () => {
+test('posts: bare <title> (no site suffix), bare og/twitter title, author with url + sameAs; RSS channel uses the brand', () => {
   const m = metaTags({ title: 'T', slug: 'tech/t', date: '2026-01-02', description: 'd', tags: [], section: 'tech' }, 'https://blog.example');
-  assert.equal(m.title, 'T | Patch Notes');
+  assert.equal(m.title, 'T');
   assert.equal(m.og['og:title'], 'T');
   assert.equal(m.twitter['twitter:title'], 'T');
   assert.deepEqual(JSON.parse(m.jsonLd).author, { '@type': 'Person', name: AUTHOR, url: 'https://blog.example/about', sameAs: AUTHOR_SAME_AS });

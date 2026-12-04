@@ -46,7 +46,7 @@ export async function listPosts(db, { section, category, limit, cursor }) {
 export async function getPost(db, slug) {
   // prev/next: same category, created_at ASC, id ASC (window computed before the slug filter).
   const rows = await db.query(
-    `SELECT ${SUMMARY_COLS}, r.content_md,
+    `SELECT ${SUMMARY_COLS}, r.content_md, to_char(r.updated_at, 'YYYY-MM-DD') AS updated,
        nb.prev_slug, nb.prev_title, nb.next_slug, nb.next_title,
        rel.slug AS rel_slug, rel.title AS rel_title, rel.description AS rel_description,
        CASE WHEN coalesce(btrim(rel.description), '') = '' THEN left(rel.content_md, 600) END AS rel_body_head,
@@ -70,7 +70,7 @@ export async function getPost(db, slug) {
     [slug],
   );
   return {
-    post: { ...toSummary(r), contentMd: r.content_md ?? '', description: r.description ?? '' },
+    post: { ...toSummary(r), updated: r.updated ?? null, contentMd: r.content_md ?? '', description: r.description ?? '' },
     // category-less posts share one NULL partition: their "neighbours" are unrelated, so no prev/next
     prev: r.category_id != null && r.prev_slug ? { slug: r.prev_slug, title: r.prev_title } : null,
     next: r.category_id != null && r.next_slug ? { slug: r.next_slug, title: r.next_title } : null,
@@ -124,9 +124,9 @@ export async function getNav(db) {
   return { categories, posts: posts.map((p) => ({ slug: p.slug, title: p.title })) };
 }
 
-// Sitemap: slug + date only (no body), bound-free fixed query.
+// Sitemap: slug + lastmod date (revision date, else publish date), no body, bound-free fixed query.
 export const listSitemapEntries = (db) =>
-  db.query(`SELECT slug, to_char(created_at, 'YYYY-MM-DD') AS date FROM reports ORDER BY created_at DESC, id DESC`, []);
+  db.query(`SELECT slug, to_char(coalesce(updated_at, created_at), 'YYYY-MM-DD') AS date FROM reports ORDER BY created_at DESC, id DESC`, []);
 
 // Link-preview allowlist: only URLs written in a published post may be fetched (no open proxy).
 // content_md is searched, never selected.

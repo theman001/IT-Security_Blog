@@ -180,7 +180,7 @@ test('prev / 목록 / next hrefs round-trip the encoding', async ({ page }) => {
   await expect(page.locator('h1')).toHaveText('다음 글 제목');
   expect(new URL(page.url()).pathname).toBe('/posts/tech/security/next%26two');
   expect(calls.at(-1)).toBe('/api/posts/tech/security/next%26two');
-  expect(await page.title()).toBe('다음 글 제목 | Patch Notes');
+  expect(await page.title()).toBe('다음 글 제목');
 });
 
 test('목록 target: section root, and a single-segment slug goes home', async ({ page }) => {
@@ -596,4 +596,16 @@ test('tablet widths: the sidebar <details> and the TOC <details> share the same 
   // at the widest of these the cap (not the viewport) decides: narrower than the container
   await page.setViewportSize({ width: 1190, height: 900 });
   expect(await page.locator('details.post-sidenav-mobile').evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(1000);
+});
+
+test('revision date: shown in the meta line (edge prerender and SPA) only when the post has one', async ({ page }) => {
+  const revised = clone(tech, { updated: '2026-11-25' });
+  await mockPost(page, [revised]);
+  await page.goto(href(tech.post.slug));
+  const meta = page.locator('.post-head .post-meta');
+  await expect(meta.locator('time[datetime="2026-11-25"]')).toHaveText('2026-11-25');
+  await expect(meta).toContainText('수정 2026-11-25');
+  await mockPost(page, [tech]);
+  await page.goto(href(tech.post.slug));
+  await expect(page.locator('.post-head .post-meta')).not.toContainText('수정');
 });

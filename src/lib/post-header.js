@@ -17,7 +17,8 @@ const crumbHtml = (path) => {
 /** `<header class="post-head">`: crumb, h1, meta line, tags, tech description lead. */
 export function postHeaderHtml(post, { section }) {
   const essay = section === 'essays';
-  const meta = `<p class="post-meta"><time datetime="${e(post.date)}">${e(post.date)}</time><span>${e(post.readingMinutes)}분</span></p>`;
+  const updated = post.updated ? `<span>수정 <time datetime="${e(post.updated)}">${e(post.updated)}</time></span>` : '';
+  const meta = `<p class="post-meta"><time datetime="${e(post.date)}">${e(post.date)}</time>${updated}<span>${e(post.readingMinutes)}분</span></p>`;
   const tags = post.tags?.length ? `<p class="post-tags">${post.tags.map((t) => `<span class="post-tag">#${e(t)}</span>`).join(' ')}</p>` : '';
   return `<header class="post-head">
   ${crumbHtml(post.categoryPath)}

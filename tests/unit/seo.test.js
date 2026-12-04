@@ -12,7 +12,7 @@ const evil = {
 
 test('metaTags + headTagsHtml: fully escaped, no raw script, no </script> in JSON-LD', () => {
   const m = metaTags(evil, 'https://e.com');
-  assert.equal(m.title, `${evil.title} | Patch Notes`);
+  assert.equal(m.title, evil.title);
   assert.equal(m.og['og:title'], evil.title);
   assert.equal(m.breadcrumbLd, ''); // no categoryPath -> no trail
   assert.equal(m.canonical, 'https://e.com/posts/tech/a%20b%26c%3A%ED%95%9C%EA%B8%80');
@@ -95,4 +95,10 @@ test('functions sections copy equals src; index.html default description matches
   const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes(`content="${DEFAULT_DESCRIPTION}"`));
   assert.ok(html.includes('href="/rss.xml"'));
+});
+
+test('BlogPosting dateModified: the revision date when set, else the publish date', () => {
+  const p = { title: 'T', slug: 'tech/t', date: '2026-01-02', tags: [] };
+  assert.equal(JSON.parse(metaTags({ ...p, updated: '2026-02-03' }, 'https://e.com').jsonLd).dateModified, '2026-02-03');
+  assert.equal(JSON.parse(metaTags({ ...p, updated: null }, 'https://e.com').jsonLd).dateModified, '2026-01-02');
 });

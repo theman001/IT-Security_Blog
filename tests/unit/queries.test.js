@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { listPosts, getPost, listCategories, getCategoryPosts } from '../../functions/_lib/queries.js';
+import { listPosts, getPost, listCategories, getCategoryPosts, listSitemapEntries } from '../../functions/_lib/queries.js';
 import { decodeCursor } from '../../functions/_lib/cursor.js';
 
 // Fake db: returns queued row-sets in call order, records every call.
@@ -120,11 +120,17 @@ test('getCategoryPosts unknown -> null; known -> category/children/posts', async
   for (const c of db.calls) assert.equal(bareBody(c.text), false);
 });
 
-test('listSitemapEntries: slug+date only, fixed ordering, no body', async () => {
-  const { listSitemapEntries } = await import('../../functions/_lib/queries.js');
+test('listSitemapEntries: slug+date only (lastmod: revision date, else publish date), fixed ordering, no body', async () => {
   const db = fakeDb([{ slug: 'a', date: '2026-01-01' }]);
   assert.deepEqual(await listSitemapEntries(db), [{ slug: 'a', date: '2026-01-01' }]);
-  assert.match(db.calls[0].text, /to_char\(created_at, 'YYYY-MM-DD'\)/);
+  assert.match(db.calls[0].text, /to_char\(coalesce\(updated_at, created_at\), 'YYYY-MM-DD'\) AS date/);
   assert.match(db.calls[0].text, /ORDER BY created_at DESC, id DESC/);
   assert.ok(!db.calls[0].text.includes('content_md'));
+});
+
+test('updated date: post detail maps updated_at (null when unset)', async () => {
+  const db = fakeDb([postRow({ updated: '2026-12-10' })], []);
+  assert.equal((await getPost(db, 'tech/a/p5')).post.updated, '2026-12-10');
+  assert.match(db.calls[0].text, /to_char\(r\.updated_at, 'YYYY-MM-DD'\) AS updated/);
+  assert.equal((await getPost(fakeDb([postRow()], []), 'tech/a/p5')).post.updated, null);
 });
