@@ -39,7 +39,7 @@ for p in / /tech /essays /nope /categories/tech /sitemap.xml /rss.xml /robots.tx
 
 ## 3. 검색·공유
 - [ ] 네이버 서치어드바이저 등록, `sitemap.xml`과 `rss.xml` 제출, Google Search Console도 동일 ([seo.md](seo.md))
-- [ ] OG 미리보기: 카카오톡 공유 디버거(주소 확인 필요: https://developers.kakao.com/tool/debugger/sharing), Slack에 링크 붙여넣기, 필요하면 Facebook 공유 디버거. 글 URL로 제목·설명이 보이는지 확인. 현재 `og:image`가 없어 이미지는 나오지 않는다. 이전 미리보기가 캐시돼 있으면 디버거에서 "캐시 초기화"를 한다.
+- [ ] OG 미리보기: 카카오톡 공유 디버거(주소 확인 필요: https://developers.kakao.com/tool/debugger/sharing), Slack에 링크 붙여넣기, 필요하면 Facebook 공유 디버거. 글 URL로 제목·설명과 기본 공유 이미지(`og-default.png`)가 보이는지 확인. 이전 미리보기가 캐시돼 있으면 디버거에서 "캐시 초기화"를 한다.
 
 ## 4. 캐시
 - [ ] 엣지 캐시는 Workers Cache API 래퍼(`functions/_lib/cache.js`)다. `s-maxage`만으로는 Function 응답이 캐시되지 않는다. TTL은 200/301 600초, 404 60초, 5xx/405/400/`no-store`는 저장하지 않는다.

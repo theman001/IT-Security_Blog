@@ -55,7 +55,7 @@
 세부 규칙:
 - **끝 슬래시**: `/about/` = `/about`(200, canonical은 슬래시 없는 주소). SPA 라우터도 같은 규칙.
 - **인코딩**: slug 안의 공백, `&`, `:`, 한글은 세그먼트별로 퍼센트 인코딩해 canonical, sitemap, RSS에 쓴다(`seo.js` `encodePath`). 디코드 규칙은 `functions/_lib/slug.js`(대소문자 구분, 마지막 세그먼트 폴백 없음).
-- **noindex 헤더와 보안 헤더** (`functions/_middleware.js`, 모든 Function 응답): `*.pages.dev`(브랜치 프리뷰, 운영 별칭)와 `/api*` 응답에는 `X-Robots-Tag: noindex`를 붙인다. 프리뷰가 운영 글의 복제본으로 색인되는 것을 막는다. 보안 헤더는 `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy: camera=(), microphone=(), geolocation=()` 세 개(소유자 결정 2026-12-04, HSTS는 Cloudflare 대시보드에서 관리, nosniff와 CSP는 적용하지 않음).
+- **noindex 헤더와 보안 헤더** (`functions/_middleware.js`, 모든 Function 응답): `*.pages.dev`(브랜치 프리뷰, 운영 별칭)와 `/api*` 응답에는 `X-Robots-Tag: noindex`를 붙인다. 프리뷰가 운영 글의 복제본으로 색인되는 것을 막는다. 보안 헤더는 `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy: camera=(), microphone=(), geolocation=()` 세 개(소유자 결정 2026-12-04, HSTS는 Cloudflare 대시보드에서 관리, CSP는 적용하지 않음, nosniff는 보류: `docs/backlog.md` 4).
 - **origin**: 환경변수 `SITE_URL`(`seo.js` `siteOrigin`). **Production에서 필수.** 비어 있으면 요청 host로 대신해서 `*.pages.dev`와 커스텀 도메인이 각자 canonical을 내보내 중복 색인될 수 있다([seo.md](seo.md) 5절).
 - **`index.html`의 기본값**(`index.html`): `lang="ko"`, viewport, 기본 description, `og:site_name`, RSS `<link rel="alternate" type="application/rss+xml">`, 파비콘(`favicon.svg`, `favicon.ico`, `apple-touch-icon.png`).
 - **클라이언트 이동 시**: `src/router.js`가 `document.title`을 엣지와 같은 형식(일반 페이지 `<제목> - TheMan의 Patch Notes`, 글은 페이지가 주는 `docTitle` = `<글 제목> | Patch Notes`)으로 갱신한다. 검색엔진은 첫 HTML(엣지 값)을 기준으로 본다.
@@ -68,11 +68,11 @@
 | `<title>` | `<제목> \| Patch Notes` (`site.js` `postDocTitle`) | 홈은 `TheMan의 Patch Notes - IT Security Blog`, 나머지는 `<제목> - TheMan의 Patch Notes` |
 | `meta description` | 글 `description`, 없으면 본문 앞 180자 요약(`functions/_lib/excerpt.js` `makeExcerpt`: 마크다운 기호 제거) | 페이지별 고정 문구 / 섹션 설명 / 기본 설명 |
 | `link canonical` | `<origin>/posts/<slug>` | `<origin><경로>` |
-| Open Graph | `og:type=article`, `og:title`(글 제목만, 사이트명은 `og:site_name`), `og:description`, `og:url`, `og:site_name`, `article:published_time` | `og:type=website` + 같은 필드 |
-| Twitter | `twitter:card=summary`, `twitter:title`, `twitter:description` | 같음 |
+| Open Graph | `og:type=article`, `og:title`(글 제목만, 사이트명은 `og:site_name`), `og:description`, `og:url`, `og:site_name`, `article:published_time`, `og:image`(+`width`/`height`/`alt`) | `og:type=website` + 같은 필드 |
+| Twitter | `twitter:card=summary_large_image`, `twitter:title`, `twitter:description`(이미지는 `og:image`를 쓴다) | 같음 |
 | 기타 | 네이버 인증(`NAVER_SITE_VERIFICATION`), 404/500은 `robots noindex` (`shell.js` `headExtras`) | 〃 |
 
-`og:image`는 없다(링크 미리보기에 이미지가 없다).
+`og:image`는 모든 페이지가 같은 기본 공유 이미지 `<origin>/og-default.png`(1200x630, 사이트명·부제·태그라인)를 쓴다(2026-12-04 적용). 글별 이미지는 없다. 글 JSON-LD `BlogPosting`의 `image`도 같은 주소다. 이미지 원본과 재생성 방법은 [dev.md](dev.md) "공유 이미지".
 
 ### 4.2 구조화 데이터
 홈에는 `WebSite`(구글 사이트 이름용 `name`=`TheMan의 Patch Notes`, `alternateName`=`TheMan's Patch Notes`), 글 페이지에는 JSON-LD `BlogPosting`(`seo.js` `metaTags`): `headline`, `datePublished`, `dateModified`(= 글 날짜), `description`, `url`, `mainEntityOfPage`, `author`(Person: 이름 `TheMan`, `url`=`/about`, `sameAs`=GitHub), `keywords`(태그), `articleSection`(카테고리명). 글에는 `BreadcrumbList`도 따로 넣는다(보이는 브레드크럼과 같은 경로 조각 이름 + 글 제목, `categoryPath`가 없으면 생략). `Organization`과 글별 `image`는 없다.
@@ -155,9 +155,9 @@
 ## 11. 알려진 한계와 로드맵 (우선순위 순)
 
 1. **본문 서버 프리렌더**: 지금은 본문이 JSON으로만 첫 HTML에 있다. JS를 실행하지 않는 크롤러(네이버 일부 포함 가능)를 위해 엣지에서 마크다운을 HTML로 바꿔 `<article>`에 넣는 것이 가장 큰 개선점이다. 마크다운 변환기(`marked`+`DOMPurify`)를 Workers에서 쓸 수 있는지, 코드 하이라이트·링크 카드 등 브라우저 전용 기능과의 이중 렌더를 어떻게 맞출지 검토가 필요하다.
-2. **`og:image`와 `twitter:card=summary_large_image`**: 공유 미리보기에 이미지가 없다. 글의 첫 이미지나 기본 이미지를 쓰는 방식을 정해야 한다.
+2. ~~`og:image`와 `twitter:card=summary_large_image`~~: 기본 공유 이미지로 2026-12-04 적용. 글마다 다른 이미지(본문 첫 이미지 등)가 필요하면 그때 설계한다.
 3. **`dateModified`**: 글 날짜와 같다. 수정일을 따로 저장하지 않는다(DB에 컬럼 없음).
-4. ~~구조화 데이터 확장~~: `BreadcrumbList`와 저자 `url`/`sameAs`는 2026-12-04 적용. 남은 것은 `image`(og:image와 함께)와 `dateModified`(수정일 컬럼).
+4. ~~구조화 데이터 확장~~: `BreadcrumbList`와 저자 `url`/`sameAs`는 2026-12-04 적용. `image`는 기본 공유 이미지로 같은 날 적용. 남은 것은 `dateModified`(수정일 컬럼).
 5. ~~`robots.txt`에 `Disallow: /api/`~~ **하지 않는다**: 구글은 SPA를 렌더링할 때 `/api`를 가져와야 하므로 막으면 홈·섹션이 빈 화면으로 보인다. 대신 `functions/_middleware.js`가 `/api*` 응답에 `X-Robots-Tag: noindex`를 붙인다(수집은 허용, 색인만 금지, 2026-12-04 적용).
 6. **얇은 페이지**: `/contact`는 내용이 채워지기 전까지 색인되면 품질 신호가 낮다(색인은 사용자가 허용함, 내용을 채우거나 임시로 noindex).
 7. **글 단위 태그 페이지/검색 없음**: 태그는 글 헤더에 텍스트로만 있고 링크가 아니다.

@@ -46,8 +46,8 @@ src/               main.js, router.js, pages/ (home, section, post, briefing, ab
                    lib/ (api, escape, theme, urls, post-header, briefing, mail), content/ (sections.js, about.md), styles/ (tokens.css + per-area CSS, fonts.css)
 tests/unit/        node --test (handlers, queries, edge, seo, http, slug, cursor, excerpt, escape, urls, post-header, headers, lint, bundle)
 tests/e2e/         Playwright specs (API mocked via tests/fixtures/api/*.json); tests/fixtures/
-scripts/           check-tokens.mjs, check-bundle.mjs, test-edge.mjs (+ lib/)
-public/            _headers (immutable /assets/*), _routes.json (Functions skip /assets, favicon.*, apple-touch-icon), 404.html, favicon.svg/.ico, apple-touch-icon.png
+scripts/           check-tokens.mjs, check-bundle.mjs, test-edge.mjs (+ lib/), og-image.html (source of og-default.png, docs/dev.md)
+public/            _headers (immutable /assets/*), _routes.json (Functions skip /assets, favicon.*, apple-touch-icon, og-default.png), 404.html, favicon.svg/.ico, apple-touch-icon.png, og-default.png (1200x630 og:image for every page)
 docs/              api.md, dev.md, seo.md, post-merge-checklist.md, contents-repo.md, briefing-repo.md, backlog.md, PLAN.md, superpowers/specs/
 .claude/skills/    vendored reviewed skills + blog-platform; .claude/SKILLS.lock.md = provenance
 DESIGN.md          design tokens contract (single source for color/space/radius/font)

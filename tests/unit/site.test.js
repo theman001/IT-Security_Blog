@@ -47,3 +47,18 @@ test('posts: short "| Patch Notes" title, bare og/twitter title, author with url
   assert.ok(rss.includes(`<title>${SITE}</title>`));
   assert.ok(rss.includes(DEFAULT_DESCRIPTION.replace(/&/g, '&amp;')));
 });
+
+test('share card: every page carries the absolute og:image (1200x630, file exists, Functions skip it); posts also in JSON-LD', () => {
+  const post = metaTags({ title: 'T', slug: 'tech/t', date: '2026-01-02', tags: [] }, 'https://blog.example');
+  for (const m of [post, pageMeta({ title: 'About', description: 'x', path: '/about' }, 'https://blog.example')]) {
+    assert.equal(m.og['og:image'], 'https://blog.example/og-default.png');
+    assert.equal(m.og['og:image:width'], '1200');
+    assert.equal(m.og['og:image:height'], '630');
+    assert.equal(m.og['og:image:alt'], `${SITE} - ${SITE_TAGLINE}`);
+    assert.equal(m.twitter['twitter:card'], 'summary_large_image');
+  }
+  assert.equal(JSON.parse(post.jsonLd).image, 'https://blog.example/og-default.png');
+  const png = readFileSync(new URL('../../public/og-default.png', import.meta.url));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]); // PNG IHDR width, height
+  assert.ok(JSON.parse(read('public/_routes.json')).exclude.includes('/og-default.png'));
+});

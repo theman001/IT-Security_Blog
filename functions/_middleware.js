@@ -1,5 +1,6 @@
 // Runs around every Function response (not /assets/* or the icons, see public/_routes.json).
-// Security headers: the owner's pick (2026-12-04). HSTS is set in the Cloudflare dashboard; nosniff and CSP were declined.
+// Security headers: the owner's pick (2026-12-04). HSTS is set in the Cloudflare dashboard; CSP declined;
+// nosniff on hold for later review (docs/backlog.md 4; Pages already sends it on static files).
 const SECURITY = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'X-Frame-Options': 'DENY',

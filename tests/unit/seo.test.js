@@ -18,7 +18,7 @@ test('metaTags + headTagsHtml: fully escaped, no raw script, no </script> in JSO
   assert.equal(m.canonical, 'https://e.com/posts/tech/a%20b%26c%3A%ED%95%9C%EA%B8%80');
   assert.equal(m.og['og:type'], 'article');
   assert.equal(m.og['article:published_time'], '2026-01-02');
-  assert.equal(m.twitter['twitter:card'], 'summary');
+  assert.equal(m.twitter['twitter:card'], 'summary_large_image');
   assert.ok(!m.jsonLd.includes('<'));
   const ld = JSON.parse(m.jsonLd);
   assert.equal(ld['@type'], 'BlogPosting');

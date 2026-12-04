@@ -52,6 +52,7 @@ try {
     const { r, t } = await get(path);
     check(`${path} -> 200`, r.status === 200, String(r.status));
     check('post has og:title', t.includes('property="og:title"'));
+    check('post has the absolute og:image + large twitter card', t.includes(`<meta property="og:image" content="${BASE}/og-default.png">`) && t.includes('content="summary_large_image"'));
     check('post has the security headers, no noindex on a non-pages.dev host', r.headers.get('x-frame-options') === 'DENY' && !!r.headers.get('referrer-policy') && !!r.headers.get('permissions-policy') && !r.headers.get('x-robots-tag'));
     check('post has JSON-LD', t.includes('application/ld+json'));
     const main = t.slice(t.indexOf('<main'), t.indexOf('</main>'));
@@ -128,6 +129,8 @@ try {
   const leaked = readdirSync('dist/assets').filter((f) => f.endsWith('.js')).some((f) => /postgres(ql)?:\/\//.test(readFileSync('dist/assets/' + f, 'utf8')));
   check('dist JS has no postgresql://', !leaked);
   check('dist/_routes.json present', existsSync('dist/_routes.json'));
+  const og = await fetch(BASE + '/og-default.png');
+  check('/og-default.png -> 200 image/png', og.status === 200 && og.headers.get('content-type') === 'image/png', `${og.status} ${og.headers.get('content-type')}`);
   check('dist/_headers has the immutable /assets/* rule', existsSync('dist/_headers') && /^\/assets\/\*\n\s+Cache-Control: .*immutable/m.test(readFileSync('dist/_headers', 'utf8')));
 } catch (e) {
   console.error('test:edge error:', e.message);

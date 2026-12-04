@@ -38,7 +38,7 @@ curl -sI https://<운영 도메인>/tech | grep -i -E 'x-edge-cache|cf-cache-sta
 ```
 
 ## 3. 페이지 종류별 엣지 주입
-공통: `<title>`, `meta description`, `link rel=canonical`, `og:*`, `twitter:*`를 셸의 기본값 대신 넣는다(기존 태그는 제거). 모든 값은 이스케이프되며 origin은 `SITE_URL`이다. `og:image`는 없고 `twitter:card`는 `summary`다(링크 미리보기에 이미지 없음).
+공통: `<title>`, `meta description`, `link rel=canonical`, `og:*`, `twitter:*`를 셸의 기본값 대신 넣는다(기존 태그는 제거). 모든 값은 이스케이프되며 origin은 `SITE_URL`이다. `og:image`는 모든 페이지가 기본 공유 이미지 `<origin>/og-default.png`(1200x630)이고 `twitter:card`는 `summary_large_image`다.
 
 | 페이지 | title | description | og:type | JSON-LD |
 |---|---|---|---|---|

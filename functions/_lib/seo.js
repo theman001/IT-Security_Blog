@@ -1,5 +1,5 @@
 // Pure SEO builders (no Workers globals): head tags, sitemap, RSS.
-import { SITE, SITE_EN, AUTHOR, AUTHOR_SAME_AS, HOME_TITLE, DEFAULT_DESCRIPTION, postDocTitle } from '../../src/lib/site.js';
+import { SITE, SITE_EN, SITE_TAGLINE, AUTHOR, AUTHOR_SAME_AS, HOME_TITLE, DEFAULT_DESCRIPTION, postDocTitle } from '../../src/lib/site.js';
 import { categoryHref } from '../../src/lib/urls.js';
 export { SITE, DEFAULT_DESCRIPTION };
 
@@ -11,6 +11,11 @@ export const xmlEscape = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => (c ==
 export const encodePath = (path) => String(path).split('/').map(encodeURIComponent).join('/');
 const flat = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const abs = (origin, path) => origin + (path === '/' ? '/' : encodePath(path));
+
+// One share card for every page: public/og-default.png (1200x630, source scripts/og-image.html, docs/dev.md).
+const OG_IMAGE = '/og-default.png';
+const ogImage = (origin) => ({ 'og:image': origin + OG_IMAGE, 'og:image:width': '1200', 'og:image:height': '630', 'og:image:alt': `${SITE} - ${SITE_TAGLINE}` });
+const TWITTER_CARD = 'summary_large_image'; // X falls back to og:image
 
 export function siteOrigin(env, request) {
   const v = String(env?.SITE_URL ?? '').trim();
@@ -34,6 +39,7 @@ export function metaTags(input, origin) {
     description,
     url,
     mainEntityOfPage: url,
+    image: origin + OG_IMAGE,
     author: { '@type': 'Person', name: AUTHOR, url: origin + '/about', sameAs: AUTHOR_SAME_AS }, // one author (not stored per post)
     keywords: (p.tags ?? []).join(', '),
     articleSection: p.categoryName ?? p.section,
@@ -49,8 +55,9 @@ export function metaTags(input, origin) {
       'og:url': url,
       'og:site_name': SITE,
       'article:published_time': p.date,
+      ...ogImage(origin),
     },
-    twitter: { 'twitter:card': 'summary', 'twitter:title': p.title, 'twitter:description': description },
+    twitter: { 'twitter:card': TWITTER_CARD, 'twitter:title': p.title, 'twitter:description': description },
     jsonLd,
     breadcrumbLd: breadcrumbLd(p, origin, url),
   };
@@ -72,8 +79,8 @@ export function pageMeta({ title, description, path }, origin) {
     title: full,
     description,
     canonical: url,
-    og: { 'og:type': 'website', 'og:title': full, 'og:description': description, 'og:url': url, 'og:site_name': SITE },
-    twitter: { 'twitter:card': 'summary', 'twitter:title': full, 'twitter:description': description },
+    og: { 'og:type': 'website', 'og:title': full, 'og:description': description, 'og:url': url, 'og:site_name': SITE, ...ogImage(origin) },
+    twitter: { 'twitter:card': TWITTER_CARD, 'twitter:title': full, 'twitter:description': description },
     // the home page tells search engines the site name (Google site names read WebSite name + alternateName)
     jsonLd: path === '/' ? JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE, alternateName: [SITE_EN], url, inLanguage: 'ko' }).replace(/</g, '\\u003c') : '',
   };
