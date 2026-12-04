@@ -1,6 +1,6 @@
 // History API router.
 //
-// Page = { load?(params, query) -> data, render(data) -> { title, html }, mount?(root, data), unmount?() }
+// Page = { load?(params, query) -> data, render(data) -> { title, docTitle?, html } (docTitle overrides the "<title> - <site>" form), mount?(root, data), unmount?() }
 // `html` is a trusted string (pages build it with escapeHtml); the router does not sanitize it.
 // Patterns: `/p/:id` (decoded param) and a trailing `*` splat. The splat is ONE string of the
 // remaining decoded segments joined with '/' (params['*'] === 'a/b/c'); it needs >= 1 segment.
@@ -79,7 +79,7 @@ async function show(initial = false, animate = !initial) {
   const swap = () => {
     if (id !== navId) return; // a newer navigation started while the transition waited for its snapshot
     main.innerHTML = out.html;
-    document.title = out.title ? `${out.title} - ${SITE}` : HOME_TITLE;
+    document.title = out.docTitle ?? (out.title ? `${out.title} - ${SITE}` : HOME_TITLE);
     current = page;
     try {
       page?.mount?.(main, data);

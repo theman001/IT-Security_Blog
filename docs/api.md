@@ -10,6 +10,8 @@
 - **섹션**: 슬러그의 **첫 세그먼트**가 섹션이다(`tech` | `trends` | `essays`). 글 URL은 모두 `/posts/<slug>`. 레이아웃은 섹션이 `essays`인지로 정한다.
 - **캐시** (`functions/_lib/http.js`): 성공 `Cache-Control: public, max-age=60, s-maxage=600, stale-while-revalidate=60`. 4xx는 `public, max-age=0, s-maxage=60`, 500은 `no-store`. 이 헤더는 브라우저/다운스트림용 힌트이고, **엣지 캐시는 `s-maxage`가 아니라 `functions/_lib/cache.js`(Workers Cache API)가 만든다**: 아래 "엣지 캐시" 절.
 
+- **공통 헤더** (`functions/_middleware.js`, API와 HTML 모두): `X-Robots-Tag: noindex`(모든 `/api*` 응답과 `*.pages.dev`의 모든 응답), `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy`.
+
 ## 오류 형식
 ```json
 { "error": { "code": "not_found", "message": "Post not found" } }

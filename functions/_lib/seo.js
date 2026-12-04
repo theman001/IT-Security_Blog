@@ -1,5 +1,6 @@
 // Pure SEO builders (no Workers globals): head tags, sitemap, RSS.
-import { SITE, SITE_EN, AUTHOR, HOME_TITLE, DEFAULT_DESCRIPTION } from '../../src/lib/site.js';
+import { SITE, SITE_EN, SITE_TAGLINE, AUTHOR, AUTHOR_SAME_AS, HOME_TITLE, DEFAULT_DESCRIPTION, postDocTitle } from '../../src/lib/site.js';
+import { categoryHref } from '../../src/lib/urls.js';
 export { SITE, DEFAULT_DESCRIPTION };
 
 const MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -11,6 +12,11 @@ export const encodePath = (path) => String(path).split('/').map(encodeURICompone
 const flat = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const abs = (origin, path) => origin + (path === '/' ? '/' : encodePath(path));
 
+// One share card for every page: public/og-default.png (1200x630, source scripts/og-image.html, docs/dev.md).
+const OG_IMAGE = '/og-default.png';
+const ogImage = (origin) => ({ 'og:image': origin + OG_IMAGE, 'og:image:width': '1200', 'og:image:height': '630', 'og:image:alt': `${SITE} - ${SITE_TAGLINE}` });
+const TWITTER_CARD = 'summary_large_image'; // X falls back to og:image
+
 export function siteOrigin(env, request) {
   const v = String(env?.SITE_URL ?? '').trim();
   try {
@@ -21,7 +27,7 @@ export function siteOrigin(env, request) {
 
 export function metaTags(input, origin) {
   const p = input.post ?? input; // accepts getPost() output or its .post
-  const title = `${p.title} - ${SITE}`;
+  const title = postDocTitle(p.title);
   const description = flat(p.description) || flat(p.excerpt);
   const url = origin + '/posts/' + encodePath(p.slug);
   const jsonLd = JSON.stringify({
@@ -33,7 +39,8 @@ export function metaTags(input, origin) {
     description,
     url,
     mainEntityOfPage: url,
-    author: { '@type': 'Person', name: AUTHOR }, // the blog has one author (not stored per post)
+    image: origin + OG_IMAGE,
+    author: { '@type': 'Person', name: AUTHOR, url: origin + '/about', sameAs: AUTHOR_SAME_AS }, // one author (not stored per post)
     keywords: (p.tags ?? []).join(', '),
     articleSection: p.categoryName ?? p.section,
   }).replace(/</g, '\\u003c');
@@ -43,15 +50,26 @@ export function metaTags(input, origin) {
     canonical: url,
     og: {
       'og:type': 'article',
-      'og:title': title,
+      'og:title': p.title, // share cards show og:site_name separately
       'og:description': description,
       'og:url': url,
       'og:site_name': SITE,
       'article:published_time': p.date,
+      ...ogImage(origin),
     },
-    twitter: { 'twitter:card': 'summary', 'twitter:title': title, 'twitter:description': description },
+    twitter: { 'twitter:card': TWITTER_CARD, 'twitter:title': p.title, 'twitter:description': description },
     jsonLd,
+    breadcrumbLd: breadcrumbLd(p, origin, url),
   };
+}
+
+// Same trail as the visible crumb (post-header.js: one link per categoryPath segment), then the post.
+function breadcrumbLd(p, origin, url) {
+  const parts = String(p.categoryPath ?? '').split('/').filter(Boolean);
+  if (!parts.length) return '';
+  const items = parts.map((name, i) => ({ '@type': 'ListItem', position: i + 1, name, item: origin + categoryHref(parts.slice(0, i + 1).join('/')) }));
+  items.push({ '@type': 'ListItem', position: items.length + 1, name: p.title, item: url });
+  return JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items }).replace(/</g, '\\u003c');
 }
 
 export function pageMeta({ title, description, path }, origin) {
@@ -61,8 +79,8 @@ export function pageMeta({ title, description, path }, origin) {
     title: full,
     description,
     canonical: url,
-    og: { 'og:type': 'website', 'og:title': full, 'og:description': description, 'og:url': url, 'og:site_name': SITE },
-    twitter: { 'twitter:card': 'summary', 'twitter:title': full, 'twitter:description': description },
+    og: { 'og:type': 'website', 'og:title': full, 'og:description': description, 'og:url': url, 'og:site_name': SITE, ...ogImage(origin) },
+    twitter: { 'twitter:card': TWITTER_CARD, 'twitter:title': full, 'twitter:description': description },
     // the home page tells search engines the site name (Google site names read WebSite name + alternateName)
     jsonLd: path === '/' ? JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE, alternateName: [SITE_EN], url, inLanguage: 'ko' }).replace(/</g, '\\u003c') : '',
   };
@@ -72,7 +90,7 @@ export function headTagsHtml(m) {
   const t = [`<title>${escapeText(m.title)}</title>`, `<meta name="description" content="${escapeAttr(m.description)}">`, `<link rel="canonical" href="${escapeAttr(m.canonical)}">`];
   for (const [k, v] of Object.entries(m.og)) t.push(`<meta property="${escapeAttr(k)}" content="${escapeAttr(v)}">`);
   for (const [k, v] of Object.entries(m.twitter)) t.push(`<meta name="${escapeAttr(k)}" content="${escapeAttr(v)}">`);
-  if (m.jsonLd) t.push(`<script type="application/ld+json">${m.jsonLd.replace(/</g, '\\u003c')}</script>`);
+  for (const ld of [m.jsonLd, m.breadcrumbLd]) if (ld) t.push(`<script type="application/ld+json">${ld.replace(/</g, '\\u003c')}</script>`);
   return t.join('\n');
 }
 

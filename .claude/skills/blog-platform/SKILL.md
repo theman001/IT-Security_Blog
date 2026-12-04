@@ -27,7 +27,8 @@ Source of truth: `docs/api.md` (API + edge routes), `docs/dev.md` (local dev, Pa
 - Brand name/tagline/author live in `src/lib/site.js` (shared by the SPA and `functions/_lib/seo.js`); never hard-code the site name elsewhere (`index.html` + `public/404.html` copies are test-checked). Home gets `WebSite` JSON-LD (name + alternateName).
 - Origin for canonical/sitemap/RSS/OG is env `SITE_URL` (required in Production; else request host -> duplicate indexing). `NAVER_SITE_VERIFICATION` (optional) injects the Naver meta tag.
 - Instant refresh after a publish: Cloudflare Purge Cache (URL or everything; works for Cache API entries on a zone/custom domain, unverified on pages.dev), see `docs/seo.md`. Document any change in `docs/`.
-- Static assets: `public/_routes.json` skips Functions for `/assets/*`, `/favicon.ico`; `public/_headers` makes `/assets/*` immutable.
+- `functions/_middleware.js` wraps every Function response: `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy` (owner picked these three; HSTS lives in the Cloudflare dashboard, no CSP, nosniff on hold: `docs/backlog.md` 4), and `X-Robots-Tag: noindex` on `*.pages.dev` hosts and `/api*`. Never `Disallow: /api/` in robots.txt (Google must fetch it to render the SPA).
+- Static assets: `public/_routes.json` skips Functions for `/assets/*`, the icons and `/og-default.png` (the one share image, `og:image` on every page; regenerate from `scripts/og-image.html`, `docs/dev.md`); `public/_headers` makes `/assets/*` immutable.
 
 ## 3. Deploy rules (Cloudflare Pages)
 - Work only on `renewal` (or a feature branch off it). NEVER commit or push to `main`; merge to `main` is the user's action (it deploys production).
@@ -42,6 +43,7 @@ Source of truth: `docs/api.md` (API + edge routes), `docs/dev.md` (local dev, Pa
 - Briefing bodies are AI summaries of third-party RSS: untrusted markdown, DOMPurify only, rendered with `renderMarkdown(md, { images: false })` (no images at all), external links new tab + `noopener noreferrer`; the date is escaped like any other field.
 - Markdown fences `link` (link cards) and `youtube` (click-to-play) are built in `src/render/markdown.js` from validated, escaped values; raw `<iframe>`/`<form>`/`<button>` stay forbidden. The YouTube iframe is created in JS on click (`src/render/video-embeds.js`, `youtube-nocookie.com`), never from markdown; only the thumbnail (`i.ytimg.com`, no Referer) loads before the click and no iframe/cookies (privacy policy section 5 discloses it; keep both in sync).
 - Body images: `![alt](url "WxH")` becomes width/height (CLS), click opens a native `<dialog>` zoom built in JS (`src/render/image-zoom.js`). Blog_Contents sync can write the `WxH` hint (`docs/patches/blog-contents-image-size.patch`, user applies).
+- The contact address never appears as plain text in `src/` or the bundle: markdown writes `%MAIL%`, `src/lib/mail.js` decodes it at runtime (base64 + `atob`, because the minifier folds literal joins), and `npm run check:bundle` forbids `@gmail.com` in `dist/`.
 - Never put DB values into `href` unencoded, inline handlers, or `<script>`. JSON-LD is built with `JSON.stringify` and `<` escaped as `\u003c`.
 
 ## 5. Routing (SPA)

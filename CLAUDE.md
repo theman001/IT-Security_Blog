@@ -1,9 +1,9 @@
 # IT Security Blog — Renewal (CLAUDE.md)
-Brand: **TheMan의 Patch Notes** (en: TheMan's Patch Notes), subtitle `IT Security Blog`, tagline 기술을 읽고, 생각을 적는다. Single source `src/lib/site.js` (router, header, edge `seo.js`); `index.html`/`public/404.html` are static copies kept in sync by `tests/unit/site.test.js`. The repo/project name stays IT-Security_Blog.
+Brand: **TheMan의 Patch Notes** (en: TheMan's Patch Notes), subtitle `IT Blog` (home title keeps `TheMan의 Patch Notes - IT Security Blog`, owner decision 2026-12-04), post titles `<title> | Patch Notes`, tagline 기술을 읽고, 생각을 적는다. Single source `src/lib/site.js` (router, header, edge `seo.js`); `index.html`/`public/404.html` are static copies kept in sync by `tests/unit/site.test.js`. The repo/project name stays IT-Security_Blog.
 
 Repo: `theman001/IT-Security_Blog`. Work branch: `renewal`. The user merges `renewal` -> `main` via PR.
 Detailed rules live in the `blog-platform` skill (`.claude/skills/blog-platform/SKILL.md`); read it before any work.
-Docs: `docs/api.md` (API + edge routes), `docs/dev.md` (local dev, Pages settings), `docs/seo-strategy.md` (SEO strategy + implementation/file map), `docs/seo.md` (Naver/Google, cache purge, Lighthouse), `docs/post-merge-checklist.md`, `docs/contents-repo.md` (Blog_Contents), `docs/briefing-repo.md` (Blog_Briefing + n8n + DB grants), `docs/backlog.md` (future work: analytics/ads, favicon, sponsor widget is done), `docs/PLAN.md`, `DESIGN.md` (tokens).
+Docs: `docs/api.md` (API + edge routes), `docs/dev.md` (local dev, Pages settings), `docs/seo-strategy.md` (SEO strategy + implementation/file map), `docs/seo.md` (Naver/Google, cache purge, Lighthouse), `docs/post-merge-checklist.md`, `docs/contents-repo.md` (Blog_Contents), `docs/briefing-repo.md` (Blog_Briefing + n8n + DB grants), `docs/domain-migration.md` (taeuk.site expires 2027-01: move images first, then the blog, 301, Search Console/Naver), `docs/backlog.md` (future work: analytics/ads, favicon, sponsor widget is done), `docs/PLAN.md`, `DESIGN.md` (tokens).
 
 ## 1. Overview and architecture
 - Frontend: Vanilla JS (ES modules), HTML5, CSS variables, Vite. NO React/Next/frameworks or framework-specific skills.
@@ -13,7 +13,7 @@ Docs: `docs/api.md` (API + edge routes), `docs/dev.md` (local dev, Pages setting
 - Rendering: client-side `marked` -> `DOMPurify` -> `Prism.js`. Fonts (Pretendard, Noto Serif KR, JetBrains Mono) are self-hosted npm packages in `src/styles/fonts.css`, loaded after first render.
 - SEO at the edge: every HTML route goes through Functions + `HTMLRewriter` on the `index.html` shell (title, description, canonical, OG/Twitter; posts also JSON-LD `BlogPosting`, a prerendered post header via shared `src/lib/post-header.js`, and the API payload inlined as `<script id="post-data">`). sitemap/robots/rss generated from the DB. Unknown paths: real 404 (SPA shell + `noindex`); `/categories/<section>` -> 301 `/<section>`. Origin comes from env `SITE_URL`.
 - Publishing = Blog_Contents `main` -> GitHub Actions sync -> Neon (no rebuild of this repo). Edge cache up to 10 min via the Workers Cache API wrapper `functions/_lib/cache.js` (200/301 600s, 404 60s; never 5xx/405/400/no-store; `s-maxage` alone does not cache Function output; debug header `X-Edge-Cache`); purge via Cloudflare Purge Cache for instant refresh (`docs/seo.md`). Success headers carry `stale-while-revalidate=60`.
-- Daily briefing: private repo `Blog_Briefing` (n8n commits `briefings/YYYY/YYYY-MM-DD.md`) -> Actions sync (role `briefing_writer`) -> Neon `briefings`. Pages `/briefing[/YYYY-MM-DD]` + `/api/briefings*`, header menu `Briefing` (About stays in the footer), home shows only the latest title. Always `noindex`, never in sitemap/RSS/robots.txt. See `docs/briefing-repo.md`.
+- Daily briefing: private repo `Blog_Briefing` (n8n commits `briefings/YYYY/YYYY-MM-DD.md`) -> Actions sync (role `briefing_writer`) -> Neon `briefings`. Pages `/briefing[/YYYY-MM-DD]` + `/api/briefings*`, header menu `Briefing` (About stays in the footer), home shows only the latest title, the page header carries an AI disclosure (`BRIEFING_NOTE` in `src/lib/briefing.js`; About has an "AI 활용" section). Always `noindex`, never in sitemap/RSS/robots.txt. See `docs/briefing-repo.md`.
 
 ## 2. Commands
 ```bash
@@ -36,17 +36,18 @@ Env vars (Cloudflare Production and Preview are separate lists; apply from the n
 functions/         Pages Functions (import from src/ only the pure post-header.js chain: escape, urls, related-card, briefing.js, and the constants in lib/site.js)
   api/briefings/[[date]].js, briefing/[[date]].js   briefing API + noindex HTML
   api/posts, api/categories   JSON API (catch-all [[slug]]/[[path]]); api/link-preview.js (external link card metadata, guarded fetch), api/nav.js (post-page sidebar data)
+  _middleware.js              every Function response: Referrer-Policy, X-Frame-Options, Permissions-Policy; X-Robots-Tag noindex on *.pages.dev and /api*
   posts/[[slug]].js           post HTML: meta + JSON-LD + prerendered header + inline payload; 404 if missing
   [[path]].js                 catch-all: /, /about, /privacy, /contact, sections, /categories/*, assets, 404, bare /api 404
   sitemap.xml.js robots.txt.js rss.xml.js
   _lib/   handlers (API), edge-handlers, queries (SQL), seo (meta/sitemap/RSS), shell (HTMLRewriter),
           http (JSON + cache headers), cache (Cache API wrapper), slug, cursor, excerpt, sections, db
 src/               main.js, router.js, pages/ (home, section, post, briefing, about, not-found), components/, render/ (markdown, code blocks),
-                   lib/ (api, escape, theme, urls, post-header, briefing), content/ (sections.js, about.md), styles/ (tokens.css + per-area CSS, fonts.css)
+                   lib/ (api, escape, theme, urls, post-header, briefing, mail), content/ (sections.js, about.md), styles/ (tokens.css + per-area CSS, fonts.css)
 tests/unit/        node --test (handlers, queries, edge, seo, http, slug, cursor, excerpt, escape, urls, post-header, headers, lint, bundle)
 tests/e2e/         Playwright specs (API mocked via tests/fixtures/api/*.json); tests/fixtures/
-scripts/           check-tokens.mjs, check-bundle.mjs, test-edge.mjs (+ lib/)
-public/            _headers (immutable /assets/*), _routes.json (Functions skip /assets, favicon.*, apple-touch-icon), 404.html, favicon.svg/.ico, apple-touch-icon.png
+scripts/           check-tokens.mjs, check-bundle.mjs, test-edge.mjs (+ lib/), og-image.html (source of og-default.png, docs/dev.md)
+public/            _headers (immutable /assets/*), _routes.json (Functions skip /assets, favicon.*, apple-touch-icon, og-default.png), 404.html, favicon.svg/.ico, apple-touch-icon.png, og-default.png (1200x630 og:image for every page)
 docs/              api.md, dev.md, seo.md, post-merge-checklist.md, contents-repo.md, briefing-repo.md, backlog.md, PLAN.md, superpowers/specs/
 .claude/skills/    vendored reviewed skills + blog-platform; .claude/SKILLS.lock.md = provenance
 DESIGN.md          design tokens contract (single source for color/space/radius/font)
@@ -92,7 +93,7 @@ Status: implementation, edge SEO, tests and docs are done on `renewal` (Lighthou
 - `briefings(date date PK, content_md text, updated_at timestamptz)`: written ONLY by the Blog_Briefing sync (`briefing_writer`); this site reads it as `app_reader`. Title is derived from the date (`src/lib/briefing.js` `briefingTitle`), not stored. The body is AI-generated untrusted markdown: DOMPurify only, no images (`renderMarkdown(md, { images: false })`). Neon Data API roles `anonymous`/`authenticated` have no grants (all public tables + default privileges revoked 2026-12-02). SQL in `docs/sql/briefings.sql` is run by the user (never print or commit the password).
 
 ## 9. Definition of done
-- [ ] No DB credentials in the working tree or browser bundle. Git history (origin/main and renewal) still contains the old `app_reader` password string until it is rotated (`docs/post-merge-checklist.md` section 7, owner's decision)
+- [ ] No DB credentials in the working tree or browser bundle. Git history (origin/main and renewal) still contains the old `app_reader` password string; the owner decided on 2026-12-04 not to rotate it (risk accepted, `docs/post-merge-checklist.md` section 7)
 - [ ] All non-markdown fields escaped; XSS tests pass
 - [ ] Publishing works by DB INSERT only
 - [ ] `/posts/*` first HTML has unique title, description, OG, JSON-LD

@@ -38,7 +38,7 @@ curl -sI https://<운영 도메인>/tech | grep -i -E 'x-edge-cache|cf-cache-sta
 ```
 
 ## 3. 페이지 종류별 엣지 주입
-공통: `<title>`, `meta description`, `link rel=canonical`, `og:*`, `twitter:*`를 셸의 기본값 대신 넣는다(기존 태그는 제거). 모든 값은 이스케이프되며 origin은 `SITE_URL`이다. `og:image`는 없고 `twitter:card`는 `summary`다(링크 미리보기에 이미지 없음).
+공통: `<title>`, `meta description`, `link rel=canonical`, `og:*`, `twitter:*`를 셸의 기본값 대신 넣는다(기존 태그는 제거). 모든 값은 이스케이프되며 origin은 `SITE_URL`이다. `og:image`는 모든 페이지가 기본 공유 이미지 `<origin>/og-default.png`(1200x630)이고 `twitter:card`는 `summary_large_image`다.
 
 | 페이지 | title | description | og:type | JSON-LD |
 |---|---|---|---|---|
@@ -47,7 +47,7 @@ curl -sI https://<운영 도메인>/tech | grep -i -E 'x-edge-cache|cf-cache-sta
 | `/privacy` | `개인정보처리방침 - TheMan의 Patch Notes` | 방침 소개 문구 | website | 없음 |
 | `/tech` `/trends` `/essays` | `<섹션 제목> - TheMan의 Patch Notes` | 섹션 설명(`functions/_lib/sections.js`) | website | 없음 |
 | `/categories/<섹션>/<하위>` | `<카테고리명> - TheMan의 Patch Notes` | 사이트 기본 설명 | website | 없음 |
-| `/posts/<slug>` | `<글 제목> - TheMan의 Patch Notes` | 글 `description`, 없으면 본문 앞부분 요약 | article (+`article:published_time`) | `BlogPosting`: headline, datePublished, dateModified(=글 날짜), description, url, mainEntityOfPage, author(Person, 사이트명), keywords(태그), articleSection |
+| `/posts/<slug>` | `<글 제목> \| Patch Notes` | 글 `description`, 없으면 본문 앞부분 요약 | article (+`article:published_time`) | `BlogPosting`: headline, datePublished, dateModified(=글 날짜), description, url, mainEntityOfPage, author(Person, url `/about`, sameAs GitHub), keywords(태그), articleSection; + `BreadcrumbList` |
 | `/briefing`, `/briefing/<날짜>` | `<M>월 <D>일 보안 브리핑 - TheMan의 Patch Notes` | 고정 문구(국내외 보안 뉴스, 보안 공지, 취약점, 랜섬웨어 동향 브리핑) | website | 없음. **항상 `<meta name="robots" content="noindex">`** |
 | 404 / 500 | 셸 기본값 | 셸 기본값 | - | 없음. `<meta name="robots" content="noindex">` 추가 |
 

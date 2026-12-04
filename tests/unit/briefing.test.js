@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isBriefingDate, briefingTitle, briefingHref, briefingLayoutHtml, BRIEFING_EMPTY, BRIEFING_LABEL, BRIEFING_DESCRIPTION } from '../../src/lib/briefing.js';
+import { isBriefingDate, briefingTitle, briefingHref, briefingLayoutHtml, BRIEFING_EMPTY, BRIEFING_LABEL, BRIEFING_DESCRIPTION, BRIEFING_NOTE } from '../../src/lib/briefing.js';
 
 test('isBriefingDate accepts real calendar dates only', () => {
   assert.equal(isBriefingDate('2026-12-02'), true);
@@ -21,6 +21,7 @@ test('layout structure, tail and escaping', () => {
   const html = briefingLayoutHtml({ date: '2026-12-02' }, { bodyHtml: '<p>b</p>', tailHtml: '<nav>t</nav>' });
   for (const c of ['class="post post--tech post--briefing"', '<div class="post-sidenav"></div>', '<h1 class="post-title">12월 2일 보안 브리핑</h1>',
     '<a data-link href="/briefing">Briefing</a>', '<time datetime="2026-12-02">2026-12-02</time>', '<article class="article"><p>b</p></article>', '<nav>t</nav>']) assert.ok(html.includes(c), c);
+  assert.ok(html.includes(`<p class="post-lead">${BRIEFING_NOTE}</p>`) && BRIEFING_NOTE.includes('AI'), 'AI disclosure in the header');
   assert.ok(html.indexOf('post-sidenav') < html.indexOf('post-head') && html.indexOf('post-head') < html.indexOf('post-body') && html.indexOf('post-body') < html.indexOf('<nav>t</nav>'));
   assert.ok(!briefingLayoutHtml({ date: '<x>' }).includes('<x>'));
 });

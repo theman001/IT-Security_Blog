@@ -12,8 +12,9 @@ test('/about renders the markdown inside .article with title About', async ({ pa
   page.on('dialog', (d) => { dialog = true; d.dismiss(); });
   await page.goto('/about');
   await expect(page.locator('#main .article h1')).toHaveCount(1);
-  await expect(page.locator('#main .article h2')).toHaveCount(3);
+  await expect(page.locator('#main .article h2')).toHaveCount(4);
   await expect(page.locator('#main .article h2').nth(1)).toHaveText('이렇게 읽어 주세요');
+  await expect(page.locator('#main .article h2').nth(2)).toHaveText('AI 활용'); // AI disclosure (owner decision 2026-12-04)
   expect(await page.title()).toBe(`About - ${SITE}`);
   const rss = page.locator('#main .article a[href="/rss.xml"]');
   await expect(rss).toBeVisible();
@@ -299,13 +300,13 @@ test('header controls stay inside the viewport at in-between widths (widget + na
   }
 });
 
-test('brand: header shows "TheMan의 Patch Notes" with "IT Security Blog" as the sub-line; home h1 carries name + tagline', async ({ page }) => {
+test('brand: header shows "TheMan의 Patch Notes" with "IT Blog" as the sub-line; home h1 carries name + tagline', async ({ page }) => {
   await mockPosts(page, normal);
   await page.goto('/about');
   const brand = page.locator('.site-header__name');
   await expect(brand).toHaveAttribute('href', '/');
   await expect(brand.locator('.site-header__title')).toHaveText('TheMan의 Patch Notes');
-  await expect(brand.locator('.site-header__sub')).toHaveText('IT Security Blog');
+  await expect(brand.locator('.site-header__sub')).toHaveText('IT Blog');
   const g = await brand.evaluate((el) => {
     const t = el.querySelector('.site-header__title').getBoundingClientRect();
     const s = el.querySelector('.site-header__sub').getBoundingClientRect();
