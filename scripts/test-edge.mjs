@@ -46,18 +46,22 @@ try {
   const list = await get('/api/posts?limit=1');
   const post = JSON.parse(list.t).items?.[0];
   check('/api/posts?limit=1 returns a post', !!post);
+  check('/api/* carries X-Robots-Tag: noindex (functions/_middleware.js)', list.r.headers.get('x-robots-tag') === 'noindex');
   if (post) {
     const path = '/posts/' + post.slug.split('/').map(encodeURIComponent).join('/');
     const { r, t } = await get(path);
     check(`${path} -> 200`, r.status === 200, String(r.status));
     check('post has og:title', t.includes('property="og:title"'));
+    check('post has the security headers, no noindex on a non-pages.dev host', r.headers.get('x-frame-options') === 'DENY' && !!r.headers.get('referrer-policy') && !!r.headers.get('permissions-policy') && !r.headers.get('x-robots-tag'));
     check('post has JSON-LD', t.includes('application/ld+json'));
     const main = t.slice(t.indexOf('<main'), t.indexOf('</main>'));
     check('post <main> has the prerendered <h1> with the title', main.includes(`<h1 class="post-title">${escHtml(post.title)}</h1>`), main.slice(0, 200));
     check('post <main> has the empty article container', /<article class="article( essay)?"><\/article>/.test(main));
     check('post has canonical', /<link rel="canonical" href="[^"]+"/.test(t));
-    check('post title escaped in <title>', t.includes(`<title>${escText(post.title)} - TheMan의 Patch Notes</title>`));
-    check('post has no raw <script> from data', (t.match(/<script/g) ?? []).length === (nf.t.match(/<script/g) ?? []).length + 2); // JSON-LD + inlined payload
+    check('post title escaped in <title>', t.includes(`<title>${escText(post.title)} | Patch Notes</title>`));
+    const lds = (t.match(/application\/ld\+json/g) ?? []).length; // BlogPosting, + BreadcrumbList when the post has a category path
+    check('post JSON-LD: BlogPosting (+ BreadcrumbList)', lds === 1 || (lds === 2 && t.includes('"BreadcrumbList"')), String(lds));
+    check('post has no raw <script> from data', (t.match(/<script/g) ?? []).length === (nf.t.match(/<script/g) ?? []).length + lds + 1); // JSON-LD + inlined payload
     check('inlined post payload is JSON with no raw "<"', (() => { try { const j = /<script type="application\/json" id="post-data">(.*?)<\/script>/s.exec(t)[1]; return !j.includes('<') && JSON.parse(j).post.slug === post.slug; } catch { return false; } })());
     check('single <title>', (t.match(/<title>/g) ?? []).length === 1);
     const sm = await get('/sitemap.xml');
