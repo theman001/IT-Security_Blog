@@ -62,7 +62,7 @@ try {
     check('post <main> has the prerendered <h1> with the title', main.includes(`<h1 class="post-title">${escHtml(post.title)}</h1>`), main.slice(0, 200));
     check('post <main> has the empty article container', /<article class="article( essay)?"><\/article>/.test(main));
     check('post has canonical', /<link rel="canonical" href="[^"]+"/.test(t));
-    check('post title escaped in <title>', t.includes(`<title>${escText(post.title)} | Patch Notes</title>`));
+    check('post title escaped in <title>', t.includes(`<title>${escText(post.title)}</title>`));
     const lds = (t.match(/application\/ld\+json/g) ?? []).length; // BlogPosting, + BreadcrumbList when the post has a category path
     check('post JSON-LD: BlogPosting (+ BreadcrumbList)', lds === 1 || (lds === 2 && t.includes('"BreadcrumbList"')), String(lds));
     check('post has no raw <script> from data', (t.match(/<script/g) ?? []).length === (nf.t.match(/<script/g) ?? []).length + lds + 1); // JSON-LD + inlined payload

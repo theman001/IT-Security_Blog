@@ -1,5 +1,5 @@
 // Pure SEO builders (no Workers globals): head tags, sitemap, RSS.
-import { SITE, SITE_EN, SITE_TAGLINE, AUTHOR, AUTHOR_SAME_AS, HOME_TITLE, DEFAULT_DESCRIPTION, postDocTitle } from '../../src/lib/site.js';
+import { SITE, SITE_EN, SITE_TAGLINE, AUTHOR, AUTHOR_SAME_AS, HOME_TITLE, DEFAULT_DESCRIPTION } from '../../src/lib/site.js';
 import { categoryHref } from '../../src/lib/urls.js';
 export { SITE, DEFAULT_DESCRIPTION };
 
@@ -27,7 +27,7 @@ export function siteOrigin(env, request) {
 
 export function metaTags(input, origin) {
   const p = input.post ?? input; // accepts getPost() output or its .post
-  const title = postDocTitle(p.title);
+  const title = p.title; // no site suffix on posts (owner decision 2026-12-04): Google shows the site name from WebSite JSON-LD
   const description = flat(p.description) || flat(p.excerpt);
   const url = origin + '/posts/' + encodePath(p.slug);
   const jsonLd = JSON.stringify({

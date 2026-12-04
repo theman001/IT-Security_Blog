@@ -44,7 +44,7 @@
 | `/tech` `/trends` `/essays` | 〃 | O | `<섹션 제목> - TheMan의 Patch Notes` | `<origin>/<섹션>` | 설명은 `functions/_lib/sections.js`(= `src/content/sections.js`, 유닛 테스트가 동일성 검사) |
 | `/categories/<섹션>/<하위…>` | 〃 | O | `<카테고리명> - TheMan의 Patch Notes` | `<origin>/categories/<경로>` | DB에 있는 카테고리만. 없으면 404 |
 | `/categories/<섹션>` (루트) | 〃 | 301 | - | → `/<섹션>` | 같은 화면이므로 중복 제거(`Location: /<섹션>`) |
-| `/posts/<slug…>` | `functions/posts/[[slug]].js` → `handlePost` | O | `<글 제목> \| Patch Notes`(짧은 접미사, 2026-12-04) | `<origin>/posts/<인코딩된 slug>` | 글 헤더 프리렌더, JSON-LD, 인라인 데이터. 슬러그 오류/없음은 404 |
+| `/posts/<slug…>` | `functions/posts/[[slug]].js` → `handlePost` | O | `<글 제목>`(접미사 없음, 2026-12-04) | `<origin>/posts/<인코딩된 slug>` | 글 헤더 프리렌더, JSON-LD, 인라인 데이터. 슬러그 오류/없음은 404 |
 | `/about` `/privacy` `/contact` | `handleCatchAll` | O | `About` / `개인정보처리방침` / `문의하기` + ` - TheMan의 Patch Notes` | 각자 | `/contact`는 내용이 얇다(5절) |
 | `/sitemap.xml` `/rss.xml` `/robots.txt` | `functions/sitemap.xml.js` `rss.xml.js` `robots.txt.js` | - | - | - | 4절 |
 | 그 밖의 모든 경로 | `handleCatchAll` → `notFound` | **noindex** | 셸 기본값 | - | **HTTP 404** + SPA 셸 + `<meta name="robots" content="noindex">` |
@@ -58,14 +58,14 @@
 - **noindex 헤더와 보안 헤더** (`functions/_middleware.js`, 모든 Function 응답): `*.pages.dev`(브랜치 프리뷰, 운영 별칭)와 `/api*` 응답에는 `X-Robots-Tag: noindex`를 붙인다. 프리뷰가 운영 글의 복제본으로 색인되는 것을 막는다. 보안 헤더는 `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy: camera=(), microphone=(), geolocation=()` 세 개(소유자 결정 2026-12-04, HSTS는 Cloudflare 대시보드에서 관리, CSP는 적용하지 않음, nosniff는 보류: `docs/backlog.md` 4).
 - **origin**: 환경변수 `SITE_URL`(`seo.js` `siteOrigin`). **Production에서 필수.** 비어 있으면 요청 host로 대신해서 `*.pages.dev`와 커스텀 도메인이 각자 canonical을 내보내 중복 색인될 수 있다([seo.md](seo.md) 5절).
 - **`index.html`의 기본값**(`index.html`): `lang="ko"`, viewport, 기본 description, `og:site_name`, RSS `<link rel="alternate" type="application/rss+xml">`, 파비콘(`favicon.svg`, `favicon.ico`, `apple-touch-icon.png`).
-- **클라이언트 이동 시**: `src/router.js`가 `document.title`을 엣지와 같은 형식(일반 페이지 `<제목> - TheMan의 Patch Notes`, 글은 페이지가 주는 `docTitle` = `<글 제목> | Patch Notes`)으로 갱신한다. 검색엔진은 첫 HTML(엣지 값)을 기준으로 본다.
+- **클라이언트 이동 시**: `src/router.js`가 `document.title`을 엣지와 같은 형식(일반 페이지 `<제목> - TheMan의 Patch Notes`, 글은 페이지가 주는 `docTitle` = `<글 제목>`)으로 갱신한다. 검색엔진은 첫 HTML(엣지 값)을 기준으로 본다.
 
 ## 4. 메타데이터, 구조화 데이터, 발견(sitemap/RSS/robots)
 
 ### 4.1 메타 태그 (`functions/_lib/seo.js`)
 | 태그 | 글(`metaTags`) | 일반 페이지(`pageMeta`) |
 |---|---|---|
-| `<title>` | `<제목> \| Patch Notes` (`site.js` `postDocTitle`) | 홈은 `TheMan의 Patch Notes - IT Security Blog`, 나머지는 `<제목> - TheMan의 Patch Notes` |
+| `<title>` | `<제목>`만(사이트명 접미사 없음, 소유자 결정 2026-12-04. 구글은 홈의 `WebSite` JSON-LD로 사이트명을 따로 표시) | 홈은 `TheMan의 Patch Notes - IT Security Blog`, 나머지는 `<제목> - TheMan의 Patch Notes` |
 | `meta description` | 글 `description`, 없으면 본문 앞 180자 요약(`functions/_lib/excerpt.js` `makeExcerpt`: 마크다운 기호 제거) | 페이지별 고정 문구 / 섹션 설명 / 기본 설명 |
 | `link canonical` | `<origin>/posts/<slug>` | `<origin><경로>` |
 | Open Graph | `og:type=article`, `og:title`(글 제목만, 사이트명은 `og:site_name`), `og:description`, `og:url`, `og:site_name`, `article:published_time`, `og:image`(+`width`/`height`/`alt`) | `og:type=website` + 같은 필드 |

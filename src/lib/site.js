@@ -9,5 +9,3 @@ export const AUTHOR_SAME_AS = ['https://github.com/theman001']; // JSON-LD autho
 // Home title keeps the old subtitle on purpose (owner decision 2026-12-04): not derived from SITE_SUBTITLE.
 export const HOME_TITLE = `${SITE} - IT Security Blog`;
 export const DEFAULT_DESCRIPTION = 'IT·AI·보안의 이슈와 새 기술을 소개하고, 그 가운데 몇 가지를 붙잡아 운영자의 관점으로 사유하는 TheMan의 블로그입니다.';
-/** Browser/search title of a post: shorter suffix than other pages, so long titles survive truncation. */
-export const postDocTitle = (title) => `${title} | Patch Notes`;

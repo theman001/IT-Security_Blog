@@ -12,7 +12,7 @@ const evil = {
 
 test('metaTags + headTagsHtml: fully escaped, no raw script, no </script> in JSON-LD', () => {
   const m = metaTags(evil, 'https://e.com');
-  assert.equal(m.title, `${evil.title} | Patch Notes`);
+  assert.equal(m.title, evil.title);
   assert.equal(m.og['og:title'], evil.title);
   assert.equal(m.breadcrumbLd, ''); // no categoryPath -> no trail
   assert.equal(m.canonical, 'https://e.com/posts/tech/a%20b%26c%3A%ED%95%9C%EA%B8%80');

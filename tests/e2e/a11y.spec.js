@@ -43,7 +43,7 @@ test('keyboard: Enter on a post card link navigates and moves focus to #main wit
   await expect(page.locator('h1')).toHaveText(site.lead.title);
   expect(await page.evaluate(() => window.__same)).toBe(marker); // pushState, no reload
   expect(await activeIs(page, '#main')).toBe(true);
-  expect(await page.title()).toBe(`${site.lead.title} | Patch Notes`);
+  expect(await page.title()).toBe(site.lead.title);
 });
 
 for (const [label, href, title] of [
