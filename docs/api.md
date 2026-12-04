@@ -57,13 +57,14 @@ Category = {
 글 상세. 슬러그에 `/`가 들어 있으므로 Functions는 `functions/api/posts/[[slug]].js` (catch-all)로 받는다.
 ```json
 {
-  "post": PostSummary & { "contentMd": string, "description": string },
+  "post": PostSummary & { "contentMd": string, "description": string, "updated": "YYYY-MM-DD" | null },
   "prev": { "slug": string, "title": string } | null,
   "next": { "slug": string, "title": string } | null,
   "related": { "slug": string, "title": string, "excerpt": string, "date": string, "section": string } | null,
   "relatedBy": [PostSummary]
 }
 ```
+- `post.updated`: 수정일 `reports.updated_at`(front matter `updated`), 없으면 `null`. 상세에만 있고 목록 `PostSummary`에는 없다.
 - `related`: 이 글의 `related_slug`가 가리키는 글(`LEFT JOIN`). `related_slug`가 없거나 대상 글이 없으면 `null`.
 - `relatedBy`: `related_slug`가 이 글의 `slug`인 글들의 요약, `created_at DESC, id DESC`, 최대 10개. 없으면 `[]`.
 `prev`/`next`는 **같은 카테고리** 안에서 `created_at ASC, id ASC` 기준(SQL `LAG`/`LEAD`). 카테고리가 없는 글은 둘 다 `null`. 글이 없으면 404.
@@ -131,7 +132,7 @@ Cloudflare는 Pages Function이 만든 응답을 `Cache-Control: s-maxage`만으
 | `/briefing`, `/briefing/<YYYY-MM-DD>` (`functions/briefing/[[date]].js`) | 브리핑이 있으면 200: title `<M>월 <D>일 보안 브리핑`, 고정 description, canonical(`/briefing` 또는 `/briefing/<날짜>`), OG/Twitter(JSON-LD 없음) + 헤더 프리렌더(`src/lib/briefing.js`) + 같은 내용의 `/api/briefings/<날짜>` 페이로드를 `<script type="application/json" id="briefing-data">`로 인라인(`<`는 `\u003c`). **항상 `<meta name="robots" content="noindex">`**(sitemap/RSS/robots.txt에는 넣지 않는다). 테이블이 비어 있으면 `/briefing`은 빈 상태 문구와 함께 200 noindex. 날짜 형식이 잘못됐거나(`/briefing/2026-02-30`, `/briefing/x`), 세그먼트가 2개 이상이거나, 그 날짜가 없으면 404 noindex(잘못된 경로는 DB 조회 없음). 끝 슬래시 허용 |
 | `/`, `/about`, `/privacy`, `/contact`, `/tech`, `/trends`, `/essays`, DB에 있는 `/categories/<섹션>/<하위…>` | 200, 해당 페이지 메타(JSON-LD 없음). 끝 슬래시는 무시(`/about/` = `/about`) |
 | `/categories/<섹션>` (섹션 루트) | **301** `Location: /<섹션>` (URL 하나당 페이지 하나). 섹션 목록과 같은 화면이므로 sitemap에도 `/<섹션>`만 들어간다 |
-| `/sitemap.xml` | `application/xml`. `/`, `/about`, `/privacy`, `/contact`, 섹션 3개, 섹션 하위 카테고리, 모든 글(`<lastmod>`=글 날짜) |
+| `/sitemap.xml` | `application/xml`. `/`, `/about`, `/privacy`, `/contact`, 섹션 3개, 섹션 하위 카테고리, 모든 글(`<lastmod>`=수정일, 없으면 글 날짜) |
 | `/rss.xml` | `application/rss+xml`. 최신 20개(제목, 링크, 요약) |
 | `/robots.txt` | `User-agent: *`, `Allow: /`, `Sitemap: <origin>/sitemap.xml` |
 | 그 외 모든 경로 (`/nope`, `/posts/없는글`, `/posts`, `/tech/없는카테고리`) | **404** + SPA 셸 + `<meta name="robots" content="noindex">` (SPA가 not-found 화면을 그린다) |

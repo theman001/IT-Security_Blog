@@ -35,7 +35,7 @@ export function metaTags(input, origin) {
     '@type': 'BlogPosting',
     headline: p.title,
     datePublished: p.date,
-    dateModified: p.date,
+    dateModified: p.updated ?? p.date, // reports.updated_at (front matter `updated`), else the publish date
     description,
     url,
     mainEntityOfPage: url,

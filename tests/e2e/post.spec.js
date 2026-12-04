@@ -597,3 +597,15 @@ test('tablet widths: the sidebar <details> and the TOC <details> share the same 
   await page.setViewportSize({ width: 1190, height: 900 });
   expect(await page.locator('details.post-sidenav-mobile').evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(1000);
 });
+
+test('revision date: shown in the meta line (edge prerender and SPA) only when the post has one', async ({ page }) => {
+  const revised = clone(tech, { updated: '2026-11-25' });
+  await mockPost(page, [revised]);
+  await page.goto(href(tech.post.slug));
+  const meta = page.locator('.post-head .post-meta');
+  await expect(meta.locator('time[datetime="2026-11-25"]')).toHaveText('2026-11-25');
+  await expect(meta).toContainText('수정 2026-11-25');
+  await mockPost(page, [tech]);
+  await page.goto(href(tech.post.slug));
+  await expect(page.locator('.post-head .post-meta')).not.toContainText('수정');
+});

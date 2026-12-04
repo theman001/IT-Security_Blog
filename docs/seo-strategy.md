@@ -75,12 +75,12 @@
 `og:image`는 모든 페이지가 같은 기본 공유 이미지 `<origin>/og-default.png`(1200x630, 사이트명·부제·태그라인)를 쓴다(2026-12-04 적용). 글별 이미지는 없다. 글 JSON-LD `BlogPosting`의 `image`도 같은 주소다. 이미지 원본과 재생성 방법은 [dev.md](dev.md) "공유 이미지".
 
 ### 4.2 구조화 데이터
-홈에는 `WebSite`(구글 사이트 이름용 `name`=`TheMan의 Patch Notes`, `alternateName`=`TheMan's Patch Notes`), 글 페이지에는 JSON-LD `BlogPosting`(`seo.js` `metaTags`): `headline`, `datePublished`, `dateModified`(= 글 날짜), `description`, `url`, `mainEntityOfPage`, `author`(Person: 이름 `TheMan`, `url`=`/about`, `sameAs`=GitHub), `keywords`(태그), `articleSection`(카테고리명). 글에는 `BreadcrumbList`도 따로 넣는다(보이는 브레드크럼과 같은 경로 조각 이름 + 글 제목, `categoryPath`가 없으면 생략). `Organization`과 글별 `image`는 없다.
+홈에는 `WebSite`(구글 사이트 이름용 `name`=`TheMan의 Patch Notes`, `alternateName`=`TheMan's Patch Notes`), 글 페이지에는 JSON-LD `BlogPosting`(`seo.js` `metaTags`): `headline`, `datePublished`, `dateModified`(= 수정일 `updated`, 없으면 글 날짜), `description`, `url`, `mainEntityOfPage`, `author`(Person: 이름 `TheMan`, `url`=`/about`, `sameAs`=GitHub), `keywords`(태그), `articleSection`(카테고리명). 글에는 `BreadcrumbList`도 따로 넣는다(보이는 브레드크럼과 같은 경로 조각 이름 + 글 제목, `categoryPath`가 없으면 생략). `image`는 기본 공유 이미지(4.1)이고 `Organization`은 없다.
 
 ### 4.3 sitemap, RSS, robots
 | 파일 | 내용 | 코드 |
 |---|---|---|
-| `/sitemap.xml` | `/`, `/about`, `/privacy`, `/contact`, 섹션 3개, 섹션 하위 카테고리, 모든 글(`<lastmod>` = 글 날짜). 섹션 루트 카테고리 URL은 넣지 않는다(301이므로). 한 파일 5만 URL 상한 | `handleSitemap`, `seo.js` `buildSitemap` |
+| `/sitemap.xml` | `/`, `/about`, `/privacy`, `/contact`, 섹션 3개, 섹션 하위 카테고리, 모든 글(`<lastmod>` = 수정일, 없으면 글 날짜). 섹션 루트 카테고리 URL은 넣지 않는다(301이므로). 한 파일 5만 URL 상한 | `handleSitemap`, `seo.js` `buildSitemap` |
 | `/rss.xml` | 최신 20개(제목, 링크, 요약, pubDate는 KST 00:00 기준), `<guid isPermaLink>` | `handleRss`, `buildRss` |
 | `/robots.txt` | `User-agent: *` `Allow: /` + `Sitemap: <origin>/sitemap.xml` | `handleRobots` |
 
@@ -156,8 +156,8 @@
 
 1. **본문 서버 프리렌더**: 지금은 본문이 JSON으로만 첫 HTML에 있다. JS를 실행하지 않는 크롤러(네이버 일부 포함 가능)를 위해 엣지에서 마크다운을 HTML로 바꿔 `<article>`에 넣는 것이 가장 큰 개선점이다. 마크다운 변환기(`marked`+`DOMPurify`)를 Workers에서 쓸 수 있는지, 코드 하이라이트·링크 카드 등 브라우저 전용 기능과의 이중 렌더를 어떻게 맞출지 검토가 필요하다.
 2. ~~`og:image`와 `twitter:card=summary_large_image`~~: 기본 공유 이미지로 2026-12-04 적용. 글마다 다른 이미지(본문 첫 이미지 등)가 필요하면 그때 설계한다.
-3. **`dateModified`**: 글 날짜와 같다. 수정일을 따로 저장하지 않는다(DB에 컬럼 없음).
-4. ~~구조화 데이터 확장~~: `BreadcrumbList`와 저자 `url`/`sameAs`는 2026-12-04 적용. `image`는 기본 공유 이미지로 같은 날 적용. 남은 것은 `dateModified`(수정일 컬럼).
+3. ~~`dateModified`~~: 2026-12-04 적용. `reports.updated_at`(front matter `updated`)이 있으면 그 날짜, 없으면 글 날짜다. sitemap `lastmod`와 글 화면의 `수정` 표시도 같은 값이다([contents-repo.md](contents-repo.md) 5절).
+4. ~~구조화 데이터 확장~~: `BreadcrumbList`와 저자 `url`/`sameAs`는 2026-12-04 적용. `image`(기본 공유 이미지)와 `dateModified`(수정일 컬럼)도 같은 날 적용.
 5. ~~`robots.txt`에 `Disallow: /api/`~~ **하지 않는다**: 구글은 SPA를 렌더링할 때 `/api`를 가져와야 하므로 막으면 홈·섹션이 빈 화면으로 보인다. 대신 `functions/_middleware.js`가 `/api*` 응답에 `X-Robots-Tag: noindex`를 붙인다(수집은 허용, 색인만 금지, 2026-12-04 적용).
 6. **얇은 페이지**: `/contact`는 내용이 채워지기 전까지 색인되면 품질 신호가 낮다(색인은 사용자가 허용함, 내용을 채우거나 임시로 noindex).
 7. **글 단위 태그 페이지/검색 없음**: 태그는 글 헤더에 텍스트로만 있고 링크가 아니다.

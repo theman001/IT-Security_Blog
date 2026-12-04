@@ -16,8 +16,8 @@ test('essay header has no lead; empty tags/crumb omitted', () => {
   const h = postHeaderHtml(post({ tags: [], categoryPath: null }), { section: 'essays' });
   assert.ok(!h.includes('post-lead') && !h.includes('post-tags') && !h.includes('post-crumb'));
 });
-test('every field is escaped (title, tags, categoryPath, date, readingMinutes, description)', () => {
-  const p = post({ title: evil, tags: [evil], categoryPath: `tech/${evil}`, date: evil, readingMinutes: evil, description: evil });
+test('every field is escaped (title, tags, categoryPath, date, updated, readingMinutes, description)', () => {
+  const p = post({ title: evil, tags: [evil], categoryPath: `tech/${evil}`, date: evil, updated: evil, readingMinutes: evil, description: evil });
   for (const html of [postHeaderHtml(p, { section: 'tech' }), postLayoutHtml({ ...p, slug: 'tech/x' }), postLayoutHtml({ ...p, slug: 'essays/x' }, { related: { slug: 'a/b', title: evil, excerpt: evil, date: evil } })]) {
     assert.ok(!html.includes('<img') && !html.includes(evil) && html.includes('&lt;img'), html);
   }
@@ -32,4 +32,10 @@ test('layout: wrapper classes, empty article, tail; same header as the standalon
 test('sectionOfSlug', () => {
   assert.equal(sectionOfSlug('essays/a/b'), 'essays');
   assert.equal(sectionOfSlug(null), '');
+});
+
+test('meta line: revision date between the publish date and reading time, only when set', () => {
+  assert.ok(postHeaderHtml(post({ updated: '2026-02-03' }), { section: 'tech' })
+    .includes('<time datetime="2026-01-02">2026-01-02</time><span>수정 <time datetime="2026-02-03">2026-02-03</time></span><span>4분</span>'));
+  for (const updated of [undefined, null, '']) assert.ok(!postHeaderHtml(post({ updated }), { section: 'tech' }).includes('수정'));
 });

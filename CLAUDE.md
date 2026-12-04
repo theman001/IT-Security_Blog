@@ -86,6 +86,7 @@ Status: implementation, edge SEO, tests and docs are done on `renewal` (Lighthou
 
 ## 8. Known data facts (see docs/api.md, docs/contents-repo.md)
 - One `reports` table; sections are the first slug segment: `tech` | `trends` | `essays`. Slugs and category slugs are FULL paths (e.g. `tech/security/reversing/01-kakao-auth`), lowercase-hyphen in the new Blog_Contents structure, still matched case-sensitively/exactly. No `contents` wrapper.
+- `reports.updated_at` (nullable date, CHECK `>= created_at::date`, added 2026-12-04 by `docs/sql/reports-updated-at.sql`): the revision date from front matter `updated`, written by the Blog_Contents sync. Post detail returns it as `post.updated`; it feeds the meta line (`수정 …`), JSON-LD `dateModified` and sitemap `lastmod` (each falls back to the publish date).
 - `reports.related_slug` (nullable text): an essay links to the post that prompted it; the API returns `related` (target) and `relatedBy` (posts pointing here). A missing target must render fine.
 - `tags` is `text[]`; `author_type` is `admin`; `created_at` is a naive date-only timestamp -> `to_char(created_at,'YYYY-MM-DD')`. `categories` has no order/description column (sorted by slug; section copy lives in `src/content/sections.js`, mirrored in `functions/_lib/sections.js`, a unit test keeps them equal).
 - Titles may contain `<`, `>`, `&`: escaping is required.

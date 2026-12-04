@@ -96,3 +96,9 @@ test('functions sections copy equals src; index.html default description matches
   assert.ok(html.includes(`content="${DEFAULT_DESCRIPTION}"`));
   assert.ok(html.includes('href="/rss.xml"'));
 });
+
+test('BlogPosting dateModified: the revision date when set, else the publish date', () => {
+  const p = { title: 'T', slug: 'tech/t', date: '2026-01-02', tags: [] };
+  assert.equal(JSON.parse(metaTags({ ...p, updated: '2026-02-03' }, 'https://e.com').jsonLd).dateModified, '2026-02-03');
+  assert.equal(JSON.parse(metaTags({ ...p, updated: null }, 'https://e.com').jsonLd).dateModified, '2026-01-02');
+});

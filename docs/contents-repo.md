@@ -101,7 +101,7 @@ title: 영상 제목
 - [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) (확인 2026-12-04)
 ```
 
-**수정일 `updated`**: front matter `updated: YYYY-MM-DD`를 화면, JSON-LD `dateModified`, sitemap `lastmod`에 쓰려면 DB 컬럼, sync, 이 레포 코드가 모두 바뀌어야 한다. 그 작업이 끝나기 전에는 쓰지 않는다.
+**수정일 `updated`** (선택, 2026-12-04 도입): 이미 올린 글의 내용을 의미 있게 고쳤을 때만 `updated: YYYY-MM-DD`(그날)를 적는다. 사실 정정, 절 추가, 최신 정보 반영이 해당하고 오탈자·서식 수정, 이미지 주소 일괄 변경(도메인 이전 등)은 해당하지 않는다. sync가 `reports.updated_at`(date, CHECK `>= created_at`, `docs/sql/reports-updated-at.sql`)에 저장하고, 이 사이트는 글 화면 메타 줄(`수정 YYYY-MM-DD`), JSON-LD `dateModified`, sitemap `<lastmod>`에 쓴다(없으면 작성일). 형식이 틀리거나 `date`보다 앞서면 Blog_Contents CI와 sync가 실패한다.
 
 ## 6. 작성 안전 규칙 (2026-12-04 도입)
 1. **서드파티 설치 스크립트를 셸로 바로 넘기지 않는다**: `curl … | sh`, `| bash`, PowerShell `iex (irm …)`, `iwr … | iex` 대신 내려받기 → 검토 → 실행 세 단계로 쓴다. 공식 저장소나 릴리스 페이지 링크를 함께 두고, 체크섬이나 서명이 있으면 확인 명령도 적는다.

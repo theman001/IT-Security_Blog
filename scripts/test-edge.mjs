@@ -55,6 +55,9 @@ try {
     check('post has the absolute og:image + large twitter card', t.includes(`<meta property="og:image" content="${BASE}/og-default.png">`) && t.includes('content="summary_large_image"'));
     check('post has the security headers, no noindex on a non-pages.dev host', r.headers.get('x-frame-options') === 'DENY' && !!r.headers.get('referrer-policy') && !!r.headers.get('permissions-policy') && !r.headers.get('x-robots-tag'));
     check('post has JSON-LD', t.includes('application/ld+json'));
+    const detail = JSON.parse((await get('/api' + path)).t).post; // reads reports.updated_at from the real DB
+    check('post.updated is null or YYYY-MM-DD; JSON-LD dateModified = updated ?? date',
+      (detail.updated === null || /^\d{4}-\d{2}-\d{2}$/.test(detail.updated)) && t.includes(`"dateModified":"${detail.updated ?? detail.date}"`), String(detail.updated));
     const main = t.slice(t.indexOf('<main'), t.indexOf('</main>'));
     check('post <main> has the prerendered <h1> with the title', main.includes(`<h1 class="post-title">${escHtml(post.title)}</h1>`), main.slice(0, 200));
     check('post <main> has the empty article container', /<article class="article( essay)?"><\/article>/.test(main));
