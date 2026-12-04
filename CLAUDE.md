@@ -36,6 +36,7 @@ Env vars (Cloudflare Production and Preview are separate lists; apply from the n
 functions/         Pages Functions (import from src/ only the pure post-header.js chain: escape, urls, related-card, briefing.js, and the constants in lib/site.js)
   api/briefings/[[date]].js, briefing/[[date]].js   briefing API + noindex HTML
   api/posts, api/categories   JSON API (catch-all [[slug]]/[[path]]); api/link-preview.js (external link card metadata, guarded fetch), api/nav.js (post-page sidebar data)
+  _middleware.js              every Function response: Referrer-Policy, X-Frame-Options, Permissions-Policy; X-Robots-Tag noindex on *.pages.dev and /api*
   posts/[[slug]].js           post HTML: meta + JSON-LD + prerendered header + inline payload; 404 if missing
   [[path]].js                 catch-all: /, /about, /privacy, /contact, sections, /categories/*, assets, 404, bare /api 404
   sitemap.xml.js robots.txt.js rss.xml.js
@@ -92,7 +93,7 @@ Status: implementation, edge SEO, tests and docs are done on `renewal` (Lighthou
 - `briefings(date date PK, content_md text, updated_at timestamptz)`: written ONLY by the Blog_Briefing sync (`briefing_writer`); this site reads it as `app_reader`. Title is derived from the date (`src/lib/briefing.js` `briefingTitle`), not stored. The body is AI-generated untrusted markdown: DOMPurify only, no images (`renderMarkdown(md, { images: false })`). Neon Data API roles `anonymous`/`authenticated` have no grants (all public tables + default privileges revoked 2026-12-02). SQL in `docs/sql/briefings.sql` is run by the user (never print or commit the password).
 
 ## 9. Definition of done
-- [ ] No DB credentials in the working tree or browser bundle. Git history (origin/main and renewal) still contains the old `app_reader` password string until it is rotated (`docs/post-merge-checklist.md` section 7, owner's decision)
+- [ ] No DB credentials in the working tree or browser bundle. Git history (origin/main and renewal) still contains the old `app_reader` password string; the owner decided on 2026-12-04 not to rotate it (risk accepted, `docs/post-merge-checklist.md` section 7)
 - [ ] All non-markdown fields escaped; XSS tests pass
 - [ ] Publishing works by DB INSERT only
 - [ ] `/posts/*` first HTML has unique title, description, OG, JSON-LD

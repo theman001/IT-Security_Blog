@@ -56,6 +56,8 @@ for p in / /tech /essays /nope /categories/tech /sitemap.xml /rss.xml /robots.tx
 - 기술 샘플 글(`sample-android-auth`)의 일반 링크 텍스트 "링크"는 Lighthouse SEO 감점 원인이다(콘텐츠 문제, [seo.md](seo.md) 6절). 샘플 글을 지우면 사라진다.
 
 ## 7. 권장(사용자 결정): `app_reader` 비밀번호 교체
+> **2026-12-04 소유자 결정: 교체하지 않는다(위험 수용).** 공개 레포 히스토리의 옛 문자열로 누구나 SELECT와 Neon 컴퓨트 소모를 할 수 있다는 점을 알고 수용했다. 다시 판단하면 아래 절차대로 한다.
+
 **병합과 새 프로덕션 배포 확인이 끝난 뒤에** 한다(그 전에 교체하면 옛 live 사이트가 깨진다).
 - 이유: `app_reader` 접속 문자열이 옛 `main`의 브라우저 번들(`main:assets/js/api.js`)과 git 히스토리(origin/main, `renewal`의 이전 커밋)에 공개돼 있다. 병합 후 번들은 깨끗하지만 옛 문자열을 가진 사람은 Neon에 직접 접속해 `app_reader`가 읽을 수 있는 것을 조회(SELECT)하고 컴퓨트를 소모시킬 수 있다.
 - 범위: SELECT 전용 계정이다. 앞서 사용자는 **소유자(OWNER) 계정** 비밀번호는 교체하지 않기로 했다. 이것은 별개의 계정이고, 교체 여부는 사용자가 결정한다.

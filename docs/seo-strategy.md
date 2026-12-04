@@ -55,6 +55,7 @@
 세부 규칙:
 - **끝 슬래시**: `/about/` = `/about`(200, canonical은 슬래시 없는 주소). SPA 라우터도 같은 규칙.
 - **인코딩**: slug 안의 공백, `&`, `:`, 한글은 세그먼트별로 퍼센트 인코딩해 canonical, sitemap, RSS에 쓴다(`seo.js` `encodePath`). 디코드 규칙은 `functions/_lib/slug.js`(대소문자 구분, 마지막 세그먼트 폴백 없음).
+- **noindex 헤더와 보안 헤더** (`functions/_middleware.js`, 모든 Function 응답): `*.pages.dev`(브랜치 프리뷰, 운영 별칭)와 `/api*` 응답에는 `X-Robots-Tag: noindex`를 붙인다. 프리뷰가 운영 글의 복제본으로 색인되는 것을 막는다. 보안 헤더는 `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy: camera=(), microphone=(), geolocation=()` 세 개(소유자 결정 2026-12-04, HSTS는 Cloudflare 대시보드에서 관리, nosniff와 CSP는 적용하지 않음).
 - **origin**: 환경변수 `SITE_URL`(`seo.js` `siteOrigin`). **Production에서 필수.** 비어 있으면 요청 host로 대신해서 `*.pages.dev`와 커스텀 도메인이 각자 canonical을 내보내 중복 색인될 수 있다([seo.md](seo.md) 5절).
 - **`index.html`의 기본값**(`index.html`): `lang="ko"`, viewport, 기본 description, `og:site_name`, RSS `<link rel="alternate" type="application/rss+xml">`, 파비콘(`favicon.svg`, `favicon.ico`, `apple-touch-icon.png`).
 - **클라이언트 이동 시**: `src/router.js`가 `document.title`을 같은 형식(`<제목> - TheMan의 Patch Notes`)으로 갱신한다. 검색엔진은 첫 HTML(엣지 값)을 기준으로 본다.
@@ -157,7 +158,7 @@
 2. **`og:image`와 `twitter:card=summary_large_image`**: 공유 미리보기에 이미지가 없다. 글의 첫 이미지나 기본 이미지를 쓰는 방식을 정해야 한다.
 3. **`dateModified`**: 글 날짜와 같다. 수정일을 따로 저장하지 않는다(DB에 컬럼 없음).
 4. **구조화 데이터 확장**: `BreadcrumbList`(브레드크럼은 이미 있음), `WebSite`/`Organization`, 저자 정보(지금은 사이트명).
-5. **`robots.txt`에 `Disallow: /api/`**: API JSON이 색인 후보가 될 수 있다. 위험은 낮지만 막아 두는 편이 낫다.
+5. ~~`robots.txt`에 `Disallow: /api/`~~ **하지 않는다**: 구글은 SPA를 렌더링할 때 `/api`를 가져와야 하므로 막으면 홈·섹션이 빈 화면으로 보인다. 대신 `functions/_middleware.js`가 `/api*` 응답에 `X-Robots-Tag: noindex`를 붙인다(수집은 허용, 색인만 금지, 2026-12-04 적용).
 6. **얇은 페이지**: `/contact`는 내용이 채워지기 전까지 색인되면 품질 신호가 낮다(색인은 사용자가 허용함, 내용을 채우거나 임시로 noindex).
 7. **글 단위 태그 페이지/검색 없음**: 태그는 글 헤더에 텍스트로만 있고 링크가 아니다.
 8. **사이드바와 링크 카드, 유튜브 박스는 JS 전용**: 크롤러에게는 첫 HTML 기준의 링크 구조만 보인다.
@@ -170,6 +171,7 @@
 | 경로 | 역할 |
 |---|---|
 | `index.html` | 셸(기본 head, lang, RSS 링크, 파비콘, 테마 선적용 스크립트) |
+| `functions/_middleware.js` | 모든 Function 응답에 보안 헤더 3개, `*.pages.dev`와 `/api*`에 `X-Robots-Tag: noindex` |
 | `functions/[[path]].js` | catch-all: `/`, 정적 페이지, 섹션, 카테고리, 404, 정적 파일 통과 |
 | `functions/posts/[[slug]].js` | 글 HTML(메타, JSON-LD, 헤더 프리렌더, 인라인 데이터) |
 | `functions/sitemap.xml.js`, `rss.xml.js`, `robots.txt.js` | 발견용 파일 |

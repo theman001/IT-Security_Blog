@@ -27,6 +27,7 @@ Source of truth: `docs/api.md` (API + edge routes), `docs/dev.md` (local dev, Pa
 - Brand name/tagline/author live in `src/lib/site.js` (shared by the SPA and `functions/_lib/seo.js`); never hard-code the site name elsewhere (`index.html` + `public/404.html` copies are test-checked). Home gets `WebSite` JSON-LD (name + alternateName).
 - Origin for canonical/sitemap/RSS/OG is env `SITE_URL` (required in Production; else request host -> duplicate indexing). `NAVER_SITE_VERIFICATION` (optional) injects the Naver meta tag.
 - Instant refresh after a publish: Cloudflare Purge Cache (URL or everything; works for Cache API entries on a zone/custom domain, unverified on pages.dev), see `docs/seo.md`. Document any change in `docs/`.
+- `functions/_middleware.js` wraps every Function response: `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy` (owner picked these three; HSTS lives in the Cloudflare dashboard, no nosniff/CSP), and `X-Robots-Tag: noindex` on `*.pages.dev` hosts and `/api*`. Never `Disallow: /api/` in robots.txt (Google must fetch it to render the SPA).
 - Static assets: `public/_routes.json` skips Functions for `/assets/*`, `/favicon.ico`; `public/_headers` makes `/assets/*` immutable.
 
 ## 3. Deploy rules (Cloudflare Pages)
