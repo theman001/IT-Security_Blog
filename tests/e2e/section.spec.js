@@ -89,7 +89,7 @@ test('chips: direct children with counts, 전체 active; click navigates and loa
   await expect(page.locator('.chips')).toHaveCount(0);
 });
 
-test('tree: shown for a 3-level section with ancestors open and current marked; not for 2 levels', async ({ page }) => {
+test('tree: shown for a 3-level section with ancestors open and current marked; not for a section without subcategories', async ({ page }) => {
   await mockList(page, deep, deepPosts);
   await page.goto('/categories/tech/security/reversing');
   const tree = page.locator('.cat-tree');
@@ -99,21 +99,26 @@ test('tree: shown for a 3-level section with ancestors open and current marked; 
   await expect(tree.locator('details[open]')).toHaveCount(2); // tech, tech/security
   await expect(tree.getByRole('link', { name: /^웹/ })).toBeVisible(); // sibling shown inside open ancestor
   await page.goto('/trends');
-  await expect(page.locator('.cat-tree')).toHaveCount(0); // trends only 1 level
+  await expect(page.locator('.cat-tree')).toHaveCount(0); // trends has no subcategory in this fixture
   // navigate via tree
   await page.goto('/tech');
   await page.locator('.cat-tree summary a', { hasText: '보안' }).click();
   await expect(page.locator('h1')).toHaveText('보안');
 });
 
-test('tree is absent when the section is only 2 levels deep', async ({ page }) => {
+test('tree also shows for a 2-level section (like trends) so all sections with subcategories look the same', async ({ page }) => {
   await mockList(page, shallow, many(3, 'tech/security'));
   await page.goto('/tech');
   await expect(page.locator('.chips .chip')).toHaveCount(2);
-  await expect(page.locator('.cat-tree')).toHaveCount(0);
+  await expect(page.locator('.list-page--tree .cat-tree')).toBeVisible();
+  await expect(page.locator('.cat-tree a', { hasText: '보안' })).toBeVisible();
   await page.goto('/categories/tech/security');
   await expect(page.locator('.post-row')).toHaveCount(3);
+  await expect(page.locator('.cat-tree a[aria-current="page"]')).toHaveText(/보안/);
+  await page.goto('/essays'); // no subcategory: no tree, single column
+  await expect(page.locator('h1')).toHaveText('사유');
   await expect(page.locator('.cat-tree')).toHaveCount(0);
+  await expect(page.locator('.list-page--tree')).toHaveCount(0);
 });
 
 test('tree is a collapsed "카테고리" disclosure below 1024px and a sidebar above', async ({ page }) => {
