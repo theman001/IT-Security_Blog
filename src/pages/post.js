@@ -9,6 +9,7 @@ import { relatedByHtml } from '../components/related-card.js';
 import { SECTIONS } from '../content/sections.js';
 import { sidenavHtml } from '../components/sidenav.js';
 import { mountNotFound, notFoundView } from './not-found.js';
+import { postDocTitle } from '../lib/site.js';
 
 const TOC_MIN = 3;
 const TOC_LABEL = '이 글의 목차';
@@ -76,6 +77,7 @@ export default {
     const essay = sectionOfSlug(post.slug) === 'essays';
     return {
       title: post.title,
+      docTitle: postDocTitle(post.title),
       html: postLayoutHtml(post, {
         related,
         bodyHtml: data.bodyHtml,

@@ -1,5 +1,5 @@
 # IT Security Blog — Renewal (CLAUDE.md)
-Brand: **TheMan의 Patch Notes** (en: TheMan's Patch Notes), subtitle `IT Security Blog`, tagline 기술을 읽고, 생각을 적는다. Single source `src/lib/site.js` (router, header, edge `seo.js`); `index.html`/`public/404.html` are static copies kept in sync by `tests/unit/site.test.js`. The repo/project name stays IT-Security_Blog.
+Brand: **TheMan의 Patch Notes** (en: TheMan's Patch Notes), subtitle `IT Blog` (home title keeps `TheMan의 Patch Notes - IT Security Blog`, owner decision 2026-12-04), post titles `<title> | Patch Notes`, tagline 기술을 읽고, 생각을 적는다. Single source `src/lib/site.js` (router, header, edge `seo.js`); `index.html`/`public/404.html` are static copies kept in sync by `tests/unit/site.test.js`. The repo/project name stays IT-Security_Blog.
 
 Repo: `theman001/IT-Security_Blog`. Work branch: `renewal`. The user merges `renewal` -> `main` via PR.
 Detailed rules live in the `blog-platform` skill (`.claude/skills/blog-platform/SKILL.md`); read it before any work.

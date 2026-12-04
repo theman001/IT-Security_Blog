@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SITE, SITE_EN, SITE_SUBTITLE, SITE_TAGLINE, AUTHOR, HOME_TITLE, DEFAULT_DESCRIPTION } from '../../src/lib/site.js';
+import { SITE, SITE_EN, SITE_SUBTITLE, SITE_TAGLINE, AUTHOR, AUTHOR_SAME_AS, HOME_TITLE, DEFAULT_DESCRIPTION } from '../../src/lib/site.js';
 import { pageMeta, metaTags, headTagsHtml, buildRss } from '../../functions/_lib/seo.js';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -9,10 +9,10 @@ const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
 test('brand constants', () => {
   assert.equal(SITE, 'TheMan의 Patch Notes');
   assert.equal(SITE_EN, "TheMan's Patch Notes");
-  assert.equal(SITE_SUBTITLE, 'IT Security Blog');
+  assert.equal(SITE_SUBTITLE, 'IT Blog');
   assert.equal(SITE_TAGLINE, '기술을 읽고, 생각을 적는다');
-  assert.equal(HOME_TITLE, 'TheMan의 Patch Notes - IT Security Blog');
-  assert.ok(DEFAULT_DESCRIPTION.startsWith(`${SITE_TAGLINE}.`));
+  assert.equal(HOME_TITLE, 'TheMan의 Patch Notes - IT Security Blog'); // kept on purpose, not derived from SITE_SUBTITLE
+  assert.equal(DEFAULT_DESCRIPTION, 'IT·AI·보안의 이슈와 새 기술을 소개하고, 그 가운데 몇 가지를 붙잡아 운영자의 관점으로 사유하는 TheMan의 블로그입니다.');
 });
 
 test('static copies (index.html, 404.html) match the constants', () => {
@@ -37,10 +37,12 @@ test('home page: title, WebSite JSON-LD with name + alternateName; other pages c
   assert.equal(pageMeta({ title: '기술', description: 'x', path: '/tech' }, 'https://blog.example').title, `기술 - ${SITE}`);
 });
 
-test('posts: author is the person, title suffix is the site name; RSS channel uses the brand', () => {
+test('posts: short "| Patch Notes" title, bare og/twitter title, author with url + sameAs; RSS channel uses the brand', () => {
   const m = metaTags({ title: 'T', slug: 'tech/t', date: '2026-01-02', description: 'd', tags: [], section: 'tech' }, 'https://blog.example');
-  assert.equal(m.title, `T - ${SITE}`);
-  assert.equal(JSON.parse(m.jsonLd).author.name, AUTHOR);
+  assert.equal(m.title, 'T | Patch Notes');
+  assert.equal(m.og['og:title'], 'T');
+  assert.equal(m.twitter['twitter:title'], 'T');
+  assert.deepEqual(JSON.parse(m.jsonLd).author, { '@type': 'Person', name: AUTHOR, url: 'https://blog.example/about', sameAs: AUTHOR_SAME_AS });
   const rss = buildRss([], 'https://blog.example');
   assert.ok(rss.includes(`<title>${SITE}</title>`));
   assert.ok(rss.includes(DEFAULT_DESCRIPTION.replace(/&/g, '&amp;')));

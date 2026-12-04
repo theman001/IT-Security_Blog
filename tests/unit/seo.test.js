@@ -12,7 +12,9 @@ const evil = {
 
 test('metaTags + headTagsHtml: fully escaped, no raw script, no </script> in JSON-LD', () => {
   const m = metaTags(evil, 'https://e.com');
-  assert.equal(m.title, `${evil.title} - TheMan의 Patch Notes`);
+  assert.equal(m.title, `${evil.title} | Patch Notes`);
+  assert.equal(m.og['og:title'], evil.title);
+  assert.equal(m.breadcrumbLd, ''); // no categoryPath -> no trail
   assert.equal(m.canonical, 'https://e.com/posts/tech/a%20b%26c%3A%ED%95%9C%EA%B8%80');
   assert.equal(m.og['og:type'], 'article');
   assert.equal(m.og['article:published_time'], '2026-01-02');
@@ -29,6 +31,20 @@ test('metaTags + headTagsHtml: fully escaped, no raw script, no </script> in JSO
   assert.equal(html.match(/<\/script>/g).length, 1);
   for (const [, v] of html.matchAll(/ content="([^"]*)"/g)) assert.ok(!/["<>]/.test(v), v);
   assert.match(html, /<title>&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+});
+test('metaTags: BreadcrumbList mirrors the visible crumb (section root, category, post), escaped', () => {
+  const m = metaTags({ ...evil, categoryPath: 'tech/a b' }, 'https://e.com');
+  assert.ok(!m.breadcrumbLd.includes('<'));
+  const ld = JSON.parse(m.breadcrumbLd);
+  assert.equal(ld['@type'], 'BreadcrumbList');
+  assert.deepEqual(ld.itemListElement.map((i) => [i.position, i.name, i.item]), [
+    [1, 'tech', 'https://e.com/tech'],
+    [2, 'a b', 'https://e.com/categories/tech/a%20b'],
+    [3, evil.title, 'https://e.com/posts/tech/a%20b%26c%3A%ED%95%9C%EA%B8%80'],
+  ]);
+  const html = headTagsHtml(m);
+  assert.equal(html.match(/application\/ld\+json/g).length, 2);
+  assert.equal(html.match(/<\/script>/g).length, 2);
 });
 test('metaTags uses excerpt when description empty, accepts getPost() shape', () => {
   const m = metaTags({ post: { ...evil, description: '', excerpt: 'from body' } }, 'https://e.com');

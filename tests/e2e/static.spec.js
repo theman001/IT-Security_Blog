@@ -299,13 +299,13 @@ test('header controls stay inside the viewport at in-between widths (widget + na
   }
 });
 
-test('brand: header shows "TheMan의 Patch Notes" with "IT Security Blog" as the sub-line; home h1 carries name + tagline', async ({ page }) => {
+test('brand: header shows "TheMan의 Patch Notes" with "IT Blog" as the sub-line; home h1 carries name + tagline', async ({ page }) => {
   await mockPosts(page, normal);
   await page.goto('/about');
   const brand = page.locator('.site-header__name');
   await expect(brand).toHaveAttribute('href', '/');
   await expect(brand.locator('.site-header__title')).toHaveText('TheMan의 Patch Notes');
-  await expect(brand.locator('.site-header__sub')).toHaveText('IT Security Blog');
+  await expect(brand.locator('.site-header__sub')).toHaveText('IT Blog');
   const g = await brand.evaluate((el) => {
     const t = el.querySelector('.site-header__title').getBoundingClientRect();
     const s = el.querySelector('.site-header__sub').getBoundingClientRect();
