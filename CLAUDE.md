@@ -43,7 +43,7 @@ functions/         Pages Functions (import from src/ only the pure post-header.j
   _lib/   handlers (API), edge-handlers, queries (SQL), seo (meta/sitemap/RSS), shell (HTMLRewriter),
           http (JSON + cache headers), cache (Cache API wrapper), slug, cursor, excerpt, sections, db
 src/               main.js, router.js, pages/ (home, section, post, briefing, about, not-found), components/, render/ (markdown, code blocks),
-                   lib/ (api, escape, theme, urls, post-header, briefing), content/ (sections.js, about.md), styles/ (tokens.css + per-area CSS, fonts.css)
+                   lib/ (api, escape, theme, urls, post-header, briefing, mail), content/ (sections.js, about.md), styles/ (tokens.css + per-area CSS, fonts.css)
 tests/unit/        node --test (handlers, queries, edge, seo, http, slug, cursor, excerpt, escape, urls, post-header, headers, lint, bundle)
 tests/e2e/         Playwright specs (API mocked via tests/fixtures/api/*.json); tests/fixtures/
 scripts/           check-tokens.mjs, check-bundle.mjs, test-edge.mjs (+ lib/)

@@ -43,6 +43,7 @@ Source of truth: `docs/api.md` (API + edge routes), `docs/dev.md` (local dev, Pa
 - Briefing bodies are AI summaries of third-party RSS: untrusted markdown, DOMPurify only, rendered with `renderMarkdown(md, { images: false })` (no images at all), external links new tab + `noopener noreferrer`; the date is escaped like any other field.
 - Markdown fences `link` (link cards) and `youtube` (click-to-play) are built in `src/render/markdown.js` from validated, escaped values; raw `<iframe>`/`<form>`/`<button>` stay forbidden. The YouTube iframe is created in JS on click (`src/render/video-embeds.js`, `youtube-nocookie.com`), never from markdown; only the thumbnail (`i.ytimg.com`, no Referer) loads before the click and no iframe/cookies (privacy policy section 5 discloses it; keep both in sync).
 - Body images: `![alt](url "WxH")` becomes width/height (CLS), click opens a native `<dialog>` zoom built in JS (`src/render/image-zoom.js`). Blog_Contents sync can write the `WxH` hint (`docs/patches/blog-contents-image-size.patch`, user applies).
+- The contact address never appears as plain text in `src/` or the bundle: markdown writes `%MAIL%`, `src/lib/mail.js` decodes it at runtime (base64 + `atob`, because the minifier folds literal joins), and `npm run check:bundle` forbids `@gmail.com` in `dist/`.
 - Never put DB values into `href` unencoded, inline handlers, or `<script>`. JSON-LD is built with `JSON.stringify` and `<` escaped as `\u003c`.
 
 ## 5. Routing (SPA)

@@ -7,8 +7,8 @@ test('clean text matches nothing', () => {
 });
 
 test('each forbidden pattern is reported by name, once', () => {
-  const t = 'x postgresql://u:p@h/db y postgres://z DATABASE_URL neon.tech @neondatabase/serverless neondb_owner app_reader DATABASE_URL';
-  assert.deepEqual(scanText(t), ['postgresql://', 'postgres://', 'DATABASE_URL', 'neon.tech', '@neondatabase', 'neondb_owner', 'app_reader']);
+  const t = 'x postgresql://u:p@h/db y postgres://z DATABASE_URL neon.tech @neondatabase/serverless neondb_owner app_reader DATABASE_URL someone@gmail.com';
+  assert.deepEqual(scanText(t), ['postgresql://', 'postgres://', 'DATABASE_URL', 'neon.tech', '@neondatabase', 'neondb_owner', 'app_reader', '@gmail.com']);
 });
 
 test('result never contains the surrounding secret', () => {

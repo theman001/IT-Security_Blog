@@ -2,7 +2,7 @@
 
 글에 대한 질문, 오류 제보, 협업 제안까지 메일로 받습니다.
 
-**[notion.personal@gmail.com](mailto:notion.personal@gmail.com)**
+**%MAIL%**
 
 ## 보내실 때
 
