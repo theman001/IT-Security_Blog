@@ -72,8 +72,7 @@ export function makeListPage(fixed) {
       const isSection = cat.depth === 1;
       const kidsOf = (p) => cats.filter((c) => parentPath(c) === p.path); // by path: a synthesized root has no id
       const root = byPath.get(cat.path.split('/')[0]);
-      const inSection = cats.filter((c) => c.path === root?.path || c.path.startsWith(`${root?.path}/`));
-      const tree = root && Math.max(...inSection.map((c) => c.depth)) >= 3;
+      const tree = root && kidsOf(root).length > 0; // any section with subcategories gets the tree (same layout for tech/trends)
       const title = isSection ? sec.title : cat.name;
       const html = `<div class="list-page${tree ? ' list-page--tree' : ''}">
   <header class="list-head">
