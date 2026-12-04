@@ -12,8 +12,9 @@ test('/about renders the markdown inside .article with title About', async ({ pa
   page.on('dialog', (d) => { dialog = true; d.dismiss(); });
   await page.goto('/about');
   await expect(page.locator('#main .article h1')).toHaveCount(1);
-  await expect(page.locator('#main .article h2')).toHaveCount(3);
+  await expect(page.locator('#main .article h2')).toHaveCount(4);
   await expect(page.locator('#main .article h2').nth(1)).toHaveText('이렇게 읽어 주세요');
+  await expect(page.locator('#main .article h2').nth(2)).toHaveText('AI 활용'); // AI disclosure (owner decision 2026-12-04)
   expect(await page.title()).toBe(`About - ${SITE}`);
   const rss = page.locator('#main .article a[href="/rss.xml"]');
   await expect(rss).toBeVisible();
