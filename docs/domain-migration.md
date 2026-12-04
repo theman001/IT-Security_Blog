@@ -12,7 +12,7 @@
 | 단계 | 할 일 | 주체 |
 |---|---|---|
 | 1 | 새 도메인 구입, Cloudflare에 zone 추가(네임서버 변경), SSL/TLS의 HSTS 설정을 옛 zone과 같게 켠다 | 사용자 |
-| 2 | 이미지: `asset.taeuk.site`를 서빙하는 곳(R2 버킷 등, 확인 필요)에 `asset.<새>`를 연결하고, Blog_Contents 글 전체에서 `https://asset.taeuk.site/`를 `https://asset.<새>/`로 바꿔 병합(sync가 DB를 갱신) | 사용자(치환 PR은 Claude가 만들 수 있음) |
+| 2 | 이미지: `asset.taeuk.site`를 서빙하는 Cloudflare R2 버킷(Blog_Contents `scripts/sync_media_to_r2.js`가 올림)에 커스텀 도메인 `asset.<새>`를 연결하고, Blog_Contents 글 전체에서 `https://asset.taeuk.site/`를 `https://asset.<새>/`로 바꿔 병합(sync가 DB를 갱신) | 사용자(치환 PR은 Claude가 만들 수 있음) |
 | 3 | 블로그: Pages 프로젝트 → Custom domains에 `blog.<새>` 추가, Production 환경변수 `SITE_URL=https://blog.<새>` → 재배포(환경변수는 다음 배포부터 적용) | 사용자 |
 | 4 | 이 레포: `src/content/privacy.md`의 이미지 서버 도메인, `src/render/markdown.js` 주석, docs와 테스트의 도메인 표기, `index.html`의 네이버 인증 메타(새 사이트용 값) | Claude(PR) |
 | 5 | 옛 도메인 301(연장한 경우): 옛 zone에 Redirect Rule, `blog.taeuk.site/*` → `https://blog.<새>/$1`, `asset.taeuk.site/*` → `https://asset.<새>/$1`(경로와 쿼리 유지, 301). Pages Custom domains에서 `blog.taeuk.site`를 뺀다 | 사용자 |
