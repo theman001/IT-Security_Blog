@@ -90,12 +90,13 @@ export const handleCatchAll = (ctx, deps) =>
       const cats = await listCategories(deps.getDb(ctx.env));
       const hit = cats.find((c) => c.path === cat);
       if (!hit) return notFound(ctx, deps);
-      // One title and description per category (Naver flags pages that share one): `AI (동향)` and
-      // breadcrumb + post count + section copy. src/pages/section.js builds the same document title.
+      // One title and description per category (Naver flags pages that share one): `AI (동향)`, and the
+      // written _category.md description, else breadcrumb + post count + section copy. src/pages/section.js
+      // builds the same document title.
       const [key, ...rest] = cat.split('/');
       const crumbs = [SECTIONS[key].title, ...rest.map((seg, i) => cats.find((c) => c.path === [key, ...rest.slice(0, i + 1)].join('/'))?.name ?? seg)];
       const title = `${hit.name} (${crumbs.slice(0, -1).join(' › ')})`;
-      const description = `${crumbs.join(' › ')} 분류의 글 ${hit.totalPostCount}편. ${SECTIONS[key].description}`;
+      const description = hit.description || `${crumbs.join(' › ')} 분류의 글 ${hit.totalPostCount}편. ${SECTIONS[key].description}`;
       return page(ctx, deps, pageMeta({ title, description, path: `/categories/${cat}` }, origin));
     }
     return notFound(ctx, deps);

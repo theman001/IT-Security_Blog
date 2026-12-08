@@ -105,9 +105,10 @@ test('getPost maps related, tags null -> []', async () => {
 
 const cat = (id, slug, extra = {}) => ({ id, name: slug.split('/').pop(), slug, parent_id: null, depth: 0, post_count: 1, total_post_count: 3, sub_category_count: 1, ...extra });
 test('listCategories maps path/section/counts', async () => {
-  const out = await listCategories(fakeDb([cat(1, 'tech'), cat(2, 'tech/sec', { parent_id: 1, depth: 1 })]));
-  assert.deepEqual(out[0], { id: 1, name: 'tech', path: 'tech', section: 'tech', parentId: null, depth: 0, postCount: 1, totalPostCount: 3, subCategoryCount: 1 });
+  const out = await listCategories(fakeDb([cat(1, 'tech'), cat(2, 'tech/sec', { parent_id: 1, depth: 1, description: '보안 설명' })]));
+  assert.deepEqual(out[0], { id: 1, name: 'tech', path: 'tech', description: null, section: 'tech', parentId: null, depth: 0, postCount: 1, totalPostCount: 3, subCategoryCount: 1 });
   assert.equal(out[1].parentId, 1);
+  assert.equal(out[1].description, '보안 설명');
 });
 test('getCategoryPosts unknown -> null; known -> category/children/posts', async () => {
   assert.equal(await getCategoryPosts(fakeDb([]), 'nope'), null);

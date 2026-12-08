@@ -66,7 +66,7 @@
 | 태그 | 글(`metaTags`) | 일반 페이지(`pageMeta`) |
 |---|---|---|
 | `<title>` | `<제목>`만(사이트명 접미사 없음, 소유자 결정 2026-12-04. 구글은 홈의 `WebSite` JSON-LD로 사이트명을 따로 표시) | 홈은 `TheMan의 Patch Notes - IT Security Blog`, 나머지는 `<제목> - TheMan의 Patch Notes`. 카테고리는 이름이 겹칠 수 있어(`tech/ai`, `trends/ai`) 상위 경로를 붙인다: `AI (동향) - …`, `리버싱 (기술 › 보안) - …`(SPA 탭 제목 `src/pages/section.js`도 같은 형식) |
-| `meta description` | 글 `description`, 없으면 본문 앞 180자 요약(`functions/_lib/excerpt.js` `makeExcerpt`: 마크다운 기호 제거) | 페이지별 고정 문구 / 섹션 설명 / 카테고리는 `섹션 › 경로 이름 분류의 글 N편. 섹션 설명`(카테고리마다 달라야 한다: 네이버가 같은 설명문을 진단으로 잡는다) / 홈은 기본 설명 |
+| `meta description` | 글 `description`, 없으면 본문 앞 180자 요약(`functions/_lib/excerpt.js` `makeExcerpt`: 마크다운 기호 제거) | 페이지별 고정 문구 / 섹션 설명 / 카테고리는 `_category.md`의 `description`(`categories.description`), 없으면 `섹션 › 경로 이름 분류의 글 N편. 섹션 설명`(카테고리마다 달라야 한다: 네이버가 같은 설명문을 진단으로 잡는다) / 홈은 기본 설명 |
 | `link canonical` | `<origin>/posts/<slug>` | `<origin><경로>` |
 | Open Graph | `og:type=article`, `og:title`(글 제목만, 사이트명은 `og:site_name`), `og:description`, `og:url`, `og:site_name`, `article:published_time`, `og:image`(+`width`/`height`/`alt`) | `og:type=website` + 같은 필드 |
 | Twitter | `twitter:card=summary_large_image`, `twitter:title`, `twitter:description`(이미지는 `og:image`를 쓴다) | 같음 |

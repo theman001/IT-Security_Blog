@@ -114,6 +114,11 @@ test('categories: existing section-rooted 200 (name as title), missing/non-secti
   assert.equal(all[0], '기술 › Web &lt;x&gt; 분류의 글 3편. 취약점 분석, 리버싱, 인프라 보안 등 손으로 직접 확인한 기술 기록.');
   assert.ok(all[1].startsWith('기술 › Web &lt;x&gt; › XSS 분류의 글 1편.'));
   assert.equal(new Set(all).size, 3);
+  // a written _category.md description wins (escaped); blank falls back to the generated one
+  const written = fakeDb([{ slug: 'tech/web', name: 'Web', description: '웹 보안 <설명>', total_post_count: 1 }, { slug: 'tech/x', name: 'X', description: null, total_post_count: 0 }]);
+  const head = async (p) => (await handleCatchAll(mk(p), deps(written))).rewrite.head;
+  assert.ok((await head('/categories/tech/web')).includes('<meta name="description" content="웹 보안 &lt;설명&gt;">'));
+  assert.ok((await head('/categories/tech/x')).includes('<meta name="description" content="기술 › X 분류의 글 0편.'));
   for (const p of ['/categories/tech/nope', '/categories/Security/Hack', '/categories/tech/%E0%A4', '/categories/tech/../x']) {
     const r = await handleCatchAll(mk(p), deps(db));
     assert.equal(r.status, 404, p);
