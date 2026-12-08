@@ -710,3 +710,16 @@ test('TOC click to the last heading (blocks in between never rendered) lands on 
   await page.waitForTimeout(500);
   expect(await top()).toBe(margin);
 });
+
+// A flex/grid parent turns the text around a .cve span into separate columns ("usb2 | (CVE-…) | 리눅스…").
+const splitCve = (page) => page.evaluate(() => [...document.querySelectorAll('.cve')].filter((c) => /flex|grid/.test(getComputedStyle(c.parentElement).display)).map((c) => c.parentElement.className));
+
+test('a CVE title stays one run of text in the sidebar, the header and prev/next', async ({ page }) => {
+  const cveTitle = 'usb2shell(CVE-2026-98232) 리눅스 USB 취약점';
+  await mockPost(page, [clone(tech, { title: cveTitle })]);
+  await page.goto(href(tech.post.slug));
+  await expect(page.locator('.sidenav a[aria-current="page"] .cve').first()).toBeAttached();
+  expect(await splitCve(page)).toEqual([]);
+  const link = page.locator('.sidenav a[aria-current="page"]').first();
+  await expect(link).toHaveCSS('align-content', 'center'); // the 48px target still centers one-line titles
+});
