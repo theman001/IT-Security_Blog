@@ -32,7 +32,7 @@ test('tech layout: measure, fonts, TOC column, no progress line', async ({ page 
   const m = await measureOf(page, '--measure-tech');
   expect(m.article).toBe(m.probe);
   const f = await art.evaluate((el) => ({ fs: getComputedStyle(el).fontSize, lh: getComputedStyle(el).lineHeight, ff: getComputedStyle(el).fontFamily }));
-  expect(f).toMatchObject({ fs: '16px', lh: '28px' });
+  expect(f).toMatchObject({ fs: '16px', lh: '28.8px' });
   expect(f.ff).toContain('Pretendard');
   // 3 h2 + 1 h3 -> TOC; the 1280px viewport shows the sticky column, not the <details>
   const toc = page.locator(`.post-toc ${TOC}`);
@@ -69,7 +69,7 @@ test('fewer than 3 headings: no TOC, single column', async ({ page }) => {
   await expect(page.locator('details.post-toc-mobile')).toHaveCount(0);
 });
 
-test('essay layout: measure, serif 18px/1.9, no TOC, progress line, pull quote', async ({ page }) => {
+test('essay layout: measure, Pretendard 18px/1.8, no TOC, progress line, pull quote', async ({ page }) => {
   await mockPost(page, [essay]);
   await page.goto(href(essay.post.slug));
   const art = page.locator('.article.essay');
@@ -77,8 +77,8 @@ test('essay layout: measure, serif 18px/1.9, no TOC, progress line, pull quote',
   const m = await measureOf(page, '--measure-essay');
   expect(m.article).toBe(m.probe);
   const f = await art.evaluate((el) => ({ fs: getComputedStyle(el).fontSize, lh: getComputedStyle(el).lineHeight, ff: getComputedStyle(el).fontFamily }));
-  expect(f).toMatchObject({ fs: '18px', lh: '34.2px' });
-  expect(f.ff).toContain('Noto Serif KR');
+  expect(f).toMatchObject({ fs: '18px', lh: '32.4px' });
+  expect(f.ff).toMatch(/^"Pretendard Variable"/);
   await expect(page.locator(TOC)).toHaveCount(0);
   await expect(page.locator('details.post-toc-mobile')).toHaveCount(0);
   await expect(page.locator('.post-lead')).toHaveCount(0);
@@ -542,6 +542,9 @@ test('sidebar (390px): the collapsed <details> is there before /api/nav answers,
   await page.route('**/api/nav', async (route) => { await gate; await route.fallback(); });
   await page.goto(href(tech.post.slug));
   await expect(page.locator('.article h2').first()).toBeVisible();
+  // the webfont swap rewraps the title; let it settle first so only the sidebar is measured
+  await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.status === 'loaded' && f.family.includes('Pretendard')))).toBe(true);
+  await page.evaluate(() => document.fonts.ready);
   const top = () => page.locator('.article').evaluate((el) => el.getBoundingClientRect().top + scrollY);
   const before = await top();
   await expect(page.locator('details.post-sidenav-mobile > summary')).toHaveText('카테고리와 글 둘러보기');

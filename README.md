@@ -3,7 +3,7 @@
 **IT Security Blog** · 기술을 읽고, 생각을 적는다. IT·AI·보안의 기술과 동향, 그리고 보안을 바라보는 생각을 기록하는 블로그(영문 표기 `TheMan's Patch Notes`). 세 섹션(`tech` 기술, `trends` 동향, `essays` 사유)과 매일 자동으로 올라오는 보안 브리핑(`/briefing`, 검색 비노출)을 가진 에디토리얼 스타일 SPA다. 글은 마크다운으로 Neon Postgres에 저장되고 Cloudflare Pages Functions가 읽기 전용으로 제공한다.
 
 ## Stack
-- Frontend: Vanilla JS (ES modules), CSS variables(`DESIGN.md` 토큰), Vite 8. History API 라우터. 폰트는 npm 패키지 셀프 호스팅(Pretendard, Noto Serif KR, JetBrains Mono).
+- Frontend: Vanilla JS (ES modules), CSS variables(`DESIGN.md` 토큰), Vite 8. History API 라우터. 폰트는 npm 패키지 셀프 호스팅(Pretendard, Gowun Batang, JetBrains Mono).
 - Backend: Cloudflare Pages Functions (`functions/`), `@neondatabase/serverless`, SELECT 전용 DB 역할(`app_reader`). 브라우저에는 `/api/*` JSON만 노출된다.
 - Rendering: `marked` -> `DOMPurify` -> `Prism.js` (클라이언트). 글 상단(헤더)은 엣지에서 먼저 그려 첫 HTML에 포함한다.
 - SEO: 엣지에서 title/description/canonical/OG/Twitter/JSON-LD 주입, `sitemap.xml`, `robots.txt`, `rss.xml`, 진짜 404.
@@ -40,7 +40,7 @@ npm run check:bundle  # dist/ 에 DB 접속 정보·드라이버 문자열이 �
 3. 엣지 캐시(Workers Cache API 래퍼, TTL 600초) 때문에 반영까지 최대 10분. 즉시 보려면 Cloudflare Purge Cache([docs/seo.md](docs/seo.md)).
 
 ## Fonts / credits
-- Pretendard, Noto Serif KR, JetBrains Mono: self-hosted from npm packages (OFL).
+- Pretendard, Gowun Batang, JetBrains Mono: self-hosted from npm packages (OFL).
 - 후원 버튼 글자: 이 페이지에는 카페24(주)이 제공한 "카페24 숑숑"(SIL OFL 1.1, https://fonts.cafe24.com)이 적용되어 있습니다. 16KB 서브셋이며 고지/재생성 방법은 `src/assets/fonts/Cafe24Syongsyong-NOTICE.txt`.
 - 홈 "사유" 정의 문구: "이롭게 바탕체"(이롭게, SIL OFL 1.1, https://font.iropke.com/batang)의 9KB 서브셋입니다. 고지/재생성 방법은 `src/assets/fonts/IropkeBatang-NOTICE.txt`.
 

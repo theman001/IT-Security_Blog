@@ -4,7 +4,7 @@ import { escapeHtml as e, titleHtml } from '../lib/escape.js';
 import { SITE, SITE_TAGLINE } from '../lib/site.js';
 import { briefingHref, briefingTitle, BRIEFING_EMPTY } from '../lib/briefing.js';
 import { categoryHref, postHref } from '../lib/urls.js';
-import { postCardHtml, pullQuoteHtml } from '../components/post-card.js';
+import { postCardHtml, pullQuoteHtml, sectionChipHtml } from '../components/post-card.js';
 
 const SECTIONS = [
   ['tech', 'Tech'],
@@ -39,7 +39,7 @@ const recentHtml = (list) =>
   list?.length
     ? `<ul class="home-recent__list">${list
         .map(
-          (p) => `<li><p class="post-meta"><time datetime="${e(p.date)}">${e(p.date)}</time><span>${e(p.section)}</span></p>
+          (p) => `<li data-section="${e(p.section)}"><p class="post-meta"><time datetime="${e(p.date)}">${e(p.date)}</time>${sectionChipHtml(p)}</p>
 <a class="post-link" data-link href="${e(postHref(p.slug))}">${titleHtml(p.title)}</a></li>`,
         )
         .join('')}</ul>`
@@ -81,7 +81,7 @@ export default {
       html: `<h1 class="home-sr">${e(SITE)}: ${e(SITE_TAGLINE)}</h1>
 <div class="home-top">
   <div class="home-main">
-    <div class="home-lead">${leadHtml(lead)}</div>
+    <div class="home-lead" data-section="essays">${leadHtml(lead)}</div>
     ${briefingBlockHtml(briefing)}
   </div>
   <aside class="home-recent" aria-labelledby="home-recent">

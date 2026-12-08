@@ -10,6 +10,7 @@ const SECTIONS = [
   ['essays', 'Essays'],
   ['briefing', BRIEFING_LABEL],
 ];
+const ACCENTS = ['tech', 'trends', 'essays'];
 
 // Moon while the theme is light (click = go dark), sun while dark; CSS picks one from aria-pressed, which the browser sets
 // (the theme lives in localStorage). Strokes use currentColor, so the icon follows the theme tokens.
@@ -28,7 +29,8 @@ export const sectionOf = (pathname) => {
 /** Inner HTML of `body > header.site-header`; the nav link of the path's section carries aria-current="page". */
 export function siteHeaderHtml(pathname) {
   const s = sectionOf(pathname);
-  const nav = SECTIONS.map(([k, label]) => `<a href="/${k}" data-link${k === s ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  // tech/trends/essays links show their section accent when active (data-accent, tokens.css)
+  const nav = SECTIONS.map(([k, label]) => `<a href="/${k}" data-link${ACCENTS.includes(k) ? ` data-accent="${k}"` : ''}${k === s ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   return `<div class="site-header__inner">
   <a class="site-header__name" href="/" data-link><span class="site-header__title">${SITE}</span><span class="site-header__sub">${SITE_SUBTITLE}</span></a>
   ${SUPPORT}

@@ -3,7 +3,7 @@ import { fixture, mockPosts, mockBriefings } from './mock-api.js';
 
 const normal = fixture('posts-normal');
 const lead = normal.find((p) => p.section === 'essays'); // newest essay
-const section = (page, name) => page.locator(`[data-section="${name}"]`);
+const section = (page, name) => page.locator(`.home-section[data-section="${name}"]`);
 
 // the home page always asks for the latest briefing; tests that care re-register (the most recent route wins)
 test.beforeEach(({ page }) => mockBriefings(page));
@@ -25,7 +25,7 @@ test('lead essay comes first, before the Tech section; recent column excludes it
   // DOM order: lead precedes tech
   const order = await page.evaluate(() => {
     const l = document.querySelector('.home-lead');
-    const t = document.querySelector('[data-section="tech"]');
+    const t = document.querySelector('.home-section[data-section="tech"]');
     return l.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING;
   });
   expect(order).toBeTruthy();

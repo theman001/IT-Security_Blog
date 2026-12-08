@@ -53,8 +53,9 @@ Source of truth: `docs/api.md` (API + edge routes), `docs/dev.md` (local dev, Pa
 - On navigation: update `document.title`, move focus to main content (`tabindex="-1"`), and clean up the previous page (listeners, timers, animation frames, observers).
 
 ## 6. Design tokens
-- Only CSS variables from `DESIGN.md`/`tokens.css` (`npm run lint:tokens`). No hard-coded colors, spacing, radii, or font families. Dark/light key sets stay symmetric.
-- Fonts are self-hosted npm packages (`src/styles/fonts.css`: Pretendard, Noto Serif KR, JetBrains Mono), imported dynamically after first render in `src/main.js`. No Google Fonts / external font CDN.
+- Only CSS variables from `DESIGN.md`/`tokens.css` (`npm run lint:tokens`). No hard-coded colors, spacing, radii, or font families. Dark/light key sets stay symmetric; values shared by both themes (syntax colors, chip tint) live once in the theme-independent `:root` block (unit-tested).
+- Section accents: `data-accent="tech|trends|essays"` switches `--color-accent` inside that element only. It goes on the post page root, the list category chips (`.post-chip`) and the header section links, nowhere else (home/list/briefing pages keep the default green). `data-section="essays"` switches `--font-display` to Gowun Batang (essay titles). A token whose value uses `var()` resolves where it is declared: derived tokens that must follow the section accent are re-declared in `:root, [data-accent]`.
+- Fonts are self-hosted npm packages (`src/styles/fonts.css`: Pretendard, Gowun Batang (essay titles), JetBrains Mono (code, logo)), imported dynamically after first render in `src/main.js`. No Google Fonts / external font CDN.
 
 ## 7. Skill roles (do not overlap)
 - Design system owner: ui-ux-pro-max ONLY. Never use `--persist` (it would create `design-system/`); results are recorded in `DESIGN.md`.

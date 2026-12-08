@@ -41,9 +41,9 @@ body {
   margin: 0;
   background: var(--color-bg);
   color: var(--color-fg);
-  font-family: var(--font-body-tech);
+  font-family: var(--font-body);
   font-size: var(--text-base);
-  line-height: var(--leading-body-tech);
+  line-height: var(--leading-body);
   word-break: keep-all;
   overflow-wrap: break-word;
 }

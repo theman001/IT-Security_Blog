@@ -9,7 +9,7 @@
 }
 .home-label {
   margin: 0;
-  font-family: var(--font-body-tech);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   letter-spacing: var(--tracking-label);
@@ -85,9 +85,8 @@
 .home-lead__excerpt {
   margin-top: var(--space-4);
   max-width: var(--measure-essay);
-  font-family: var(--font-body-essay);
   font-size: var(--text-lg);
-  line-height: var(--leading-body-essay);
+  line-height: var(--leading-body);
   overflow-wrap: anywhere;
 }
 .home-lead .post-meta {

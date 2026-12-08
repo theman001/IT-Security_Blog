@@ -1,33 +1,34 @@
 /* Design tokens. Source of truth: DESIGN.md. Only this file may contain raw px/color values. */
 
 :root {
-  --color-bg: oklch(0.98 0.006 80);
-  --color-surface: oklch(0.95 0.008 80);
-  --color-fg: oklch(0.22 0.008 60);
-  --color-fg-muted: oklch(0.48 0.012 60);
-  --color-border: oklch(0.87 0.008 75);
-  --color-accent: oklch(0.52 0.13 55);
-  --color-on-accent: oklch(0.98 0.006 80);
-  --color-danger: oklch(0.5 0.17 25);
-  --color-focus: var(--color-accent);
-  --code-bg: oklch(0.95 0.008 80);
-  --code-fg: oklch(0.28 0.01 60);
-  --code-keyword: oklch(0.45 0.16 300);
-  --code-string: oklch(0.42 0.11 150);
-  --code-number: oklch(0.46 0.13 50);
-  --code-function: oklch(0.45 0.12 245);
-  --code-tag: oklch(0.45 0.15 20);
-  --code-comment: oklch(0.5 0.01 70);
-  --code-punct: oklch(0.42 0.01 60);
+  /* owner palette 2026-12-08 ("experiment notebook, calm forest green"); accent nudged from #2F7A4F for AA on the surface */
+  --color-bg: #F4F6F1;
+  --color-surface: #E8EDE5;
+  --color-fg: #17201B;
+  --color-fg-muted: #5C6B62;
+  --color-border: #D5DDD3;
+  --color-accent: #2D784D;
+  --color-on-accent: #FFFFFF;
+  --color-danger: #B3261E;
+  /* section accents: post pages and category chips only ([data-accent] below) */
+  --accent-tech: #0F6F5C;
+  --accent-essays: #76620A;
+  --accent-trends: #B04A1F;
+  --chip-ink: 85%; /* chip text = accent mixed with --color-fg (AA on the tint) */
+  /* code blocks are dark in both themes (shared syntax colors: the theme-independent block below) */
+  --code-bg: #17201B;
+  --code-fg: #E3EAE5;
 
   /* typography (families only; self-hosted via npm font packages, src/styles/fonts.css, loaded after first render) */
-  --font-display: "Noto Serif KR Variable", "Noto Serif KR", "Noto Serif", Georgia, serif;
-  --font-body-tech: "Pretendard Variable", Pretendard, system-ui, sans-serif;
-  --font-body-essay: var(--font-display);
-  --font-definition: "Definition Serif", var(--font-display);
-  --font-support: "Cafe24 Syongsyong", var(--font-body-tech);
+  --font-body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-display: var(--font-body); /* titles and headings; essays switch it to --font-essay-title ([data-section] below) */
+  --font-essay-title: "Gowun Batang", serif;
+  --font-definition: "Definition Serif", var(--font-essay-title);
+  --font-support: "Cafe24 Syongsyong", var(--font-body);
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-logo: "JetBrains Mono", var(--font-body); /* Hangul in the brand name falls back to Pretendard */
 
+  --text-2xs: 0.6875rem; /* 11px: category chips only (the floor, DESIGN.md §5) */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
@@ -38,12 +39,12 @@
   --text-4xl: 3rem;
 
   --leading-tight: 1.25;
-  --leading-body-tech: 1.75;
-  --leading-body-essay: 1.9;
+  --leading-body: 1.8;
   --leading-code: 1.6;
   --leading-support: 1.125; /* 후원 버튼 두 줄 라벨: 16px 기준 줄 높이 18px (--leading-tight보다 2px 촘촘) */
   --weight-regular: 400;
   --weight-medium: 500;
+  --weight-semibold: 600;
   --weight-bold: 700;
   --tracking-title: -0.01em;
   --tracking-label: 0.08em;
@@ -76,7 +77,6 @@
   --border: 1px solid var(--color-border);
   --rule: 1px solid var(--color-border);
   --rule-strong: 2px solid var(--color-fg);
-  --focus-ring: 2px solid var(--color-focus);
 
   --duration-fast: 120ms;
   --duration-base: 200ms;
@@ -84,46 +84,74 @@
 }
 
 :root[data-theme="dark"] {
-  --color-bg: oklch(0.19 0.008 60);
-  --color-surface: oklch(0.23 0.01 60);
-  --color-fg: oklch(0.94 0.006 80);
-  --color-fg-muted: oklch(0.72 0.012 70);
-  --color-border: oklch(0.32 0.01 60);
-  --color-accent: oklch(0.78 0.12 65);
-  --color-on-accent: oklch(0.19 0.008 60);
-  --color-danger: oklch(0.72 0.15 25);
-  --color-focus: var(--color-accent);
-  --code-bg: oklch(0.16 0.008 60);
-  --code-fg: oklch(0.9 0.006 80);
-  --code-keyword: oklch(0.78 0.12 300);
-  --code-string: oklch(0.8 0.12 150);
-  --code-number: oklch(0.8 0.12 60);
-  --code-function: oklch(0.78 0.11 240);
-  --code-tag: oklch(0.78 0.12 20);
-  --code-comment: oklch(0.68 0.012 70);
-  --code-punct: oklch(0.78 0.01 70);
+  --color-bg: #0F1512;
+  --color-surface: #16201B;
+  --color-fg: #E3EAE5;
+  --color-fg-muted: #8FA197;
+  --color-border: #26332C;
+  --color-accent: #7FD3A0;
+  --color-on-accent: #0F1512;
+  --color-danger: #F2837B;
+  --accent-tech: #52DDB4;
+  --accent-essays: #E2CC5E;
+  --accent-trends: #EE9468;
+  --chip-ink: 100%;
+  --code-bg: #0A0F0C;
+  --code-fg: #D7E0DA;
 }
 
 /* OS dark when no explicit theme is chosen */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-bg: oklch(0.19 0.008 60);
-    --color-surface: oklch(0.23 0.01 60);
-    --color-fg: oklch(0.94 0.006 80);
-    --color-fg-muted: oklch(0.72 0.012 70);
-    --color-border: oklch(0.32 0.01 60);
-    --color-accent: oklch(0.78 0.12 65);
-    --color-on-accent: oklch(0.19 0.008 60);
-    --color-danger: oklch(0.72 0.15 25);
-    --color-focus: var(--color-accent);
-    --code-bg: oklch(0.16 0.008 60);
-    --code-fg: oklch(0.9 0.006 80);
-    --code-keyword: oklch(0.78 0.12 300);
-    --code-string: oklch(0.8 0.12 150);
-    --code-number: oklch(0.8 0.12 60);
-    --code-function: oklch(0.78 0.11 240);
-    --code-tag: oklch(0.78 0.12 20);
-    --code-comment: oklch(0.68 0.012 70);
-    --code-punct: oklch(0.78 0.01 70);
+    --color-bg: #0F1512;
+    --color-surface: #16201B;
+    --color-fg: #E3EAE5;
+    --color-fg-muted: #8FA197;
+    --color-border: #26332C;
+    --color-accent: #7FD3A0;
+    --color-on-accent: #0F1512;
+    --color-danger: #F2837B;
+    --accent-tech: #52DDB4;
+    --accent-essays: #E2CC5E;
+    --accent-trends: #EE9468;
+    --chip-ink: 100%;
+    --code-bg: #0A0F0C;
+    --code-fg: #D7E0DA;
   }
+}
+
+/* Theme-independent colors: declared once, the same in light and dark. */
+:root {
+  --chip-tint: 14%; /* chip background = accent at this opacity */
+  --code-keyword: #8FC7E8;
+  --code-string: #B5D98A;
+  --code-number: #E8B87A;
+  --code-function: #D9C98A;
+  --code-tag: #F0A08C;
+  --code-comment: #798B81;
+  --code-punct: #A9B8B0;
+  --code-rule: color-mix(in oklab, var(--code-fg) 18%, var(--code-bg));
+  --code-border: 1px solid var(--code-rule);
+  --focus-ring-code: 2px solid var(--code-fg); /* on the code background the accent is too dark for a focus ring */
+}
+
+/* Derived tokens: declared again on every [data-accent] element so they follow its section accent
+   (a custom property that uses var() resolves where it is declared, not where it is used). */
+:root,
+[data-accent] {
+  --color-focus: var(--color-accent);
+  --focus-ring: 2px solid var(--color-focus);
+}
+[data-accent="tech"] {
+  --color-accent: var(--accent-tech);
+}
+[data-accent="essays"] {
+  --color-accent: var(--accent-essays);
+}
+[data-accent="trends"] {
+  --color-accent: var(--accent-trends);
+}
+/* Essay titles (post page, list rows, home lead) */
+[data-section="essays"] {
+  --font-display: var(--font-essay-title);
 }

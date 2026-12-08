@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { siteHeaderHtml } from '../../src/lib/site-header.js';
 
-const navHrefs = (h) => [...h.matchAll(/<a href="([^"]*)" data-link/g)].map((m) => m[1]);
-const current = (h) => [...h.matchAll(/<a href="([^"]*)" data-link aria-current="page">/g)].map((m) => m[1]);
+const navHrefs = (h) => [...h.matchAll(/<a href="([^"]*)"[^>]* data-link/g)].map((m) => m[1]);
+const current = (h) => [...h.matchAll(/<a href="([^"]*)"[^>]* aria-current="page"/g)].map((m) => m[1]);
 
 test('site header: brand, support link, five nav links, theme toggle with no pressed state yet', () => {
   const h = siteHeaderHtml('/about');
@@ -28,4 +28,10 @@ test('aria-current marks the section of the path, nothing elsewhere', () => {
     ['/nope', []],
   ];
   for (const [path, want] of cases) assert.deepEqual(current(siteHeaderHtml(path)), want, path);
+});
+
+test('section links carry their accent (data-accent); Home and Briefing keep the default', () => {
+  const nav = siteHeaderHtml('/tech');
+  const accents = [...nav.matchAll(/<a href="([^"]*)"[^>]* data-link([^>]*)>/g)].map((m) => [m[1], m[2].match(/data-accent="([^"]*)"/)?.[1] ?? null]);
+  assert.deepEqual(accents, [['/', null], ['/tech', 'tech'], ['/trends', 'trends'], ['/essays', 'essays'], ['/briefing', null]]);
 });

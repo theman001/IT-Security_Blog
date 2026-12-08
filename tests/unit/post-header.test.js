@@ -24,10 +24,10 @@ test('every field is escaped (title, tags, categoryPath, date, updated, readingM
 });
 test('layout: wrapper classes, empty article, tail; same header as the standalone header', () => {
   const t = postLayoutHtml(post(), { tailHtml: '<nav></nav>' });
-  assert.ok(t.startsWith('<div class="post post--tech">') && t.includes('<article class="article"></article>') && t.includes('<nav></nav>'));
+  assert.ok(t.startsWith('<div class="post post--tech" data-section="tech" data-accent="tech">') && t.includes('<article class="article"></article>') && t.includes('<nav></nav>'));
   assert.ok(t.includes(postHeaderHtml(post(), { section: 'tech' })) && !t.includes('reading-progress'));
   const e = postLayoutHtml(post({ slug: 'essays/y' }), { bodyHtml: '<p>b</p>' });
-  assert.ok(e.includes('post--essay') && e.includes('<article class="article essay"><p>b</p></article>') && e.includes('reading-progress'));
+  assert.ok(e.startsWith('<div class="post post--essay" data-section="essays" data-accent="essays">') && e.includes('<article class="article essay"><p>b</p></article>') && e.includes('reading-progress'));
 });
 test('h1 keeps a CVE ID together (titleHtml)', () => {
   assert.ok(postHeaderHtml(post({ title: 'x(CVE-2026-1234) y' }), { section: 'tech' }).includes('<h1 class="post-title">x<span class="cve">(CVE-2026-1234)</span> y</h1>'));

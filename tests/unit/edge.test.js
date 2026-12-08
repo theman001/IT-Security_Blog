@@ -217,7 +217,7 @@ test('posts: essay prerender has the related card, progress bar and no lead; esc
     rel_slug: 'tech/r', rel_title: '<u>R</u>', rel_description: 'rd', rel_date: '2025-01-01' };
   const r = await handlePost(mk('/posts/essays/x', { params: { slug: ['essays', 'x'] } }), deps(fakeDb([row], [])));
   const m = r.rewrite.main;
-  assert.ok(m.startsWith('<div class="post post--essay">') && m.includes('class="reading-progress"') && m.includes('class="related-card"'));
+  assert.ok(m.startsWith('<div class="post post--essay" data-section="essays" data-accent="essays">') && m.includes('class="reading-progress"') && m.includes('class="related-card"'));
   assert.ok(m.includes('<article class="article essay"></article>') && !m.includes('post-lead'));
   assert.ok(!/<(i|s|u)>/.test(m), m);
 });
