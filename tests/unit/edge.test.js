@@ -97,10 +97,23 @@ test('categories: a section root redirects 301 to the section list (no duplicate
   assert.equal((await handleCatchAll(mk('/categories/tech/web'), deps(fakeDb([])))).status, 404); // deeper ones are not redirected
 });
 test('categories: existing section-rooted 200 (name as title), missing/non-section 404', async () => {
-  const db = fakeDb([{ slug: 'tech/web', name: 'Web <x>' }, { slug: 'Security/Hack', name: 'Old' }]);
+  const db = fakeDb([
+    { slug: 'tech/web', name: 'Web <x>', total_post_count: 3 }, { slug: 'tech/web/xss', name: 'XSS', total_post_count: 1 },
+    { slug: 'trends/web', name: 'Web <x>', total_post_count: 2 }, { slug: 'Security/Hack', name: 'Old' },
+  ]);
   const ok = await handleCatchAll(mk('/categories/tech/web'), deps(db));
   assert.equal(ok.status, 200);
-  assert.ok(ok.rewrite.head.includes('<title>Web &lt;x&gt; - TheMan의 Patch Notes</title>'));
+  assert.ok(ok.rewrite.head.includes('<title>Web &lt;x&gt; (기술) - TheMan의 Patch Notes</title>'));
+  // same name in two sections, and a nested one: titles name the parents
+  const title = async (p) => (await handleCatchAll(mk(p), deps(db))).rewrite.head.match(/<title>([^<]*)<\/title>/)[1];
+  assert.equal(await title('/categories/trends/web'), 'Web &lt;x&gt; (동향) - TheMan의 Patch Notes');
+  assert.equal(await title('/categories/tech/web/xss'), 'XSS (기술 › Web &lt;x&gt;) - TheMan의 Patch Notes');
+  // every category gets its own escaped description (breadcrumb + count + section copy), never the site default
+  const desc = async (p) => (await handleCatchAll(mk(p), deps(db))).rewrite.head.match(/<meta name="description" content="([^"]*)">/)[1];
+  const all = await Promise.all(['/categories/tech/web', '/categories/tech/web/xss', '/categories/trends/web'].map(desc));
+  assert.equal(all[0], '기술 › Web &lt;x&gt; 분류의 글 3편. 취약점 분석, 리버싱, 인프라 보안 등 손으로 직접 확인한 기술 기록.');
+  assert.ok(all[1].startsWith('기술 › Web &lt;x&gt; › XSS 분류의 글 1편.'));
+  assert.equal(new Set(all).size, 3);
   for (const p of ['/categories/tech/nope', '/categories/Security/Hack', '/categories/tech/%E0%A4', '/categories/tech/../x']) {
     const r = await handleCatchAll(mk(p), deps(db));
     assert.equal(r.status, 404, p);

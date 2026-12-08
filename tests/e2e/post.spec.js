@@ -382,6 +382,9 @@ test('youtube fence: only the thumbnail loads before click, no iframe; click swa
   await expect(page.locator('.article pre')).toHaveCount(1); // the evil.example block stayed a code block
   await expect(boxes.nth(0).locator('img.video-embed__thumb')).toHaveAttribute('src', `https://i.ytimg.com/vi/${id}/hqdefault.jpg`);
   await expect(boxes.nth(0).locator('img.video-embed__thumb')).toHaveAttribute('referrerpolicy', 'no-referrer');
+  await expect(boxes.nth(0).locator('img.video-embed__thumb')).toHaveAttribute('alt', '테스트 영상 썸네일'); // never alt="" (Naver)
+  await expect(boxes.nth(1).locator('img.video-embed__thumb')).toHaveAttribute('alt', 'YouTube 영상 썸네일');
+  await expect(boxes.nth(0).getByRole('link')).toHaveAccessibleName('테스트 영상 (youtube.com)');
   await expect.poll(() => yt.length).toBeGreaterThan(0); // the thumbnail (same id twice = one request); never an iframe / nocookie request before a click
   expect(yt.every((u) => u.startsWith('https://i.ytimg.com/vi/'))).toBe(true);
   const first = boxes.nth(0).locator('a.video-embed__play');

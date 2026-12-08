@@ -47,8 +47,10 @@ const videoEmbed = ({ text }) => {
   const v = parseYouTube(f.url ?? lines[0]);
   if (!v) return false;
   const label = e(f.title || 'YouTube 영상 재생');
+  const alt = f.title ? `${e(f.title)} 썸네일` : 'YouTube 영상 썸네일';
   const href = `https://www.youtube.com/watch?v=${v.id}${v.start ? `&t=${v.start}` : ''}`;
-  return `<div class="video-embed" data-video="${v.id}" data-start="${v.start}"><a class="video-embed__play" href="${href}"><img class="video-embed__thumb" src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" width="480" height="270"><span class="video-embed__icon" aria-hidden="true"></span><span class="video-embed__caption"><span class="video-embed__label">${label}</span><span class="video-embed__host">youtube.com</span></span></a></div>\n`;
+  // Thumbnail alt is non-empty (Naver flags alt=""); the link's aria-label keeps its spoken name free of the alt.
+  return `<div class="video-embed" data-video="${v.id}" data-start="${v.start}"><a class="video-embed__play" href="${href}" aria-label="${label} (youtube.com)"><img class="video-embed__thumb" src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="${alt}" width="480" height="270"><span class="video-embed__icon" aria-hidden="true"></span><span class="video-embed__caption"><span class="video-embed__label">${label}</span><span class="video-embed__host">youtube.com</span></span></a></div>\n`;
 };
 
 const fences = new Map([['link', linkCard], ['youtube', videoEmbed]]);

@@ -90,7 +90,10 @@ export function makeListPage(fixed) {
     ${posts.nextCursor ? '<div class="list-more"><button type="button" class="list-more__btn">더 보기</button></div>' : ''}
   </div>
 </div>`;
-      return { title, html };
+      // category tab title names its parents (`AI (동향)`), as the edge <title> does (functions/_lib/edge-handlers.js)
+      const parts = cat.path.split('/');
+      const parents = parts.slice(0, -1).map((seg, i) => (i ? byPath.get(parts.slice(0, i + 1).join('/'))?.name ?? seg : sec.title));
+      return { title: isSection ? title : `${title} (${parents.join(' › ')})`, html };
     },
     mount(root, data) {
       if (data.notFound) {

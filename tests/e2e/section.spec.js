@@ -80,11 +80,13 @@ test('chips: direct children with counts, 전체 active; click navigates and loa
   expect(calls.at(-1)).toEqual({ category: 'tech/security', limit: '20' });
   await expect(page.locator('.crumbs a')).toHaveText(['Tech']);
   await expect(page.locator('.crumbs [aria-current="page"]')).toHaveText('보안');
+  expect(await page.title()).toBe('보안 (기술) - TheMan의 Patch Notes'); // same as the edge <title>
   await expect(page.locator('.chips .chip')).toHaveText(['전체', '리버싱(25)', '웹(1)']);
   // leaf category: no chips
   await page.locator('.chips .chip').nth(1).click();
   await expect(page.locator('h1')).toHaveText('리버싱');
   await expect(page.locator('.crumbs li')).toHaveText(['Tech', '보안', '리버싱']);
+  expect(await page.title()).toBe('리버싱 (기술 › 보안) - TheMan의 Patch Notes');
   await expect(page.locator('.crumbs a').nth(1)).toHaveAttribute('href', '/categories/tech/security');
   await expect(page.locator('.chips')).toHaveCount(0);
 });

@@ -87,9 +87,16 @@ export const handleCatchAll = (ctx, deps) =>
       if (!cat || !Object.hasOwn(SECTIONS, cat.split('/')[0])) return notFound(ctx, deps); // the SPA only lists section-rooted categories
       // The section root is the section list page: one URL per page (permanent, so the duplicate leaves the index).
       if (Object.hasOwn(SECTIONS, cat)) return new Response(null, { status: 301, headers: { Location: `/${cat}`, 'Cache-Control': 'public, max-age=0, s-maxage=600' } });
-      const hit = (await listCategories(deps.getDb(ctx.env))).find((c) => c.path === cat);
+      const cats = await listCategories(deps.getDb(ctx.env));
+      const hit = cats.find((c) => c.path === cat);
       if (!hit) return notFound(ctx, deps);
-      return page(ctx, deps, pageMeta({ title: hit.name, description: DEFAULT_DESCRIPTION, path: `/categories/${cat}` }, origin));
+      // One title and description per category (Naver flags pages that share one): `AI (동향)` and
+      // breadcrumb + post count + section copy. src/pages/section.js builds the same document title.
+      const [key, ...rest] = cat.split('/');
+      const crumbs = [SECTIONS[key].title, ...rest.map((seg, i) => cats.find((c) => c.path === [key, ...rest.slice(0, i + 1)].join('/'))?.name ?? seg)];
+      const title = `${hit.name} (${crumbs.slice(0, -1).join(' › ')})`;
+      const description = `${crumbs.join(' › ')} 분류의 글 ${hit.totalPostCount}편. ${SECTIONS[key].description}`;
+      return page(ctx, deps, pageMeta({ title, description, path: `/categories/${cat}` }, origin));
     }
     return notFound(ctx, deps);
   }, shell500(ctx, deps));

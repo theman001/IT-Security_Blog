@@ -65,8 +65,8 @@
 ### 4.1 메타 태그 (`functions/_lib/seo.js`)
 | 태그 | 글(`metaTags`) | 일반 페이지(`pageMeta`) |
 |---|---|---|
-| `<title>` | `<제목>`만(사이트명 접미사 없음, 소유자 결정 2026-12-04. 구글은 홈의 `WebSite` JSON-LD로 사이트명을 따로 표시) | 홈은 `TheMan의 Patch Notes - IT Security Blog`, 나머지는 `<제목> - TheMan의 Patch Notes` |
-| `meta description` | 글 `description`, 없으면 본문 앞 180자 요약(`functions/_lib/excerpt.js` `makeExcerpt`: 마크다운 기호 제거) | 페이지별 고정 문구 / 섹션 설명 / 기본 설명 |
+| `<title>` | `<제목>`만(사이트명 접미사 없음, 소유자 결정 2026-12-04. 구글은 홈의 `WebSite` JSON-LD로 사이트명을 따로 표시) | 홈은 `TheMan의 Patch Notes - IT Security Blog`, 나머지는 `<제목> - TheMan의 Patch Notes`. 카테고리는 이름이 겹칠 수 있어(`tech/ai`, `trends/ai`) 상위 경로를 붙인다: `AI (동향) - …`, `리버싱 (기술 › 보안) - …`(SPA 탭 제목 `src/pages/section.js`도 같은 형식) |
+| `meta description` | 글 `description`, 없으면 본문 앞 180자 요약(`functions/_lib/excerpt.js` `makeExcerpt`: 마크다운 기호 제거) | 페이지별 고정 문구 / 섹션 설명 / 카테고리는 `섹션 › 경로 이름 분류의 글 N편. 섹션 설명`(카테고리마다 달라야 한다: 네이버가 같은 설명문을 진단으로 잡는다) / 홈은 기본 설명 |
 | `link canonical` | `<origin>/posts/<slug>` | `<origin><경로>` |
 | Open Graph | `og:type=article`, `og:title`(글 제목만, 사이트명은 `og:site_name`), `og:description`, `og:url`, `og:site_name`, `article:published_time`, `og:image`(+`width`/`height`/`alt`) | `og:type=website` + 같은 필드 |
 | Twitter | `twitter:card=summary_large_image`, `twitter:title`, `twitter:description`(이미지는 `og:image`를 쓴다) | 같음 |
@@ -110,7 +110,7 @@
 - **front matter `title`과 `description`은 필수**다(sync lint). description이 곧 검색 결과 설명, OG 설명, RSS 요약이다. 120~160자 안팎으로 글의 핵심을 쓴다. 필수라 sync 단계에서 비어 있으면 막히고, 코드(`makeExcerpt`)에는 비었을 때 본문 앞 180자를 쓰는 폴백이 있다.
 - **slug는 영소문자-하이픈**(폴더, 파일 이름이 그대로 URL이 된다). 한 번 정한 slug는 바꾸지 않는다(바꾸면 옛 URL이 404이고 리다이렉트는 없다).
 - **링크 텍스트는 설명적으로** 쓴다. "링크", "여기" 같은 일반어는 Lighthouse SEO 감점 원인이다(샘플 글에서 92점이 나온 이유).
-- **이미지는 `alt`를 구체적으로** 쓴다. 이미지는 지연 로딩되고, 크기 힌트(`"1600x900"` title)가 있으면 `width/height`가 붙어 레이아웃이 흔들리지 않는다.
+- **이미지는 `alt`를 구체적으로** 쓴다(빈 `alt`도 네이버 진단 "Alt 속성 누락"에 잡힌다. 유튜브 썸네일 alt는 `title:` 값으로 자동 생성되므로 `youtube` 블록에 `title:`을 쓰는 게 좋다). 이미지는 지연 로딩되고, 크기 힌트(`"1600x900"` title)가 있으면 `width/height`가 붙어 레이아웃이 흔들리지 않는다.
 - 취소선 마크다운은 지원하지 않는다(`~`가 글자 그대로 나온다).
 - 유튜브는 클릭 전까지 영상을 불러오지 않는다(썸네일만). 외부 링크 카드의 제목과 설명은 서버가 가져온다. 이 둘은 첫 HTML이 아니라 브라우저에서 채워진다.
 - 섹션 설명은 코드(`src/content/sections.js`와 `functions/_lib/sections.js`)에 있다. 바꿀 때 두 파일을 같이 고친다.
