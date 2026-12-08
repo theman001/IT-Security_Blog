@@ -26,12 +26,11 @@ route('/contact', contact);
 route('*', notFound);
 // Footer after the first render: mounted earlier it sits in the viewport and jumps down (CLS) when content arrives.
 // A stalled API must not hold it back, so the wait is capped.
-const loadFonts = () =>
-  Promise.all([import('./styles/fonts.css?inline'), import('./lib/webfonts.js')]).then(([css, { applyWebfonts }]) => applyWebfonts(css.default));
+const loadFonts = () => import('./styles/fonts.css');
 Promise.race([start(), new Promise((r) => setTimeout(r, 1500))]).then(() => {
   mountFooter(document.querySelector('body > footer'));
-  // Webfonts after the first paint: the page text shows in the fallback face first, so ~0.5MB of Korean subsets do
-  // not delay LCP; applyWebfonts swaps them in with one relayout (src/lib/webfonts.js). A failed chunk (offline) is retried once when the network returns.
+  // Webfonts after the first paint: the page text shows in the fallback face first (font-display: swap),
+  // so ~0.5MB of Korean subsets do not delay LCP. A failed chunk (offline) is retried once when the network returns.
   requestAnimationFrame(() =>
     setTimeout(() => loadFonts().catch(() => addEventListener('online', () => loadFonts().catch(() => {}), { once: true }))),
   );

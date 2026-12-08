@@ -54,7 +54,7 @@ Source of truth: `docs/api.md` (API + edge routes), `docs/dev.md` (local dev, Pa
 
 ## 6. Design tokens
 - Only CSS variables from `DESIGN.md`/`tokens.css` (`npm run lint:tokens`). No hard-coded colors, spacing, radii, or font families. Dark/light key sets stay symmetric.
-- Fonts are self-hosted npm packages (`src/styles/fonts.css`: Pretendard, Noto Serif KR, JetBrains Mono), imported dynamically after first render in `src/main.js` as CSS text (`?inline`) and applied by `src/lib/webfonts.js`: never put `fonts.css` back as a stylesheet, each subset batch arriving in use re-lays out the whole page (TBT). No Google Fonts / external font CDN.
+- Fonts are self-hosted npm packages (`src/styles/fonts.css`: Pretendard, Noto Serif KR, JetBrains Mono), imported dynamically after first render in `src/main.js`. No Google Fonts / external font CDN.
 
 ## 7. Skill roles (do not overlap)
 - Design system owner: ui-ux-pro-max ONLY. Never use `--persist` (it would create `design-system/`); results are recorded in `DESIGN.md`.

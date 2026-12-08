@@ -36,20 +36,3 @@ test('essay post: body Noto Serif KR', async ({ page }) => {
   await expect(page.locator('.article.essay')).toBeVisible();
   expect(await ff(page.locator('.article.essay'))).toMatch(/^"Noto Serif KR Variable"/);
 });
-
-test('webfonts apply in one step: every subset the page needs is loaded before any face joins document.fonts (one relayout, not one per batch)', async ({ page }) => {
-  await page.addInitScript(() => {
-    const WEB = /Pretendard Variable|Noto Serif KR Variable|JetBrains Mono/; // fonts.css (the small Cafe24 label face lives in shell.css)
-    // each `loadingdone` with webfont faces = a batch of subsets that arrived while in use = one full relayout
-    window.__fontBatches = 0;
-    document.fonts.addEventListener('loadingdone', (ev) => { if (ev.fontfaces.some((f) => WEB.test(f.family))) window.__fontBatches++; });
-  });
-  await mockPost(page, [tech]);
-  await page.goto(href(tech.post.slug));
-  await expect(page.locator('h1')).toHaveText(tech.post.title);
-  const loaded = () => page.evaluate(() => [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, '')))].sort());
-  await expect.poll(loaded).toEqual(expect.arrayContaining(['JetBrains Mono', 'Noto Serif KR Variable', 'Pretendard Variable']));
-  expect(await page.evaluate(() => window.__fontBatches)).toBe(0);
-  // the text on screen is covered: nothing left to fetch for it
-  expect(await page.evaluate(() => document.fonts.check('16px "Pretendard Variable"', document.querySelector('.article p').textContent))).toBe(true);
-});
