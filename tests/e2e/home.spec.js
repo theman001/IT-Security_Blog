@@ -301,3 +301,25 @@ test('briefing: still rendered when there is no lead essay', async ({ page }) =>
   await page.goto('/');
   await expect(page.locator('.home-briefing__link')).toBeVisible();
 });
+
+test('wide screens: Tech and Trends cards share rows, so each pair has the same top and height (the taller one sets it)', async ({ page }) => {
+  // trends titles/excerpts long enough to wrap in the narrower column, tech ones short
+  const long = '좁은 열에서는 두 줄로 넘어가는 꽤 긴 동향 글 제목과 그보다 더 긴 설명';
+  const posts = normal.map((p) => (p.section === 'trends' ? { ...p, title: `${p.title} ${long}`, excerpt: `${p.excerpt} ${long} ${long}` } : p));
+  await mockPosts(page, posts);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  const boxes = async (name) => {
+    const cards = section(page, name).locator('article');
+    await expect(cards).toHaveCount(3);
+    return Promise.all((await cards.all()).map((c) => c.evaluate((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; })));
+  };
+  const tech = await boxes('tech');
+  const trends = await boxes('trends');
+  expect(trends[0][1]).toBeGreaterThan(0);
+  expect(tech).toEqual(trends);
+  // narrow screens keep the plain single column
+  await page.setViewportSize({ width: 390, height: 844 });
+  const t = await boxes('tech');
+  expect(t[1][0]).toBeGreaterThan(t[0][0] + t[0][1]);
+});

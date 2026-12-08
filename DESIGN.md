@@ -75,7 +75,7 @@
 
 ## 4. 컴포넌트 규칙
 - **마스트헤드**: 위쪽 `--rule-strong` 선, 좌측 사이트명(`--font-logo`, 500), 우측 `Home · Tech · Trends · Essays · Briefing`(대문자 라벨 스타일) + 테마 토글. 현재 섹션 링크는 `aria-current="page"` + 밑줄 + 포인트색(섹션 링크는 `data-accent`로 그 섹션 색, Home·Briefing은 기본 포인트).
-- **글 카드/목록 행**: 날짜(`--color-fg-muted`, mono 아님), 카테고리 칩(섹션 한글 이름: 기술·동향·사유) + 하위 카테고리 이름(섹션보다 깊을 때만), 제목(display), 요약 2줄 말줄임. 카드 배경은 면이 아니라 상단 가는 선. 카드·행·홈 최근 글 항목은 `data-section`을 가진다(사유 제목 글꼴).
+- **글 카드/목록 행**: 날짜(`--color-fg-muted`, mono 아님), 카테고리 칩(섹션 한글 이름: 기술·동향·사유) + 하위 카테고리 이름(섹션보다 깊을 때만), 제목(display), 요약 2줄 말줄임. 카드 배경은 면이 아니라 상단 가는 선. 카드·행·홈 최근 글 항목은 `data-section`을 가진다(사유 제목 글꼴). 홈의 Tech·Trends 두 열(1024px 이상)은 subgrid로 행을 공유해, 같은 순번의 카드가 같은 위치·높이를 갖는다(더 높은 카드 기준, 보통 좁은 Trends).
 - **카테고리 칩(`.post-chip`)**: `data-accent`로 그 섹션 색. 바탕 포인트 `--chip-tint`(14%), 글자 포인트(`--chip-ink`), `--radius-pill`, `--text-2xs`(11px) `--weight-semibold`, 대문자 변환 없음. 글자가 항상 섹션을 말한다(색만으로 구분하지 않는다).
 - **사유(Essays) 표현**: 홈에서는 `description`을 큰 인용(pull quote, 본문 글꼴)으로, 왼쪽에 accent 선(너비 `--space-1`). 사유 글 상세는 `--measure-essay`, 목차 없음, 상단 `--color-accent` 읽기 진행선(`--space-1` 높이).
 - **연결 카드(related)**: `--border`, `--radius-md`, 라벨 "이 생각의 계기가 된 글" / "이 글에서 이어진 사유"(대문자 라벨 스타일, accent 색), 제목 + 요약 1~2줄.
