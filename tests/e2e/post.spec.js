@@ -660,16 +660,37 @@ test('long tech article: off-screen blocks skip layout (content-visibility) with
   expect((await cv('.article.essay > p'))[0]).toBe('visible'); // the reading-progress bar reads scrollHeight
 });
 
-test('deep link to the last heading lands on it and stays there while the blocks around it render', async ({ page }) => {
-  await mockPost(page, [tech]);
+// Long Korean paragraphs, as in real posts, and webfonts that arrive after the jump, as on a real network: the swap
+// rewraps the text above the target, so it changes height.
+async function deepLinkBeforeFonts(page) {
+  const long = Array.from({ length: 10 }, () => '글꼴이 바뀌면 줄바꿈 위치가 달라지고 문단의 높이도 함께 달라지는 긴 한국어 문장이다. '.repeat(6)).join('\n\n');
+  await mockPost(page, [clone(tech, { contentMd: ['하나', '둘', '셋', '넷'].map((h) => `## ${h}\n\n${long}`).join('\n\n') })]);
+  await page.route(/\.woff2(\?|$)/, async (r) => { await new Promise((res) => setTimeout(res, 800)); await r.continue(); });
   await page.setViewportSize({ width: 390, height: 844 });
   const top = () => page.evaluate(() => Math.round(document.getElementById('toc-heading-3').getBoundingClientRect().top));
   await page.goto(`${href(tech.post.slug)}#toc-heading-3`);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
   const margin = await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('toc-heading-3')).scrollMarginTop));
   await expect.poll(top).toBe(margin);
+  const fontsIn = () => expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.status === 'loaded' && f.family.includes('Pretendard'))), { timeout: 10000 }).toBe(true);
+  return { top, margin, fontsIn };
+}
+
+test('deep link to the last heading lands on it and stays there while the blocks around it render and the webfonts swap in', async ({ page }) => {
+  const { top, margin, fontsIn } = await deepLinkBeforeFonts(page);
+  await fontsIn();
   await page.waitForTimeout(500);
   expect(await top()).toBe(margin);
+});
+
+test('deep link: once the reader scrolls, the webfont swap does not pull the page back to the heading', async ({ page }) => {
+  const { top, margin, fontsIn } = await deepLinkBeforeFonts(page);
+  await page.mouse.move(200, 400);
+  await page.mouse.wheel(0, -600);
+  await expect.poll(top).toBeGreaterThan(margin + 300);
+  await fontsIn();
+  await page.waitForTimeout(500);
+  expect(Math.abs((await top()) - margin)).toBeGreaterThan(100);
 });
 
 test('TOC click to the last heading (blocks in between never rendered) lands on it and stays there', async ({ page }) => {

@@ -123,6 +123,19 @@ function scrollToHash() {
   el?.scrollIntoView();
 }
 
+// A deep link jumps before the webfonts load (main.js loads them after the first render). Their swap rewraps the text
+// above the target and scroll anchoring does not hold it (300-900px off on long posts), so jump again after each font
+// batch until the reader takes over.
+function holdHashThroughFonts() {
+  const input = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+  const stop = () => {
+    document.fonts.removeEventListener('loadingdone', scrollToHash);
+    input.forEach((t) => removeEventListener(t, stop, true));
+  };
+  document.fonts.addEventListener('loadingdone', scrollToHash);
+  input.forEach((t) => addEventListener(t, stop, { capture: true, passive: true }));
+}
+
 export function navigate(path, { replace = false } = {}) {
   history[replace ? 'replaceState' : 'pushState'](null, '', path);
   return show();
@@ -153,5 +166,6 @@ export function start() {
     // skip our fade when the browser already animated the gesture (e.g. iOS swipe back)
     if (location.pathname + location.search !== lastKey) show(false, !e.hasUAVisualTransition);
   });
+  if (location.hash) holdHashThroughFonts();
   return show(true);
 }
