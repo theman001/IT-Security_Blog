@@ -88,8 +88,8 @@
   color: var(--color-fg-muted);
 }
 .pull-quote__by .post-link {
-  display: inline-block; /* not inline-flex: that splits a title around its .cve span */
-  align-content: center;
+  display: inline-flex;
+  align-items: center;
   min-height: var(--space-12);
   padding-block: 0;
   font-size: var(--text-sm);

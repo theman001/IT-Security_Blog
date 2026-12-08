@@ -343,10 +343,9 @@
   font-weight: var(--weight-regular);
   color: var(--color-fg-muted);
 }
-/* Block, not flex: a flex link splits a title's text around its .cve span into columns. align-content centers it. */
 .sidenav a.sidenav__post {
-  display: block;
-  align-content: center;
+  display: flex;
+  align-items: center;
   min-height: var(--space-12);
   padding-block: var(--space-1);
   padding-inline: var(--space-3);

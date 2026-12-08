@@ -323,13 +323,3 @@ test('wide screens: Tech and Trends cards share rows, so each pair has the same 
   const t = await boxes('tech');
   expect(t[1][0]).toBeGreaterThan(t[0][0] + t[0][1]);
 });
-
-test('a CVE title in an essay pull quote stays one run of text', async ({ page }) => {
-  const essays = normal.filter((p) => p.section === 'essays');
-  const posts = normal.map((p) => (p === essays[1] ? { ...p, title: 'usb2shell(CVE-2026-98232) 리눅스 USB 취약점' } : p));
-  await mockPosts(page, posts);
-  await page.goto('/');
-  await expect(page.locator('.pull-quote .cve')).toBeAttached();
-  const split = await page.evaluate(() => [...document.querySelectorAll('.cve')].filter((c) => /flex|grid/.test(getComputedStyle(c.parentElement).display)).map((c) => c.parentElement.className));
-  expect(split).toEqual([]);
-});

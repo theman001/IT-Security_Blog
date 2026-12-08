@@ -632,27 +632,6 @@ test('revision date: shown in the meta line (edge prerender and SPA) only when t
   await expect(page.locator('.post-head .post-meta')).not.toContainText('수정');
 });
 
-test('line breaking: titles balance, prose is pretty, a CVE ID stays on one line unless it cannot fit (no overflow at 320px)', async ({ page }) => {
-  const cve = clone(tech, { title: 'usb2shell(CVE-2026-98232) 리눅스 USB 취약점' });
-  await mockPost(page, [cve]);
-  await page.goto(href(cve.post.slug));
-  const h1 = page.locator('h1.post-title');
-  await expect(h1).toHaveText(cve.post.title);
-  const wrap = (sel) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).textWrapStyle);
-  expect(await wrap('h1.post-title')).toBe('balance');
-  expect(await wrap('.article h2')).toBe('balance');
-  expect(await wrap('.article p')).toBe('pretty');
-  const id = h1.locator('.cve');
-  await expect(id).toHaveText('(CVE-2026-98232)');
-  const oneLine = () => id.evaluate((el) => el.getBoundingClientRect().height < parseFloat(getComputedStyle(el).lineHeight) * 1.5);
-  for (const width of [1280, 390]) {
-    await page.setViewportSize({ width, height: 900 });
-    expect(await oneLine(), `${width}px`).toBe(true);
-  }
-  await page.setViewportSize({ width: 320, height: 900 });
-  expect(await h1.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-});
-
 test('long tech article: off-screen blocks skip layout (content-visibility) with room for focus rings; code blocks and essays keep normal rendering', async ({ page }) => {
   await mockPost(page, [tech, essay]);
   await page.goto(href(tech.post.slug));
@@ -709,17 +688,4 @@ test('TOC click to the last heading (blocks in between never rendered) lands on 
   await expect.poll(top).toBe(margin);
   await page.waitForTimeout(500);
   expect(await top()).toBe(margin);
-});
-
-// A flex/grid parent turns the text around a .cve span into separate columns ("usb2 | (CVE-…) | 리눅스…").
-const splitCve = (page) => page.evaluate(() => [...document.querySelectorAll('.cve')].filter((c) => /flex|grid/.test(getComputedStyle(c.parentElement).display)).map((c) => c.parentElement.className));
-
-test('a CVE title stays one run of text in the sidebar, the header and prev/next', async ({ page }) => {
-  const cveTitle = 'usb2shell(CVE-2026-98232) 리눅스 USB 취약점';
-  await mockPost(page, [clone(tech, { title: cveTitle })]);
-  await page.goto(href(tech.post.slug));
-  await expect(page.locator('.sidenav a[aria-current="page"] .cve').first()).toBeAttached();
-  expect(await splitCve(page)).toEqual([]);
-  const link = page.locator('.sidenav a[aria-current="page"]').first();
-  await expect(link).toHaveCSS('align-content', 'center'); // the 48px target still centers one-line titles
 });

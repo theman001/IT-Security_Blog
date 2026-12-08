@@ -1,4 +1,4 @@
-import { escapeHtml as e, titleHtml } from '../lib/escape.js';
+import { escapeHtml as e } from '../lib/escape.js';
 import { postHref } from '../lib/urls.js';
 import { SECTIONS } from '../content/sections.js';
 
@@ -43,7 +43,7 @@ function buildTree(section, { categories = [], posts = [] }) {
 const listHtml = (n, cur, open) => `<ul>${n.children
   .map((c) => folderHtml(c, cur, open))
   .join('')}${n.posts
-  .map((p) => `<li><a class="sidenav__post" data-link href="${e(postHref(p.slug))}"${p.slug === cur ? ' aria-current="page"' : ''}>${titleHtml(p.title)}</a></li>`)
+  .map((p) => `<li><a class="sidenav__post" data-link href="${e(postHref(p.slug))}"${p.slug === cur ? ' aria-current="page"' : ''}>${e(p.title)}</a></li>`)
   .join('')}</ul>`;
 
 const folderHtml = (n, cur, open) =>

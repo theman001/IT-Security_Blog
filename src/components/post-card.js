@@ -1,5 +1,5 @@
 import '../styles/cards.css';
-import { escapeHtml as e, titleHtml } from '../lib/escape.js';
+import { escapeHtml as e } from '../lib/escape.js';
 import { postHref } from '../lib/urls.js';
 import { SECTIONS } from '../content/sections.js';
 
@@ -10,7 +10,7 @@ export const sectionChipHtml = (p) => {
   const chip = s ? `<span class="post-chip" data-accent="${e(p.section)}">${s.title}</span>` : '';
   return chip + (String(p.categoryPath ?? '').includes('/') && p.categoryName ? `<span class="post-cat">${e(p.categoryName)}</span>` : '');
 };
-const title = (p, cls) => `<a class="${cls}" data-link href="${e(postHref(p.slug))}">${titleHtml(p.title)}</a>`;
+const title = (p, cls) => `<a class="${cls}" data-link href="${e(postHref(p.slug))}">${e(p.title)}</a>`;
 
 /** Card: top rule, date + category path, title link, 2-line excerpt. */
 export const postCardHtml = (p) => `<article class="post-card" data-section="${e(p.section)}">

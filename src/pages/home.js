@@ -1,6 +1,6 @@
 import '../styles/home.css';
 import { getPosts, getBriefings } from '../lib/api.js';
-import { escapeHtml as e, titleHtml } from '../lib/escape.js';
+import { escapeHtml as e } from '../lib/escape.js';
 import { SITE, SITE_TAGLINE } from '../lib/site.js';
 import { briefingHref, briefingTitle, BRIEFING_EMPTY } from '../lib/briefing.js';
 import { categoryHref, postHref } from '../lib/urls.js';
@@ -20,7 +20,7 @@ const notice = (text) => `<p class="home-notice">${e(text)}</p>`;
 const leadHtml = (p) =>
   p
     ? `<p class="home-label home-lead__kicker"><span>사유</span><span class="home-lead__def">개념, 구성, 판단, 추리 따위를 행하는 인간의 이성 작용</span></p>
-  <h2 class="home-lead__title"><a class="home-lead__link" data-link href="${e(postHref(p.slug))}">${titleHtml(p.title)}</a></h2>
+  <h2 class="home-lead__title"><a class="home-lead__link" data-link href="${e(postHref(p.slug))}">${e(p.title)}</a></h2>
   <p class="home-lead__excerpt">${e(p.excerpt)}</p>
   <p class="post-meta"><time datetime="${e(p.date)}">${e(p.date)}</time><span>읽는 시간 ${e(p.readingMinutes)}분</span></p>`
     : notice(p === undefined ? '불러오지 못했습니다.' : '아직 사유 글이 없습니다.');
@@ -40,7 +40,7 @@ const recentHtml = (list) =>
     ? `<ul class="home-recent__list">${list
         .map(
           (p) => `<li data-section="${e(p.section)}"><p class="post-meta"><time datetime="${e(p.date)}">${e(p.date)}</time>${sectionChipHtml(p)}</p>
-<a class="post-link" data-link href="${e(postHref(p.slug))}">${titleHtml(p.title)}</a></li>`,
+<a class="post-link" data-link href="${e(postHref(p.slug))}">${e(p.title)}</a></li>`,
         )
         .join('')}</ul>`
     : notice(list ? '아직 글이 없습니다.' : '최근 글을 불러오지 못했습니다.');
