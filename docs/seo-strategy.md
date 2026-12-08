@@ -121,6 +121,7 @@
 |---|---|---|
 | 첫 렌더 | 첫 HTML에 사이트 헤더와 글 헤더 프리렌더, 모바일 사이드바 자리 예약, 인라인 데이터로 API 왕복 제거, 엣지 캐시 | `post-header.js`, `edge-handlers.js`, `cache.js` |
 | 폰트 | 모두 자체 호스팅(npm), 첫 렌더 뒤 지연 로드, `font-display: swap`, 한글은 `unicode-range` 서브셋. 페이지에 필요한 조각을 다 받은 뒤 한 번에 등록(재레이아웃 1회, TBT) | `src/main.js`, `src/styles/fonts.css`, `src/lib/webfonts.js` |
+| 긴 본문 배치 | 기술 글과 브리핑의 본문 블록은 `content-visibility: auto`(화면 밖 블록 배치 생략, TBT). 앵커 이동 전 위쪽 블록을 먼저 그림(`revealAbove`) | `src/styles/article.css`, `src/router.js` |
 | 정적 자산 | 해시 파일명 + `Cache-Control: public, max-age=31536000, immutable` | `public/_headers` |
 | 번들 | 마크다운/DOMPurify/Prism과 글 전용 모듈은 동적 import로 메인 청크에서 분리 | `src/pages/post.js` |
 | CLS 방지 | `#main`의 최소 높이, 글 상세의 사이드바/목차 열 자리 고정, 이미지 `width/height`, 링크 카드와 유튜브 박스 자리 확보 | `src/styles/*.css`, `src/render/markdown.js` |

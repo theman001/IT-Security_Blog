@@ -14,6 +14,17 @@
 .article > * + * {
   margin-top: var(--space-4);
 }
+/* Long tech posts and briefings: blocks off screen skip layout and paint, so the first layout and the webfont relayout
+   cost the visible part, not the whole page (TBT). Paint containment clips at the block edge: the clip margin keeps the
+   focus ring (2px + 4px offset) whole, and browsers without overflow-clip-margin skip the optimization.
+   Not on essays: their reading-progress bar reads scrollHeight, which settles only as the blocks render. */
+@supports (overflow-clip-margin: var(--space-2)) {
+  .article:not(.essay) > * {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc(2 * var(--space-16)); /* ~ the median block (142px at 390px): far estimates shift content as blocks render during fast scrolling */
+    overflow-clip-margin: var(--space-2);
+  }
+}
 .article h2 {
   margin-top: var(--space-12);
 }

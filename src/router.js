@@ -102,15 +102,25 @@ async function show(initial = false, animate = !initial) {
   else swap();
 }
 
+const byHash = (hash) => {
+  try {
+    return document.getElementById(decodeURIComponent(hash.slice(1)));
+  } catch {
+    return null;
+  }
+};
+
+// content-visibility (article.css) keeps blocks that were never on screen at an estimated height. Render the blocks
+// above an anchor target before jumping to it, or they settle after the jump and pull the target off screen.
+function revealAbove(el) {
+  for (let b = el?.closest('.article > *'); b; b = b.previousElementSibling) b.style.contentVisibility = 'visible';
+}
+
 // Scroll to the element named by location.hash (the browser could not: the content did not exist yet).
 function scrollToHash() {
-  let id;
-  try {
-    id = decodeURIComponent(location.hash.slice(1));
-  } catch {
-    return;
-  }
-  document.getElementById(id)?.scrollIntoView();
+  const el = byHash(location.hash);
+  revealAbove(el);
+  el?.scrollIntoView();
 }
 
 export function navigate(path, { replace = false } = {}) {
@@ -121,11 +131,15 @@ export function navigate(path, { replace = false } = {}) {
 export function start() {
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const a = e.target.closest?.('a[data-link]');
+    const a = e.target.closest?.('a[href]');
     if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
     const u = new URL(a.href, location.href);
     if (u.origin !== location.origin) return;
-    if (u.hash && u.pathname + u.search === location.pathname + location.search) return; // in-page anchor: browser handles it
+    if (u.hash && u.pathname + u.search === location.pathname + location.search) {
+      revealAbove(byHash(u.hash)); // in-page anchor (TOC): the browser scrolls, after this handler
+      return;
+    }
+    if (!a.hasAttribute('data-link')) return;
     e.preventDefault();
     if (u.pathname + u.search === location.pathname + location.search) {
       // same page: no extra history entry, just return to the top

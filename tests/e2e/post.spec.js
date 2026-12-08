@@ -649,3 +649,38 @@ test('line breaking: titles balance, prose is pretty, a CVE ID stays on one line
   await page.setViewportSize({ width: 320, height: 900 });
   expect(await h1.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
+
+test('long tech article: off-screen blocks skip layout (content-visibility) with room for focus rings; essays keep normal rendering', async ({ page }) => {
+  await mockPost(page, [tech, essay]);
+  await page.goto(href(tech.post.slug));
+  const cv = (sel) => page.locator(sel).first().evaluate((el) => [getComputedStyle(el).contentVisibility, getComputedStyle(el).overflowClipMargin]);
+  expect(await cv('.article > p')).toEqual(['auto', '8px']); // 2px ring + 4px offset fit inside the 8px clip margin
+  await page.goto(href(essay.post.slug));
+  await expect(page.locator('.article.essay')).toBeVisible();
+  expect((await cv('.article.essay > p'))[0]).toBe('visible'); // the reading-progress bar reads scrollHeight
+});
+
+test('deep link to the last heading lands on it and stays there while the blocks around it render', async ({ page }) => {
+  await mockPost(page, [tech]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const top = () => page.evaluate(() => Math.round(document.getElementById('toc-heading-3').getBoundingClientRect().top));
+  await page.goto(`${href(tech.post.slug)}#toc-heading-3`);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+  const margin = await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('toc-heading-3')).scrollMarginTop));
+  await expect.poll(top).toBe(margin);
+  await page.waitForTimeout(500);
+  expect(await top()).toBe(margin);
+});
+
+test('TOC click to the last heading (blocks in between never rendered) lands on it and stays there', async ({ page }) => {
+  await mockPost(page, [tech]);
+  await page.goto(href(tech.post.slug));
+  await expect(page.locator('h1')).toBeVisible();
+  const top = () => page.evaluate(() => Math.round(document.getElementById('toc-heading-3').getBoundingClientRect().top));
+  await page.locator(`.post-toc ${TOC} a`).last().click();
+  await expect(page).toHaveURL(/#toc-heading-3$/);
+  const margin = await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('toc-heading-3')).scrollMarginTop));
+  await expect.poll(top).toBe(margin);
+  await page.waitForTimeout(500);
+  expect(await top()).toBe(margin);
+});
