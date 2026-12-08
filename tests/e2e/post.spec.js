@@ -653,11 +653,13 @@ test('line breaking: titles balance, prose is pretty, a CVE ID stays on one line
   expect(await h1.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
-test('long tech article: off-screen blocks skip layout (content-visibility) with room for focus rings; essays keep normal rendering', async ({ page }) => {
+test('long tech article: off-screen blocks skip layout (content-visibility) with room for focus rings; code blocks and essays keep normal rendering', async ({ page }) => {
   await mockPost(page, [tech, essay]);
   await page.goto(href(tech.post.slug));
   const cv = (sel) => page.locator(sel).first().evaluate((el) => [getComputedStyle(el).contentVisibility, getComputedStyle(el).overflowClipMargin]);
   expect(await cv('.article > p')).toEqual(['auto', '8px']); // 2px ring + 4px offset fit inside the 8px clip margin
+  // code blocks render normally: their dark background must be there for contrast checkers (axe saw the page color behind them)
+  expect((await cv('.article > .code-block'))[0]).toBe('visible');
   await page.goto(href(essay.post.slug));
   await expect(page.locator('.article.essay')).toBeVisible();
   expect((await cv('.article.essay > p'))[0]).toBe('visible'); // the reading-progress bar reads scrollHeight
