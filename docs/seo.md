@@ -67,16 +67,20 @@ LLM 크롤러용 안내 파일은 아직 없다. 추가하려면 `public/llms.tx
 - 비어 있으면 요청 host를 쓴다. 그러면 `<프로젝트>.pages.dev`, 브랜치 프리뷰, 커스텀 도메인이 같은 글을 각자의 canonical로 내보내 **중복 색인** 위험이 있다. 운영 값을 설정하면 어느 호스트로 접근해도 canonical은 운영 주소를 가리킨다.
 - Preview에는 비워도 된다(프리뷰는 자기 host 기준). 값을 바꾸면 다음 배포부터 적용된다.
 
-## 6. Lighthouse (프리뷰 `renewal.it-security-blog.pages.dev`, 2026-11-27, 모바일 기본 설정)
-| 페이지 | Perf | A11y | BP | SEO | LCP | CLS |
-|---|---|---|---|---|---|---|
-| `/` | 99 | 100 | 96 | 100 | 1.4s | 0.002 |
-| `/tech` | 100 | 100 | 96 | 100 | 1.0s | 0.003 |
-| `/about` | 100 | 100 | 96 | 100 | 1.2s | 0.003 |
-| 기술 글 `/posts/tech/security/reversing/sample-android-auth` | 100 | 100 | 96 | **92** | 0.8s | 0 |
-| 사유 글 `/posts/essays/sample-why-security-learns-late` | 99 | 100 | 96 | 100 | 1.3s | 0 |
+## 6. Lighthouse (프리뷰 `renewal.it-security-blog.pages.dev`, 2026-12-08, 모바일 기본 설정, 색상 개편 후)
+| 페이지 | Perf | A11y | BP | SEO | TBT | LCP | CLS |
+|---|---|---|---|---|---|---|---|
+| `/` | 99 | 100 | 100 | 66* | 127ms | 1.0s | 0 |
+| `/tech` | 100 | 100 | 100 | 66* | 88ms | 1.0s | 0 |
+| `/trends` | 97 | 100 | 100 | 66* | 208ms | 1.1s | 0 |
+| `/essays` | 100 | 100 | 100 | 66* | 43ms | 1.1s | 0.022 |
+| `/briefing` | 94 | 100 | 100 | 66* | 285ms | 0.9s | 0 |
+| `/about` | 99 | 100 | 100 | 66* | 136ms | 1.2s | 0.021 |
+| 기술 글 `/posts/tech/security/usb2shell` | 96 | 100 | 100 | 69* | 216ms | 0.9s | 0.019 |
+| 사유 글 `/posts/essays/alignment-without-control` | 99 | 100 | 100 | 66* | 100ms | 0.9s | 0.016 |
+| 동향 글 `/posts/trends/software/bento-take-software-apart` | 99 | 100 | 100 | 69* | 118ms | 0.9s | 0.058 |
 
-목표(Perf >= 90, A11y >= 95, BP >= 95, SEO >= 95)에 못 미치는 곳은 SEO 95 미만인 기술 글 한 페이지뿐이다. 원인: 샘플 마크다운에 링크 텍스트가 일반어 "링크"인 링크가 있어 Lighthouse `link-text` 감사에서 감점됐다. 앱 결함이 아니라 해당 샘플 글의 콘텐츠 문제이며, 글에서 설명적인 링크 텍스트로 바꾸면 해결된다(샘플 글은 어차피 제거 대상, [post-merge-checklist.md](post-merge-checklist.md)). 프리뷰 호스트 기준 값이라 운영에서는 달라질 수 있다.
+\* SEO 감점은 모든 페이지에서 `is-crawlable` 하나뿐이다: 프리뷰 호스트(`*.pages.dev`)는 일부러 `X-Robots-Tag: noindex`를 보낸다(`functions/_middleware.js`). 운영 도메인에서는 이 감사가 통과한다. 긴 글의 TBT는 실행마다 편차가 크다(usb2shell 글 4회: 122~461ms). 프리뷰 호스트 기준 값이라 운영에서는 달라질 수 있다.
 
 재측정 (Lighthouse 기본값이 모바일 에뮬레이션 + 스로틀링):
 ```bash
