@@ -82,6 +82,8 @@ LLM 크롤러용 안내 파일은 아직 없다. 추가하려면 `public/llms.tx
 
 \* SEO 감점은 모든 페이지에서 `is-crawlable` 하나뿐이다: 프리뷰 호스트(`*.pages.dev`)는 일부러 `X-Robots-Tag: noindex`를 보낸다(`functions/_middleware.js`). 운영 도메인에서는 이 감사가 통과한다. 긴 글의 TBT는 실행마다 편차가 크다(usb2shell 글 4회: 122~461ms). 프리뷰 호스트 기준 값이라 운영에서는 달라질 수 있다.
 
+2026-12-09 본문 렌더 분할(`docs/seo-strategy.md` 성능 표) 뒤 같은 조건 3회씩: usb2shell TBT 102/152/332ms, 성능 99/98/93(이전 164/209/393ms, 98/97/90); `/briefing` TBT 147/124/357ms, 성능 99/99/92(이전 300/257/446ms, 94/95/89). LCP 약 0.9s, CLS 0, 접근성·권장사항 100 그대로.
+
 재측정 (Lighthouse 기본값이 모바일 에뮬레이션 + 스로틀링):
 ```bash
 npx lighthouse "https://<URL>/" --only-categories=performance,accessibility,best-practices,seo \

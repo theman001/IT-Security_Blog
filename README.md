@@ -5,7 +5,7 @@
 ## Stack
 - Frontend: Vanilla JS (ES modules), CSS variables(`DESIGN.md` 토큰), Vite 8. History API 라우터. 폰트는 npm 패키지 셀프 호스팅(Pretendard, Gowun Batang, JetBrains Mono).
 - Backend: Cloudflare Pages Functions (`functions/`), `@neondatabase/serverless`, SELECT 전용 DB 역할(`app_reader`). 브라우저에는 `/api/*` JSON만 노출된다.
-- Rendering: `marked` -> `DOMPurify` -> `Prism.js` (클라이언트). 글 상단(헤더)은 엣지에서 먼저 그려 첫 HTML에 포함한다.
+- Rendering: `marked` -> `DOMPurify` -> `Prism.js` (클라이언트, 단계마다 별도 작업으로 나눠 긴 글도 메인 스레드를 오래 막지 않는다). 글 상단(헤더)은 엣지에서 먼저 그려 첫 HTML에 포함한다.
 - SEO: 엣지에서 title/description/canonical/OG/Twitter/JSON-LD 주입, `sitemap.xml`, `robots.txt`, `rss.xml`, 진짜 404.
 
 ## Local development

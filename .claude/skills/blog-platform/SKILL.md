@@ -38,7 +38,7 @@ Source of truth: `docs/api.md` (API + edge routes), `docs/dev.md` (local dev, Pa
 - Secrets never go in code, commits, logs, or docs. `.dev.vars.example` has no values.
 
 ## 4. Rendering and XSS
-- Pipeline order: `marked` -> `DOMPurify.sanitize` -> insert -> Prism highlight -> code-block enhance (copy button).
+- Pipeline order: `marked` -> `DOMPurify.sanitize` -> insert -> code-block enhance (label + copy button) -> Prism highlight, one block per task. Each step is its own task (`yieldToMain`, `src/lib/yield.js`; `renderMarkdown` is async, await it): never merge them back into one long task (Lighthouse TBT).
 - Markdown body is the ONLY thing allowed through DOMPurify+innerHTML. EVERY other DB field (title, excerpt, description, tags, category name/path, author, slugs in attributes) goes through `escapeHtml()` or `textContent`.
 - Briefing bodies are AI summaries of third-party RSS: untrusted markdown, DOMPurify only, rendered with `renderMarkdown(md, { images: false })` (no images at all), external links new tab + `noopener noreferrer`; the date is escaped like any other field.
 - Markdown fences `link` (link cards) and `youtube` (click-to-play) are built in `src/render/markdown.js` from validated, escaped values; raw `<iframe>`/`<form>`/`<button>` stay forbidden. The YouTube iframe is created in JS on click (`src/render/video-embeds.js`, `youtube-nocookie.com`), never from markdown; only the thumbnail (`i.ytimg.com`, no Referer) loads before the click and no iframe/cookies (privacy policy section 5 discloses it; keep both in sync).
