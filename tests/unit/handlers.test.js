@@ -106,7 +106,7 @@ test('nav: GET only; nothing bound; no body; all categories + {slug,title} posts
   assert.equal(calls.length, 2);
   for (const c of calls) {
     assert.deepEqual(c.params, []);
-    assert.doesNotMatch(c.text, /content_md|description/); // list only: never the body
+    assert.doesNotMatch(c.text, /content_md|r\.description/); // list only: never a post body/description (the category description is allowed)
   }
   const fail = await handleNav(mk('/api/nav'), deps({ query: async () => { throw new Error('secret'); } }));
   assert.equal(fail.status, 500);

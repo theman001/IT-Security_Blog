@@ -81,7 +81,7 @@ export async function getPost(db, slug) {
   };
 }
 
-const CATEGORY_SELECT = `SELECT c.id, c.name, c.slug, c.parent_id, c.depth,
+const CATEGORY_SELECT = `SELECT c.id, c.name, c.slug, c.description, c.parent_id, c.depth,
   (SELECT count(*) FROM reports r WHERE r.category_id = c.id)::int AS post_count,
   (SELECT count(*) FROM reports r JOIN categories d ON d.id = r.category_id
      WHERE d.slug = c.slug OR left(d.slug, length(c.slug) + 1) = c.slug || '/')::int AS total_post_count,
@@ -92,6 +92,7 @@ const toCategory = (c) => ({
   id: c.id,
   name: c.name,
   path: c.slug,
+  description: c.description ?? null, // _category.md description (sub-categories); null for sections
   section: sectionOf(c.slug),
   parentId: c.parent_id ?? null,
   depth: c.depth,

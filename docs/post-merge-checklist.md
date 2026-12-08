@@ -6,6 +6,12 @@
 
 > **중요: 콘텐츠 DB는 이미 바뀌어 있다.** Blog_Contents sync가 운영 DB의 내용을 새 샘플 글(`sample-*`)로 교체했다. **옛(live) 프론트도 같은 DB를 읽는다.** 병합 전부터 옛 사이트에는 새 샘플 글이 보일 수 있다. 샘플 글 제거는 Blog_Contents에서 해당 파일을 삭제해 병합하면 sync가 행을 삭제한다. 런칭 전에 지울지 후에 지울지는 사용자가 결정한다. 이 레포에서 DB를 직접 고치지 않는다.
 
+## 0-1. 카테고리 설명문 (2026-12-08, 순서 지킬 것)
+- [ ] Neon SQL Editor(소유자)에서 `docs/sql/categories-description.sql` 실행, 파일 끝 확인 쿼리로 컬럼 확인
+- [ ] 그다음 Blog_Contents `main` push(sync가 `_category.md` description을 기록), Actions 성공과 `SELECT count(*) FROM categories WHERE description IS NOT NULL` = 11 확인
+- [ ] 그다음 이 레포 병합. `curl -s https://<도메인>/categories/trends/ai | grep 'name="description"'`가 `_category.md`의 문장인지 확인
+- 순서가 바뀌면 sync 실패(없는 컬럼에 쓰기) 또는 카테고리 페이지·`/api/categories` 500(없는 컬럼 읽기)
+
 ## 0. 일일 브리핑 사용자 작업 ([briefing-repo.md](briefing-repo.md))
 병합 전부터 진행해도 된다(sync는 병합과 무관하게 데이터를 쌓는다).
 - [ ] Neon SQL Editor(소유자)에서 `docs/sql/briefings.sql` 실행(테이블, GRANT, `briefing_writer`), 이어서 Data API 역할 정리(모든 public 테이블/시퀀스/함수 + `neondb_owner` 기본 권한 REVOKE, SQL과 확인 쿼리는 [briefing-repo.md](briefing-repo.md#db-권한)) 후 `information_schema.role_table_grants`, `pg_default_acl` 조회로 확인(2026-12-02 실행 완료). Data API를 쓰지 않으면 Neon 콘솔에서 끄는 것도 좋다
