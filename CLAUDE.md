@@ -11,7 +11,7 @@ Docs: `docs/api.md` (API + edge routes), `docs/dev.md` (local dev, Pages setting
 - Host: Cloudflare Pages + Pages Functions (`/functions`). Production = `main` (auto-deploys on push).
 - Data: Neon Serverless Postgres (`reports`, `categories`, `briefings`), markdown stored in DB. DB is read from Functions only, via `neon(env.DATABASE_URL)` with a SELECT-only role (`app_reader`). The browser gets `/api/*` JSON only.
 - Rendering: client-side `marked` -> `DOMPurify` -> `Prism.js`. Fonts (Pretendard, Noto Serif KR, JetBrains Mono) are self-hosted npm packages in `src/styles/fonts.css`, loaded after first render.
-- SEO at the edge: every HTML route goes through Functions + `HTMLRewriter` on the `index.html` shell (title, description, canonical, OG/Twitter; posts also JSON-LD `BlogPosting`, a prerendered post header via shared `src/lib/post-header.js`, and the API payload inlined as `<script id="post-data">`). sitemap/robots/rss generated from the DB. Unknown paths: real 404 (SPA shell + `noindex`); `/categories/<section>` -> 301 `/<section>`. Origin comes from env `SITE_URL`.
+- SEO at the edge: every HTML route goes through Functions + `HTMLRewriter` on the `index.html` shell (title, description, canonical, OG/Twitter, the site header via shared `src/lib/site-header.js` on every page so nothing shifts when the SPA mounts it; posts also JSON-LD `BlogPosting`, a prerendered post header via shared `src/lib/post-header.js`, and the API payload inlined as `<script id="post-data">`). sitemap/robots/rss generated from the DB. Unknown paths: real 404 (SPA shell + `noindex`); `/categories/<section>` -> 301 `/<section>`. Origin comes from env `SITE_URL`.
 - Publishing = Blog_Contents `main` -> GitHub Actions sync -> Neon (no rebuild of this repo). Edge cache up to 10 min via the Workers Cache API wrapper `functions/_lib/cache.js` (200/301 600s, 404 60s; never 5xx/405/400/no-store; `s-maxage` alone does not cache Function output; debug header `X-Edge-Cache`); purge via Cloudflare Purge Cache for instant refresh (`docs/seo.md`). Success headers carry `stale-while-revalidate=60`.
 - Daily briefing: private repo `Blog_Briefing` (n8n commits `briefings/YYYY/YYYY-MM-DD.md`) -> Actions sync (role `briefing_writer`) -> Neon `briefings`. Pages `/briefing[/YYYY-MM-DD]` + `/api/briefings*`, header menu `Briefing` (About stays in the footer), home shows only the latest title, the page header carries an AI disclosure (`BRIEFING_NOTE` in `src/lib/briefing.js`; About has an "AI 활용" section). Always `noindex`, never in sitemap/RSS/robots.txt. See `docs/briefing-repo.md`.
 
@@ -33,7 +33,7 @@ Env vars (Cloudflare Production and Preview are separate lists; apply from the n
 
 ## 3. Directory layout
 ```
-functions/         Pages Functions (import from src/ only the pure post-header.js chain: escape, urls, related-card, briefing.js, and the constants in lib/site.js)
+functions/         Pages Functions (import from src/ only the pure post-header.js chain: escape, urls, related-card, briefing.js, site-header.js, and the constants in lib/site.js)
   api/briefings/[[date]].js, briefing/[[date]].js   briefing API + noindex HTML
   api/posts, api/categories   JSON API (catch-all [[slug]]/[[path]]); api/link-preview.js (external link card metadata, guarded fetch), api/nav.js (post-page sidebar data)
   _middleware.js              every Function response: Referrer-Policy, X-Frame-Options, Permissions-Policy; X-Robots-Tag noindex on *.pages.dev and /api*
@@ -43,8 +43,8 @@ functions/         Pages Functions (import from src/ only the pure post-header.j
   _lib/   handlers (API), edge-handlers, queries (SQL), seo (meta/sitemap/RSS), shell (HTMLRewriter),
           http (JSON + cache headers), cache (Cache API wrapper), slug, cursor, excerpt, sections, db
 src/               main.js, router.js, pages/ (home, section, post, briefing, about, not-found), components/, render/ (markdown, code blocks),
-                   lib/ (api, escape, theme, urls, post-header, briefing, mail), content/ (sections.js, about.md), styles/ (tokens.css + per-area CSS, fonts.css)
-tests/unit/        node --test (handlers, queries, edge, seo, http, slug, cursor, excerpt, escape, urls, post-header, headers, lint, bundle)
+                   lib/ (api, escape, theme, urls, post-header, site-header, briefing, mail), content/ (sections.js, about.md), styles/ (tokens.css + per-area CSS, fonts.css)
+tests/unit/        node --test (handlers, queries, edge, seo, http, slug, cursor, excerpt, escape, urls, post-header, site-header, headers, lint, bundle)
 tests/e2e/         Playwright specs (API mocked via tests/fixtures/api/*.json); tests/fixtures/
 scripts/           check-tokens.mjs, check-bundle.mjs, test-edge.mjs (+ lib/), og-image.html (source of og-default.png, docs/dev.md)
 public/            _headers (immutable /assets/*), _routes.json (Functions skip /assets, favicon.*, apple-touch-icon, og-default.png), 404.html, favicon.svg/.ico, apple-touch-icon.png, og-default.png (1200x630 og:image for every page)

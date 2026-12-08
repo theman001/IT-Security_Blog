@@ -12,11 +12,10 @@ import { mountNotFound, notFoundView } from './not-found.js';
 
 const TOC_MIN = 3;
 const TOC_LABEL = '이 글의 목차';
-const SIDENAV_LABEL = '카테고리와 글 둘러보기';
 let cleanups = [];
 
 // Left column (>= 1280px) / collapsible list (below): all sections' categories and posts, the current section open. Filled after first render;
-// the empty .post-sidenav column is reserved by CSS (and by the edge prerender) so the body never shifts.
+// both are reserved in the first HTML (empty .post-sidenav column, collapsed .post-sidenav-mobile) so the body never shifts.
 function mountSideNav(root, slug) {
   const side = root.querySelector('.post-sidenav');
   if (!side) return () => {};
@@ -26,12 +25,12 @@ function mountSideNav(root, slug) {
       if (dead || !side.isConnected) return;
       const html = sidenavHtml(data, slug);
       side.innerHTML = html;
-      root.querySelector('.post-body')?.insertAdjacentHTML('beforebegin', `<details class="post-sidenav-mobile"><summary>${SIDENAV_LABEL}</summary>${html}</details>`);
+      root.querySelector('.post-sidenav-mobile')?.insertAdjacentHTML('beforeend', html);
       const nav = side.querySelector('.sidenav');
       const cur = nav?.querySelector('[aria-current="page"]');
       if (cur) nav.scrollTop = Math.max(0, cur.offsetTop - nav.clientHeight / 2); // keep the current post in view inside the sticky list
     })
-    .catch(() => {}); // the sidebar is optional: the page works without it
+    .catch(() => root.querySelector('.post-sidenav-mobile')?.remove()); // the sidebar is optional: the page works without it
   return () => {
     dead = true;
   };

@@ -39,3 +39,7 @@ test('meta line: revision date between the publish date and reading time, only w
     .includes('<time datetime="2026-01-02">2026-01-02</time><span>수정 <time datetime="2026-02-03">2026-02-03</time></span><span>4분</span>'));
   for (const updated of [undefined, null, '']) assert.ok(!postHeaderHtml(post({ updated }), { section: 'tech' }).includes('수정'));
 });
+test('mobile sidebar <details> is reserved before the body (filled after /api/nav, so the body does not move)', () => {
+  const t = postLayoutHtml(post());
+  assert.ok(t.includes('</header>\n<details class="post-sidenav-mobile"><summary>카테고리와 글 둘러보기</summary></details>\n<div class="post-body">'), t);
+});

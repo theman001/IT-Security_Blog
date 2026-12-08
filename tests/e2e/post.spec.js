@@ -534,6 +534,22 @@ test('sidebar: the article column keeps its x position whether or not the sideba
   expect(await left()).toBe(before);
 });
 
+test('sidebar (390px): the collapsed <details> is there before /api/nav answers, so the article does not move down', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockPost(page, [tech]);
+  let release;
+  const gate = new Promise((r) => (release = r));
+  await page.route('**/api/nav', async (route) => { await gate; await route.fallback(); });
+  await page.goto(href(tech.post.slug));
+  await expect(page.locator('.article h2').first()).toBeVisible();
+  const top = () => page.locator('.article').evaluate((el) => el.getBoundingClientRect().top + scrollY);
+  const before = await top();
+  await expect(page.locator('details.post-sidenav-mobile > summary')).toHaveText('카테고리와 글 둘러보기');
+  release();
+  await expect(page.locator('details.post-sidenav-mobile .sidenav')).toBeAttached();
+  expect(await top()).toBe(before);
+});
+
 test('sidebar: below 1280px it is a collapsed <details> above the body; API failure leaves the page working', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 900 });
   await mockPost(page, [tech]);

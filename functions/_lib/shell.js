@@ -1,4 +1,5 @@
 import { escapeAttr } from './seo.js';
+import { siteHeaderHtml } from '../../src/lib/site-header.js';
 
 const CACHE = {
   ok: 'public, max-age=0, s-maxage=600, stale-while-revalidate=60',
@@ -33,6 +34,13 @@ export async function renderShell(env, request, { status = 200, headTags = '', n
   const rw = new HR();
   if (headTags) for (const sel of REPLACED) rw.on(sel, { element: (el) => el.remove() });
   rw.on('head', { element: (el) => el.onEndTag((end) => end.before(inject, { html: true })) });
+  // Site header in the first HTML: when only the SPA filled it, it pushed the prerendered <main> down (CLS). Crawlers also get the nav links.
+  rw.on('body > header', {
+    element: (el) => {
+      el.setAttribute('class', 'site-header');
+      el.setInnerContent(siteHeaderHtml(new URL(request.url).pathname), { html: true });
+    },
+  });
   // First-paint content (LCP + crawlers); the SPA replaces #main once its data has loaded.
   if (mainHtml) rw.on('main#main', { element: (el) => el.setInnerContent(mainHtml, { html: true }) });
   return rw.transform(res);

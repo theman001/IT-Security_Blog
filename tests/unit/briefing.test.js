@@ -25,3 +25,7 @@ test('layout structure, tail and escaping', () => {
   assert.ok(html.indexOf('post-sidenav') < html.indexOf('post-head') && html.indexOf('post-head') < html.indexOf('post-body') && html.indexOf('post-body') < html.indexOf('<nav>t</nav>'));
   assert.ok(!briefingLayoutHtml({ date: '<x>' }).includes('<x>'));
 });
+test('briefing: mobile date list <details> is reserved before the body (no shift when the dates arrive)', () => {
+  const html = briefingLayoutHtml({ date: '2026-12-02', content_md: '' });
+  assert.ok(/<\/header>\n<details class="post-sidenav-mobile"><summary>브리핑 날짜<\/summary><\/details>\n<div class="post-body">/.test(html), html);
+});

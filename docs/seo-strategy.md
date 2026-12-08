@@ -119,7 +119,7 @@
 
 | 항목 | 방법 | 위치 |
 |---|---|---|
-| 첫 렌더 | 첫 HTML에 헤더 프리렌더, 인라인 데이터로 API 왕복 제거, 엣지 캐시 | `post-header.js`, `edge-handlers.js`, `cache.js` |
+| 첫 렌더 | 첫 HTML에 사이트 헤더와 글 헤더 프리렌더, 모바일 사이드바 자리 예약, 인라인 데이터로 API 왕복 제거, 엣지 캐시 | `post-header.js`, `edge-handlers.js`, `cache.js` |
 | 폰트 | 모두 자체 호스팅(npm), 첫 렌더 뒤 지연 로드, `font-display: swap`, 한글은 `unicode-range` 서브셋 | `src/main.js`, `src/styles/fonts.css` |
 | 정적 자산 | 해시 파일명 + `Cache-Control: public, max-age=31536000, immutable` | `public/_headers` |
 | 번들 | 마크다운/DOMPurify/Prism과 글 전용 모듈은 동적 import로 메인 청크에서 분리 | `src/pages/post.js` |
@@ -161,7 +161,7 @@
 5. ~~`robots.txt`에 `Disallow: /api/`~~ **하지 않는다**: 구글은 SPA를 렌더링할 때 `/api`를 가져와야 하므로 막으면 홈·섹션이 빈 화면으로 보인다. 대신 `functions/_middleware.js`가 `/api*` 응답에 `X-Robots-Tag: noindex`를 붙인다(수집은 허용, 색인만 금지, 2026-12-04 적용).
 6. **얇은 페이지**: `/contact`는 내용이 채워지기 전까지 색인되면 품질 신호가 낮다(색인은 사용자가 허용함, 내용을 채우거나 임시로 noindex).
 7. **글 단위 태그 페이지/검색 없음**: 태그는 글 헤더에 텍스트로만 있고 링크가 아니다.
-8. **사이드바와 링크 카드, 유튜브 박스는 JS 전용**: 크롤러에게는 첫 HTML 기준의 링크 구조만 보인다.
+8. **사이드바와 링크 카드, 유튜브 박스는 JS 전용**: 크롤러에게는 첫 HTML 기준의 링크 구조만 보인다. 사이트 헤더(메뉴 링크 5개)는 2026-12-08부터 모든 페이지의 첫 HTML에 있다(`src/lib/site-header.js`).
 9. **`llms.txt` 미구현**: 필요하면 `public/llms.txt` 또는 `functions/llms.txt.js`([seo.md](seo.md) 4절).
 10. **샘플 글**: 운영 DB의 `sample-*` 글은 머지 후 Blog_Contents에서 지운다(색인되기 전에).
 11. **재측정**: 기능이 많이 추가되어 Lighthouse를 다시 잰다.
@@ -183,6 +183,7 @@
 | `functions/_lib/cache.js` | Workers Cache API 래퍼(10분, 404 60초) |
 | `functions/_lib/queries.js` | 글/카테고리/sitemap 쿼리(본문은 상세에서만) |
 | `src/lib/post-header.js` | 글 헤더 마크업(엣지와 브라우저 공유) |
+| `src/lib/site-header.js` | 사이트 헤더 마크업(엣지 `renderShell`과 브라우저 `components/header.js` 공유, 첫 HTML에 있어 SPA가 붙일 때 본문이 밀리지 않음) |
 | `src/router.js` | 클라이언트 이동 시 제목 갱신, 끝 슬래시 무시 |
 | `public/_routes.json`, `public/_headers`, `public/404.html` | Functions 제외 경로, 불변 캐시, 정적 404(noindex) |
 | `docs/seo.md`, `docs/post-merge-checklist.md` | 등록/퍼지/Lighthouse, 머지 후 체크 |

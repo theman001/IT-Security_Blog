@@ -187,6 +187,8 @@ body {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* no aria-pressed = edge-rendered header before the SPA knows the theme: no icon rather than both */
+.theme-toggle:not([aria-pressed]) svg,
 .theme-toggle[aria-pressed="false"] .theme-toggle__sun,
 .theme-toggle[aria-pressed="true"] .theme-toggle__moon {
   display: none;
