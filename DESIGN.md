@@ -54,6 +54,7 @@
 | `--text-4xl` | `3rem` | 홈 대표 사유 제목(위 라벨은 "사유" + 사전적 정의 한 줄) |
 줄간격: `--leading-tight: 1.25`(제목), `--leading-support: 1.125`(후원 버튼 두 줄 라벨), `--leading-body-tech: 1.75`, `--leading-body-essay: 1.9`, `--leading-code: 1.6`. 굵기: `--weight-regular: 400`, `--weight-medium: 500`, `--weight-bold: 700`. 자간: 제목만 `--tracking-title: -0.01em`, 라벨 `--tracking-label: 0.08em`(대문자 라벨).
 줄바꿈: 본문 기본값은 `word-break: keep-all; overflow-wrap: break-word`(한글은 어절 단위로 줄바꿈, 긴 URL·토큰만 강제 줄바꿈).
+제목(`h1`~`h4`)은 `text-wrap: balance`(줄 길이를 고르게), 문단·목록(`p`, `li`)은 `text-wrap: pretty`(마지막 줄에 한 단어만 남지 않게)를 씁니다. 글 제목의 CVE 번호(`(CVE-2026-98232)`)는 `titleHtml()`이 `.cve`(inline-block)로 감싸서, 한 줄에 들어가면 통째로 다음 줄로 넘어가고 줄보다 길 때만 하이픈에서 나뉩니다.
 
 ## 3. 간격 · 폭 · 반경 · 모션
 - 간격(4px 기반): `--space-1: 0.25rem`, `--space-2: 0.5rem`, `--space-3: 0.75rem`, `--space-4: 1rem`, `--space-6: 1.5rem`, `--space-8: 2rem`, `--space-12: 3rem`, `--space-16: 4rem`, `--space-24: 6rem`.

@@ -1,10 +1,10 @@
 import '../styles/cards.css';
-import { escapeHtml as e } from '../lib/escape.js';
+import { escapeHtml as e, titleHtml } from '../lib/escape.js';
 import { postHref } from '../lib/urls.js';
 
 const time = (date) => `<time class="post-date" datetime="${e(date)}">${e(date)}</time>`;
 const cat = (p) => (p.categoryPath ? `<span class="post-cat">${e(p.categoryPath)}</span>` : '');
-const title = (p, cls) => `<a class="${cls}" data-link href="${e(postHref(p.slug))}">${e(p.title)}</a>`;
+const title = (p, cls) => `<a class="${cls}" data-link href="${e(postHref(p.slug))}">${titleHtml(p.title)}</a>`;
 
 /** Card: top rule, date + category path, title link, 2-line excerpt. */
 export const postCardHtml = (p) => `<article class="post-card">

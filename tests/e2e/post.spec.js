@@ -628,3 +628,24 @@ test('revision date: shown in the meta line (edge prerender and SPA) only when t
   await page.goto(href(tech.post.slug));
   await expect(page.locator('.post-head .post-meta')).not.toContainText('수정');
 });
+
+test('line breaking: titles balance, prose is pretty, a CVE ID stays on one line unless it cannot fit (no overflow at 320px)', async ({ page }) => {
+  const cve = clone(tech, { title: 'usb2shell(CVE-2026-98232) 리눅스 USB 취약점' });
+  await mockPost(page, [cve]);
+  await page.goto(href(cve.post.slug));
+  const h1 = page.locator('h1.post-title');
+  await expect(h1).toHaveText(cve.post.title);
+  const wrap = (sel) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).textWrapStyle);
+  expect(await wrap('h1.post-title')).toBe('balance');
+  expect(await wrap('.article h2')).toBe('balance');
+  expect(await wrap('.article p')).toBe('pretty');
+  const id = h1.locator('.cve');
+  await expect(id).toHaveText('(CVE-2026-98232)');
+  const oneLine = () => id.evaluate((el) => el.getBoundingClientRect().height < parseFloat(getComputedStyle(el).lineHeight) * 1.5);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await oneLine(), `${width}px`).toBe(true);
+  }
+  await page.setViewportSize({ width: 320, height: 900 });
+  expect(await h1.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});

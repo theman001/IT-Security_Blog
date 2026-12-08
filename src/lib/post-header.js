@@ -1,6 +1,6 @@
 // Post markup shared by the SPA (src/pages/post.js) and the edge prerender
 // (functions/posts/[[slug]].js). Pure: no DOM, no CSS, no browser globals. Every field is escaped.
-import { escapeHtml as e } from './escape.js';
+import { escapeHtml as e, titleHtml } from './escape.js';
 import { categoryHref } from './urls.js';
 import { relatedCardHtml } from '../components/related-card.js';
 
@@ -22,7 +22,7 @@ export function postHeaderHtml(post, { section }) {
   const tags = post.tags?.length ? `<p class="post-tags">${post.tags.map((t) => `<span class="post-tag">#${e(t)}</span>`).join(' ')}</p>` : '';
   return `<header class="post-head">
   ${crumbHtml(post.categoryPath)}
-  <h1 class="post-title">${e(post.title)}</h1>
+  <h1 class="post-title">${titleHtml(post.title)}</h1>
   ${meta}
   ${tags}
   ${!essay && post.description ? `<p class="post-lead">${e(post.description)}</p>` : ''}

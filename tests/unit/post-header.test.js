@@ -29,6 +29,9 @@ test('layout: wrapper classes, empty article, tail; same header as the standalon
   const e = postLayoutHtml(post({ slug: 'essays/y' }), { bodyHtml: '<p>b</p>' });
   assert.ok(e.includes('post--essay') && e.includes('<article class="article essay"><p>b</p></article>') && e.includes('reading-progress'));
 });
+test('h1 keeps a CVE ID together (titleHtml)', () => {
+  assert.ok(postHeaderHtml(post({ title: 'x(CVE-2026-1234) y' }), { section: 'tech' }).includes('<h1 class="post-title">x<span class="cve">(CVE-2026-1234)</span> y</h1>'));
+});
 test('sectionOfSlug', () => {
   assert.equal(sectionOfSlug('essays/a/b'), 'essays');
   assert.equal(sectionOfSlug(null), '');

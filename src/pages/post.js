@@ -1,7 +1,7 @@
 import '../styles/article.css';
 import '../styles/post.css';
 import { ApiError, getPost, getNav } from '../lib/api.js';
-import { escapeHtml as e } from '../lib/escape.js';
+import { escapeHtml as e, titleHtml } from '../lib/escape.js';
 import { categoryHref, postHref } from '../lib/urls.js';
 import { postLayoutHtml, sectionOfSlug } from '../lib/post-header.js';
 import { buildToc, observeToc } from '../components/toc.js';
@@ -40,7 +40,7 @@ const navHtml = ({ prev, next }, slug, essay) => {
   const word = essay ? '사유' : '글';
   const link = (p, rel, label) =>
     p
-      ? `<a class="post-nav__${rel}" rel="${rel}" data-link href="${e(postHref(p.slug))}"><span class="post-nav__label">${label}</span><span class="post-nav__title">${e(p.title)}</span></a>`
+      ? `<a class="post-nav__${rel}" rel="${rel}" data-link href="${e(postHref(p.slug))}"><span class="post-nav__label">${label}</span><span class="post-nav__title">${titleHtml(p.title)}</span></a>`
       : '<span></span>';
   const up = slug.split('/').slice(0, -1).join('/');
   return `<nav class="post-nav" aria-label="이전·다음 ${word}">

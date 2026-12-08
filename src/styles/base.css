@@ -57,6 +57,18 @@ h4 {
   font-weight: var(--weight-bold);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-title);
+  text-wrap: balance; /* even lines, no one-word last line */
+}
+/* No single word alone on a paragraph's last line. Inherited, so links and inline code follow. */
+p,
+li {
+  text-wrap: pretty;
+}
+/* Titles: a CVE ID (titleHtml) moves to the next line whole; it breaks at its hyphens only when wider than the line.
+   An inline-block drops the link's underline unless it takes it over. */
+.cve {
+  display: inline-block;
+  text-decoration: inherit;
 }
 h1 { font-size: var(--text-3xl); }
 h2 { font-size: var(--text-2xl); }
