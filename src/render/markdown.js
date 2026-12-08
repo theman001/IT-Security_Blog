@@ -2,6 +2,7 @@ import { Marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { escapeHtml as e } from '../lib/escape.js';
 import { parseYouTube } from '../lib/youtube.js';
+import { yieldToMain } from '../lib/yield.js';
 
 const FAILED = '<p>Markdown rendering failed.</p>';
 // The html profile still passes content-injection vectors: global <style>, style= overlays,
@@ -61,10 +62,14 @@ const parser = new Marked({ tokenizer: { del: () => undefined }, renderer: { cod
 /**
  * Markdown -> sanitized HTML string. marked -> DOMPurify (no hooks, so no global state
  * leaks between calls) -> a DOM pass that only ADDS safe attributes, so content can't spoof them.
+ * Async: marked and DOMPurify each run in their own task (yieldToMain), so a long post never blocks input in one piece (TBT).
  */
-export function renderMarkdown(src, { images = true } = {}) { // images: false = drop every <img> (untrusted briefing bodies must not load third-party files)
+export async function renderMarkdown(src, { images = true } = {}) { // images: false = drop every <img> (untrusted briefing bodies must not load third-party files)
   try {
-    const clean = DOMPurify.sanitize(parser.parse(src, { gfm: true, breaks: false }), {
+    await yieldToMain(); // the caller's task already evaluated this chunk (marked, DOMPurify)
+    const html = parser.parse(src, { gfm: true, breaks: false });
+    await yieldToMain();
+    const clean = DOMPurify.sanitize(html, {
       USE_PROFILES: { html: true },
       FORBID_TAGS,
       FORBID_ATTR,

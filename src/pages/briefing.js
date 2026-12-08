@@ -6,6 +6,7 @@ import { BRIEFING_EMPTY, BRIEFING_LABEL, briefingHref, briefingLayoutHtml, brief
 import { buildToc, observeToc } from '../components/toc.js';
 import { briefingNavHtml } from '../components/briefing-nav.js';
 import { mountNotFound, notFoundView } from './not-found.js';
+import { yieldToMain } from '../lib/yield.js';
 
 const TOC_MIN = 3;
 const TOC_LABEL = '이 브리핑의 목차';
@@ -48,7 +49,9 @@ export default {
     if (params.date != null && !isBriefingDate(params.date)) return { notFound: true };
     try {
       const [data, { renderMarkdown }, { enhanceCodeBlocks }] = await Promise.all([getBriefing(params.date ?? null), import('../render/markdown.js'), import('../render/code-blocks.js')]);
-      return { ...data, bodyHtml: renderMarkdown(data.content, { images: false }), enhanceCodeBlocks };
+      const bodyHtml = await renderMarkdown(data.content, { images: false });
+      await yieldToMain(); // the router inserts and mounts in a fresh task
+      return { ...data, bodyHtml, enhanceCodeBlocks };
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) return params.date != null ? { notFound: true } : { empty: true };
       throw err;

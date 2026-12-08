@@ -9,6 +9,7 @@ import { relatedByHtml } from '../components/related-card.js';
 import { SECTIONS } from '../content/sections.js';
 import { sidenavHtml } from '../components/sidenav.js';
 import { mountNotFound, notFoundView } from './not-found.js';
+import { yieldToMain } from '../lib/yield.js';
 
 const TOC_MIN = 3;
 const TOC_LABEL = '이 글의 목차';
@@ -62,7 +63,9 @@ export default {
         import('../render/video-embeds.js'),
         import('../render/image-zoom.js'),
       ]);
-      return { ...data, bodyHtml: renderMarkdown(data.post.contentMd), enhanceCodeBlocks, hydrateLinkCards, enableVideoEmbeds, enableImageZoom };
+      const bodyHtml = await renderMarkdown(data.post.contentMd);
+      await yieldToMain(); // the router inserts and mounts in a fresh task
+      return { ...data, bodyHtml, enhanceCodeBlocks, hydrateLinkCards, enableVideoEmbeds, enableImageZoom };
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) return { notFound: true };
       throw err;

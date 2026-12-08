@@ -186,8 +186,8 @@ test('copy button announces state changes politely; Prism auto-highlighting is o
 });
 
 const toc = (page, md) =>
-  page.evaluate((m) => {
-    window.__h.mount(m);
+  page.evaluate(async (m) => {
+    await window.__h.mount(m);
     const r = window.__h.buildToc(window.__h.root);
     return r;
   }, md);
@@ -322,4 +322,32 @@ test('tildes are literal text: no strikethrough for ranges, ~, ~~ or pairs (tabl
   // explicit html strikethrough is still the author's choice
   await mount(page, 'a <del>b</del> c');
   await expect(page.locator('#root del')).toHaveText('b');
+});
+
+// Lighthouse TBT on long posts: marked, DOMPurify, the insert and Prism ran as one long task (~220ms at 4x CPU on a real post).
+// Rendering now hands the main thread back between its steps, so no single task holds the whole render.
+test('a long document renders in steps: no single task holds the whole render (TBT)', async ({ page }) => {
+  const para = '긴 글의 본문 문단은 **강조**와 `코드`, [링크](https://example.org)를 섞어 쓴다. '.repeat(10);
+  const code = '```js\n' + 'const total = items.reduce((sum, x) => sum + x.price * x.qty, 0); // 합계\n'.repeat(8) + '```';
+  const md = Array.from({ length: 30 }, (_, i) => `## 절 ${i}\n\n${para}\n\n- 항목 **하나**\n- 항목 _둘_\n\n${code}`).join('\n\n');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  const r = await page.evaluate(async (src) => {
+    const long = [];
+    const po = new PerformanceObserver((l) => long.push(...l.getEntries()));
+    po.observe({ type: 'longtask' });
+    const t0 = performance.now();
+    await window.__h.mount(src);
+    const codes = [...document.querySelectorAll('#root pre > code')];
+    while (codes.some((c) => !c.querySelector('.token'))) await new Promise((res) => setTimeout(res, 5)); // every block highlighted
+    const elapsed = performance.now() - t0;
+    await new Promise((res) => setTimeout(res, 200)); // let the observer deliver
+    po.disconnect();
+    const mine = long.filter((e) => e.startTime + e.duration >= t0).map((e) => e.duration);
+    return { elapsed: Math.round(elapsed), tasks: mine.map(Math.round), blocks: codes.length };
+  }, md);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  console.log('render', JSON.stringify(r));
+  expect(r.blocks).toBe(30);
+  expect(Math.max(0, ...r.tasks) / r.elapsed).toBeLessThan(0.8);
 });
