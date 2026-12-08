@@ -56,6 +56,7 @@ title: 영상 제목
 ````
 - `url`은 `youtube.com/watch?v=`, `youtu.be/`, `shorts/`, `embed/`, `live/` 주소 또는 11자 영상 ID. 시작 시간은 `t=65`, `t=1m5s`, `start=65`. 그 밖의 주소(다른 사이트, 흉내 도메인)는 영상이 아니라 일반 코드 블록으로 남는다. 첫 줄에 주소만 적어도 된다.
 - 글을 열면 영상 **썸네일**(`https://i.ytimg.com/vi/<ID>/hqdefault.jpg`, `referrerpolicy=no-referrer`)만 불러온다. 이때 방문자 브라우저가 구글 서버에 접속하므로 개인정보처리방침 5절에 그 사실을 적어 두었다. **재생 버튼을 누르기 전에는 영상(iframe)·쿠키 요청이 없다.** 누르면 `youtube-nocookie.com` iframe으로 바뀌어 바로 재생된다. Ctrl/Cmd 클릭이나 JS가 꺼진 환경에서는 그냥 youtube.com 링크(새 탭)로 열린다.
+- 썸네일 `alt`는 `title:` 값 + " 썸네일"(없으면 "YouTube 영상 썸네일")이다. 빈 alt는 네이버 진단에 걸린다.
 - 본문에 직접 쓴 `<iframe>`은 보안상 제거된다. 썸네일 요청 자체도 없애려면(방침에서 해당 문장 삭제) `src/render/markdown.js`의 `videoEmbed`에서 `<img class="video-embed__thumb">`를 빼면 된다.
 - 구현: `src/lib/youtube.js`(주소 해석), `src/render/markdown.js`의 `videoEmbed`, `src/render/video-embeds.js`(클릭 시 iframe), 스타일 `.video-embed`.
 
