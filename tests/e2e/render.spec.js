@@ -269,6 +269,17 @@ test('link card styling: bordered card with tokens, whole card is the link', asy
   expect(ok).toBe(true);
 });
 
+test('link card: a title that wraps keeps readable line spacing (>= 1.3, Impeccable tight-leading)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await mount(page, '```link\nurl: https://example.org/a\ntitle: 긴 링크 카드 제목은 좁은 화면에서 두 줄 이상으로 넘어가도 줄 사이가 붙어 보이지 않아야 한다\n```');
+  const t = await page.locator('#root .link-card__title').evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { ratio: parseFloat(s.lineHeight) / parseFloat(s.fontSize), lines: Math.round(el.getBoundingClientRect().height / parseFloat(s.lineHeight)) };
+  });
+  expect(t.lines).toBeGreaterThan(1);
+  expect(t.ratio).toBeGreaterThanOrEqual(1.3);
+});
+
 test('image size hint "WxH" in the title becomes width/height (no layout shift) and is not a tooltip', async ({ page }) => {
   await mount(page, '![a](https://asset.taeuk.site/p/a.png "800x600")\n\n![b](https://asset.taeuk.site/p/b.png "진짜 제목")\n\n![c](https://asset.taeuk.site/p/c.png)\n\n![d](https://asset.taeuk.site/p/d.png "0x0")\n\n<img src="https://asset.taeuk.site/p/e.png" width="300" height="100" title="1x1">');
   const img = page.locator('#root img');

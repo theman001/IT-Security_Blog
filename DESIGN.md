@@ -55,7 +55,7 @@
 | `--text-2xl` | `1.75rem` | h2, 카드 제목 |
 | `--text-3xl` | `2.25rem` | 글 제목 |
 | `--text-4xl` | `3rem` | 홈 대표 사유 제목(위 라벨은 "사유" + 사전적 정의 한 줄) |
-줄간격: `--leading-tight: 1.25`(제목), `--leading-support: 1.125`(후원 버튼 두 줄 라벨), `--leading-body: 1.8`(모든 본문), `--leading-code: 1.6`. 굵기: `--weight-regular: 400`, `--weight-medium: 500`, `--weight-semibold: 600`(칩), `--weight-bold: 700`. 자간: 제목만 `--tracking-title: -0.01em`, 라벨 `--tracking-label: 0.08em`(대문자 라벨).
+줄간격: `--leading-tight: 1.25`(제목), `--leading-snug: 1.4`(카드 안에서 여러 줄로 넘어가는 작은 제목: 링크 카드), `--leading-support: 1.125`(후원 버튼 두 줄 라벨), `--leading-body: 1.8`(모든 본문), `--leading-code: 1.6`. 굵기: `--weight-regular: 400`, `--weight-medium: 500`, `--weight-semibold: 600`(칩), `--weight-bold: 700`. 자간: 제목만 `--tracking-title: -0.01em`, 라벨 `--tracking-label: 0.08em`(대문자 라벨).
 줄바꿈: 본문 기본값은 `word-break: keep-all; overflow-wrap: break-word`(한글은 어절 단위로 줄바꿈, 긴 URL·토큰만 강제 줄바꿈).
 
 ## 3. 간격 · 폭 · 반경 · 모션

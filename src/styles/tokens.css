@@ -39,6 +39,7 @@
   --text-4xl: 3rem;
 
   --leading-tight: 1.25;
+  --leading-snug: 1.4; /* small titles that wrap inside a card (link card) */
   --leading-body: 1.8;
   --leading-code: 1.6;
   --leading-support: 1.125; /* 후원 버튼 두 줄 라벨: 16px 기준 줄 높이 18px (--leading-tight보다 2px 촘촘) */

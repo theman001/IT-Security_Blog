@@ -314,7 +314,7 @@ nav[aria-label="이 글의 목차"] a[aria-current="true"] {
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
+  line-height: var(--leading-snug);
 }
 .link-card__desc {
   display: -webkit-box;
