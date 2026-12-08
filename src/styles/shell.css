@@ -66,6 +66,11 @@ body {
     font-size: var(--text-base);
   }
 }
+@media (max-width: 359px) {
+  .site-header__title {
+    font-size: var(--text-sm); /* 320px phones: name, widget and toggle still share the first row */
+  }
+}
 /* Iropke Batang (OFL 1.1), subset to the home definition line (src/assets/fonts/IropkeBatang-NOTICE.txt).
    Only fetched on pages that use --font-definition. */
 @font-face {
@@ -218,6 +223,15 @@ body {
     flex: 1 1 0;
     justify-content: center;
     min-width: 0;
+  }
+}
+/* 320px phones: a tighter row gap, and the nav labels drop their tracking so they do not touch */
+@media (max-width: 359px) {
+  .site-header__inner {
+    column-gap: var(--space-2);
+  }
+  .site-header__nav a {
+    letter-spacing: normal;
   }
 }
 
