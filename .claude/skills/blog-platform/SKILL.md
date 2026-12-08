@@ -49,7 +49,7 @@ Source of truth: `docs/api.md` (API + edge routes), `docs/dev.md` (local dev, Pa
 ## 5. Routing (SPA)
 - History API (`pushState`/`popstate`), no hash URLs. Internal links carry `data-link`.
 - `popstate` re-renders only when the path actually changed (not for in-page anchors).
-- Long tech posts and briefings render their blocks with `content-visibility: auto` (`src/styles/article.css`, TBT): a block never on screen has an estimated height, so every jump to an anchor (deep link, TOC click) goes through the router's `revealAbove()` first. Keep that when adding new anchor navigation.
+- Long tech posts and briefings render their blocks with `content-visibility: auto` (`src/styles/article.css`, TBT): a block never on screen has an estimated height, so every jump to an anchor (deep link, TOC click) goes through the router's `revealAbove()` first. Keep that when adding new anchor navigation. A first-load deep link also jumps again after each webfont batch (`document.fonts` `loadingdone`) until the reader scrolls, taps or types (`holdHashThroughFonts`): the swap rewraps the text above it and scroll anchoring does not hold it.
 - On navigation: update `document.title`, move focus to main content (`tabindex="-1"`), and clean up the previous page (listeners, timers, animation frames, observers).
 
 ## 6. Design tokens
