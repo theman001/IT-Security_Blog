@@ -1,6 +1,6 @@
 # 글 목록 엣지 프리렌더: 설계 문서
 
-작성: 2026-12-09 / 상태: 승인됨(2026-12-09) / 브랜치: `renewal`
+작성: 2026-12-09 / 상태: 구현됨(2026-12-09) / 브랜치: `renewal`
 관련: `CLAUDE.md`, `blog-platform` 스킬, `docs/api.md`, `docs/seo-strategy.md`, 글 헤더 프리렌더(`src/lib/post-header.js`, `#post-data`)
 
 ## 1. 의도와 이유

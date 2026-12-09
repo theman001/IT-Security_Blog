@@ -108,6 +108,20 @@ try {
   check('POST /about -> 405 with Allow: GET, HEAD', post405.status === 405 && post405.headers.get('allow') === 'GET, HEAD', `${post405.status} ${post405.headers.get('allow')}`);
   for (const p of ['/', '/about', '/about/', '/privacy', '/contact', '/tech', '/trends', '/essays']) check(`${p} -> 200`, (await get(p)).r.status === 200);
 
+  // List prerender: first HTML (no JS) carries the post links + inline payload; ?cursor= pages are noindex.
+  const count = (t, s) => t.split(s).length - 1;
+  const hv = await get('/');
+  check('/ first HTML: >= 1 /posts/ link, one #home-data', hv.t.includes('href="/posts/') && count(hv.t, 'id="home-data"') === 1);
+  const tr = await get('/trends');
+  check('/trends first HTML: >= 1 post-row, one #list-data, one <h1 class="list-title">', tr.t.includes('class="post-row"') && count(tr.t, 'id="list-data"') === 1 && count(tr.t, '<h1 class="list-title">') === 1);
+  const tech = await get('/tech');
+  const more = [tech, tr].map((x) => /href="([^"]*\?cursor=[^"]*)"/.exec(x.t)?.[1]).find(Boolean);
+  if (more) {
+    const cp2 = await get(more.replace(/&amp;/g, '&'));
+    check(`first-page ?cursor= link -> 200 + noindex + post-row (${more.split('?')[0]})`, cp2.r.status === 200 && cp2.t.includes('<meta name="robots" content="noindex">') && cp2.t.includes('class="post-row"'), String(cp2.r.status));
+  } else console.log('skip ?cursor= link check: /tech and /trends have no 더 보기 link (<= 20 posts)');
+  check('/tech?cursor=zzz -> 404', (await get('/tech?cursor=zzz')).r.status === 404);
+
   // Briefing: the table may be empty (200 empty state) or filled; both must be 200 + noindex. Bodies are never printed.
   const NOINDEX = '<meta name="robots" content="noindex">';
   const br = await get('/briefing');

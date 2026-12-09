@@ -40,8 +40,8 @@
 
 | 경로 | 처리 파일 | 색인 | title | canonical | 비고 |
 |---|---|---|---|---|---|
-| `/` | `functions/[[path]].js` → `handleCatchAll` | O | `TheMan의 Patch Notes - IT Security Blog` | `<origin>/` | `WebSite` JSON-LD(사이트 이름 신호). 첫 HTML에 `<h1>`은 없고 SPA가 시각적으로 숨긴 `h1`(이름 + 한 줄 소개)을 그린다 |
-| `/tech` `/trends` `/essays` | 〃 | O | `<섹션 제목> - TheMan의 Patch Notes` | `<origin>/<섹션>` | 설명은 `functions/_lib/sections.js`(= `src/content/sections.js`, 유닛 테스트가 동일성 검사) |
+| `/` | `functions/[[path]].js` → `handleCatchAll` | O | `TheMan의 Patch Notes - IT Security Blog` | `<origin>/` | `WebSite` JSON-LD(사이트 이름 신호). 첫 HTML에 시각적으로 숨긴 `h1`(이름 + 한 줄 소개)과 글 목록 링크 |
+| `/tech` `/trends` `/essays` | 〃 | O | `<섹션 제목> - TheMan의 Patch Notes` | `<origin>/<섹션>` | 글 목록·트리가 첫 HTML에 있다. `?cursor=<c>` 페이지는 noindex + 자기 canonical. 설명은 `functions/_lib/sections.js`(= `src/content/sections.js`, 유닛 테스트가 동일성 검사) |
 | `/categories/<섹션>/<하위…>` | 〃 | O | `<카테고리명> - TheMan의 Patch Notes` | `<origin>/categories/<경로>` | DB에 있는 카테고리만. 없으면 404 |
 | `/categories/<섹션>` (루트) | 〃 | 301 | - | → `/<섹션>` | 같은 화면이므로 중복 제거(`Location: /<섹션>`) |
 | `/posts/<slug…>` | `functions/posts/[[slug]].js` → `handlePost` | O | `<글 제목>`(접미사 없음, 2026-12-04) | `<origin>/posts/<인코딩된 slug>` | 글 헤더 프리렌더, JSON-LD, 인라인 데이터. 슬러그 오류/없음은 404 |
@@ -96,7 +96,7 @@
 |---|---|---|
 | 헤더 메뉴 | `src/components/header.js` | Home / Tech / Trends / Essays / About, `aria-current` |
 | 브레드크럼 | `src/lib/post-header.js` | `TECH / SECURITY` 각각 카테고리 링크. 프리렌더되어 첫 HTML에 있다 |
-| 섹션/카테고리 목록 | `src/pages/section.js` | `<h1>` + 글 목록, 하위 카테고리 칩 |
+| 섹션/카테고리 목록 | `src/lib/list-view.js`(엣지와 공유), `src/pages/section.js` | `<h1>` + 글 목록(첫 HTML), 하위 카테고리 칩/트리, "더 보기" = `?cursor=` 링크 |
 | 이전/다음 글, 연결 카드("이 생각의 계기가 된 글", "이 글에서 이어진 글", 카드마다 섹션 라벨) | `src/pages/post.js`, `src/components/related-card.js` | 글끼리 서로 연결 |
 | 푸터 | `src/components/footer.js` | About, 문의하기, 개인정보처리방침 |
 | 글 상세 사이드바(전 섹션 트리) | `src/components/sidenav.js`, `GET /api/nav` | **브라우저에서만 생긴다**(첫 HTML에는 빈 자리). 크롤러가 의존하는 링크 구조가 아니다 |
@@ -163,7 +163,7 @@
 5. ~~`robots.txt`에 `Disallow: /api/`~~ **하지 않는다**: 구글은 SPA를 렌더링할 때 `/api`를 가져와야 하므로 막으면 홈·섹션이 빈 화면으로 보인다. 대신 `functions/_middleware.js`가 `/api*` 응답에 `X-Robots-Tag: noindex`를 붙인다(수집은 허용, 색인만 금지, 2026-12-04 적용).
 6. **얇은 페이지**: `/contact`는 내용이 채워지기 전까지 색인되면 품질 신호가 낮다(색인은 사용자가 허용함, 내용을 채우거나 임시로 noindex).
 7. **글 단위 태그 페이지/검색 없음**: 태그는 글 헤더에 텍스트로만 있고 링크가 아니다.
-8. **사이드바와 링크 카드, 유튜브 박스는 JS 전용**: 크롤러에게는 첫 HTML 기준의 링크 구조만 보인다. 사이트 헤더(메뉴 링크 5개)는 2026-12-08부터 모든 페이지의 첫 HTML에 있다(`src/lib/site-header.js`). 홈·섹션·카테고리·About·개인정보처리방침·문의하기는 2026-12-09부터 첫 HTML `<main>`에 화면에서 숨긴 `<h1>`(페이지 제목)이 있다(`edge-handlers.js` `h1()`; 보이는 제목은 SPA가 그려서 교체하므로 화면이 밀리지 않음). 글 목록과 본문은 여전히 JS 전용이다. 파비콘 `<link>`는 같은 날부터 절대 URL이다(네이버는 절대 경로만 읽음, `shell.js`).
+8. **사이드바와 링크 카드, 유튜브 박스는 JS 전용**: 크롤러에게는 첫 HTML 기준의 링크 구조만 보인다. 사이트 헤더(메뉴 링크 5개)는 2026-12-08부터 모든 페이지의 첫 HTML에 있다(`src/lib/site-header.js`). About·개인정보처리방침·문의하기는 2026-12-09부터 첫 HTML `<main>`에 화면에서 숨긴 `<h1>`(페이지 제목)이 있다(`edge-handlers.js` `h1()`; 보이는 제목은 SPA가 그려서 교체하므로 화면이 밀리지 않음). 홈·섹션·카테고리는 2026-12-09부터 보이는 `<h1>`과 글 목록 링크(20개씩, "더 보기"는 `?cursor=` 링크라 마지막 글까지 링크로 닿음)가 첫 HTML에 있고 `#home-data`/`#list-data`로 SPA와 데이터를 공유한다(`?cursor=` 페이지는 noindex, DB 실패 시 숨김 `<h1>`로 폴백, `docs/api.md` 엣지 라우트). 글 본문은 여전히 JS 전용(JSON)이다. 파비콘 `<link>`는 같은 날부터 절대 URL이다(네이버는 절대 경로만 읽음, `shell.js`).
 9. **`llms.txt` 미구현**: 필요하면 `public/llms.txt` 또는 `functions/llms.txt.js`([seo.md](seo.md) 4절).
 10. **샘플 글**: 운영 DB의 `sample-*` 글은 머지 후 Blog_Contents에서 지운다(색인되기 전에).
 11. **재측정**: 기능이 많이 추가되어 Lighthouse를 다시 잰다.
@@ -185,6 +185,7 @@
 | `functions/_lib/cache.js` | Workers Cache API 래퍼(10분, 404 60초) |
 | `functions/_lib/queries.js` | 글/카테고리/sitemap 쿼리(본문은 상세에서만) |
 | `src/lib/post-header.js` | 글 헤더 마크업(엣지와 브라우저 공유) |
+| `src/lib/home-view.js`, `src/lib/list-view.js` | 홈·목록 마크업(엣지가 첫 HTML에, SPA가 같은 함수로 다시 그림). 인라인 데이터 `#home-data`/`#list-data` |
 | `src/lib/site-header.js` | 사이트 헤더 마크업(엣지 `renderShell`과 브라우저 `components/header.js` 공유, 첫 HTML에 있어 SPA가 붙일 때 본문이 밀리지 않음) |
 | `src/router.js` | 클라이언트 이동 시 제목 갱신, 끝 슬래시 무시 |
 | `public/_routes.json`, `public/_headers`, `public/404.html` | Functions 제외 경로, 불변 캐시, 정적 404(noindex) |
