@@ -10,6 +10,7 @@ import { SECTIONS } from '../content/sections.js';
 import { sidenavHtml } from '../components/sidenav.js';
 import { mountNotFound, notFoundView } from './not-found.js';
 import { yieldToMain } from '../lib/yield.js';
+import { takeServerBody } from '../lib/server-body.js';
 
 const TOC_MIN = 3;
 const TOC_LABEL = '이 글의 목차';
@@ -53,17 +54,18 @@ const navHtml = ({ prev, next }, slug, essay) => {
 
 export default {
   async load(params) {
+    const server = takeServerBody(location.pathname); // first visit: the edge already rendered the body
     try {
-      // dynamic: markdown/DOMPurify/Prism stay out of the main chunk
-      const [data, { renderMarkdown }, { enhanceCodeBlocks }, { hydrateLinkCards }, { enableVideoEmbeds }, { enableImageZoom }] = await Promise.all([
+      // dynamic: markdown/DOMPurify/Prism stay out of the main chunk (and markdown is skipped when the server body is adopted)
+      const [data, md, { enhanceCodeBlocks }, { hydrateLinkCards }, { enableVideoEmbeds }, { enableImageZoom }] = await Promise.all([
         getPost(params['*']),
-        import('../render/markdown.js'),
+        server === null ? import('../render/markdown.js') : null,
         import('../render/code-blocks.js'),
         import('../render/link-cards.js'),
         import('../render/video-embeds.js'),
         import('../render/image-zoom.js'),
       ]);
-      const bodyHtml = await renderMarkdown(data.post.contentMd);
+      const bodyHtml = server ?? (await md.renderMarkdown(data.post.contentMd));
       await yieldToMain(); // the router inserts and mounts in a fresh task
       return { ...data, bodyHtml, enhanceCodeBlocks, hydrateLinkCards, enableVideoEmbeds, enableImageZoom };
     } catch (err) {
