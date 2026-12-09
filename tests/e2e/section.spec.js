@@ -352,3 +352,30 @@ test('list: inline data with "</script>" inside a title renders as text', async 
   await expect(page.locator('.list-rows')).toContainText(evil);
   await expect(page.locator('main img')).toHaveCount(0);
 });
+
+test('list: the inline payload is used once; coming back to the same path in-app fetches', async ({ page }) => {
+  const calls = await mockList(page, deep, deepPosts);
+  await injectInline(page, '/tech', 'list-data', { path: 'tech', cursor: null, categories: deep, posts: { items: many(3, 'tech/security'), nextCursor: null } });
+  await page.goto('/tech');
+  await expect(page.locator('.list-rows > *')).toHaveCount(3);
+  expect(calls).toEqual([]);
+  await page.locator('.site-header a[href="/trends"][data-link]').click();
+  await expect(page.locator('.list-rows > *')).toHaveCount(2);
+  await page.locator('.site-header a[href="/tech"][data-link]').click();
+  await expect(page.locator('.list-rows > *')).toHaveCount(20); // fetched, not the 3 inlined rows
+  expect(calls).toEqual([{ category: 'trends', limit: '20' }, { category: 'tech', limit: '20' }]);
+});
+
+test('list: inline data only counts for the same cursor', async ({ page }) => {
+  const calls = await mockList(page, deep, deepPosts);
+  const inline = (cursor) => ({ path: 'tech', cursor, categories: deep, posts: { items: many(3, 'tech/security'), nextCursor: null } });
+  await injectInline(page, '/tech', 'list-data', inline(null));
+  await page.goto('/tech?cursor=20'); // inline has no cursor -> fetch with cursor
+  await expect(page.locator('.list-rows > *')).toHaveCount(7);
+  expect(calls).toEqual([{ category: 'tech', limit: '20', cursor: '20' }]);
+  calls.length = 0;
+  await injectInline(page, '/tech', 'list-data', inline('20'));
+  await page.goto('/tech'); // inline is for ?cursor=20 -> fetch the first page
+  await expect(page.locator('.list-rows > *')).toHaveCount(20);
+  expect(calls).toEqual([{ category: 'tech', limit: '20' }]);
+});

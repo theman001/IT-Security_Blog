@@ -355,3 +355,19 @@ test('inline data with "</script>" inside a title renders as text', async ({ pag
   await expect(page.locator('.home-lead')).toContainText(evil);
   await expect(page.locator('main img')).toHaveCount(0);
 });
+
+test('inline #home-data is used once; a second in-app visit to home fetches', async ({ page }) => {
+  const calls = await mockPosts(page, normal);
+  await page.route('**/api/categories', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: fixture('categories-deep') }) }));
+  const by = (s, n) => normal.filter((p) => p.section === s).slice(0, n);
+  await injectInline(page, '/', 'home-data', { essays: by('essays', 4), recent: normal.slice(0, 8), tech: by('tech', 3), trends: by('trends', 3), briefings: [{ date: '2026-12-08' }] });
+  await page.goto('/');
+  await expect(page.locator('.home-lead')).toBeVisible();
+  expect(calls).toEqual([]);
+  await page.locator('.site-header a[href="/tech"][data-link]').click();
+  await expect(page.locator('.list-rows')).toBeVisible();
+  expect(calls).toHaveLength(1); // the tech list page's own request
+  await page.locator('a.site-header__name').click();
+  await expect(page.locator('.home-lead')).toBeVisible();
+  expect(calls).toHaveLength(5); // 1 (tech list) + 4 (home refetch)
+});
