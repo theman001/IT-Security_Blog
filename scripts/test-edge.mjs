@@ -45,6 +45,10 @@ try {
   const nf = await get('/nope');
   check('/nope is the SPA shell with noindex', nf.t.includes('id="main"') && nf.t.includes('name="robots" content="noindex"'));
   check('/nope still has the prerendered site header', nf.t.includes('<nav class="site-header__nav" aria-label="주요 메뉴">'));
+  // Hidden footer in every HTML (crawlers without JS follow its links); HTMLRewriter may serialize `hidden` or `hidden=""`.
+  const footerOpen = (t) => /<footer class="site-footer" hidden(="")?>/.test(t);
+  const footerTag = (t) => /<footer[^>]*>/.exec(t)?.[0] ?? 'no <footer>';
+  check('/nope has the hidden prerendered footer', footerOpen(nf.t), footerTag(nf.t));
 
   const list = await get('/api/posts?limit=1');
   const post = JSON.parse(list.t).items?.[0];
@@ -112,6 +116,7 @@ try {
   const count = (t, s) => t.split(s).length - 1;
   const hv = await get('/');
   check('/ first HTML: >= 1 /posts/ link, one #home-data', hv.t.includes('href="/posts/') && count(hv.t, 'id="home-data"') === 1);
+  check('/ has the hidden prerendered footer with /about, /privacy, /contact links', footerOpen(hv.t) && ['/about', '/privacy', '/contact'].every((h) => hv.t.includes(`href="${h}"`)), footerTag(hv.t));
   const tr = await get('/trends');
   check('/trends first HTML: >= 1 post-row, one #list-data, one <h1 class="list-title">', tr.t.includes('class="post-row"') && count(tr.t, 'id="list-data"') === 1 && count(tr.t, '<h1 class="list-title">') === 1);
   const tech = await get('/tech');
