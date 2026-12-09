@@ -51,3 +51,9 @@ test('listView escapes category names and titles', async () => {
   assert.ok(!html.includes('<x>'));
   assert.ok(title.includes('Web <x>'));
 });
+
+test('moreHref encodes the cursor and the path', async () => {
+  const { moreHref } = await import('../../src/lib/list-view.js');
+  assert.equal(moreHref('tech', 'a+b/c'), '/tech?cursor=a%2Bb%2Fc');
+  assert.equal(moreHref('tech/a b', 'x'), '/categories/tech/a%20b?cursor=x');
+});

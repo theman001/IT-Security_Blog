@@ -12,6 +12,8 @@ const link = (c, text, cur, cls = '') =>
   `<a${cls ? ` class="${cls}"` : ''} data-link href="${e(categoryHref(c.path))}"${c.path === cur ? ' aria-current="page"' : ''}>${text}</a>`;
 
 const parentPath = (c) => c.path.slice(0, Math.max(0, c.path.lastIndexOf('/')));
+/** Crawlable "more" link: the same list with `?cursor=`. */
+export const moreHref = (catPath, nextCursor) => `${categoryHref(catPath)}?cursor=${encodeURIComponent(nextCursor)}`;
 export const rowsHtml = (items) => items.map(postRowHtml).join('');
 
 function crumbsHtml(cat, byPath) {
@@ -77,7 +79,7 @@ export function listView({ cat, byPath, cats, posts }) {
     <h2 class="list-sr">글 목록</h2>
     <div class="list-rows">${rowsHtml(posts.items)}</div>
     ${posts.items.length ? '' : '<p class="list-empty">아직 글이 없습니다. <a data-link href="/">홈으로</a></p>'}
-    ${posts.nextCursor ? '<div class="list-more"><button type="button" class="list-more__btn">더 보기</button></div>' : ''}
+    ${posts.nextCursor ? `<div class="list-more"><a class="list-more__btn" href="${e(moreHref(cat.path, posts.nextCursor))}">더 보기</a></div>` : ''}
   </div>
 </div>`;
   // category tab title names its parents (`AI (동향)`), as the edge <title> does (functions/_lib/edge-handlers.js)

@@ -159,7 +159,7 @@ test('더 보기 loads the next page with nextCursor, then disappears; focus mov
   const calls = await mockList(page, deep, deepPosts);
   await page.goto('/categories/tech/security/reversing');
   await expect(page.locator('.post-row')).toHaveCount(20);
-  const more = page.getByRole('button', { name: '더 보기' });
+  const more = page.getByRole('link', { name: '더 보기' });
   await more.click();
   await expect(page.locator('.post-row')).toHaveCount(25);
   expect(calls.at(-1)).toEqual({ category: 'tech/security/reversing', limit: '20', cursor: '20' });
@@ -167,14 +167,36 @@ test('더 보기 loads the next page with nextCursor, then disappears; focus mov
   await expect(page.locator('.post-row').nth(20).locator('a')).toBeFocused();
 });
 
+test('더 보기 is a crawlable link to ?cursor= of the current list', async ({ page }) => {
+  await mockList(page, deep, deepPosts);
+  await page.goto('/categories/tech/security/reversing');
+  const more = page.getByRole('link', { name: '더 보기' });
+  await expect(more).toHaveAttribute('href', '/categories/tech/security/reversing?cursor=20');
+  await expect(more).not.toHaveAttribute('data-link');
+});
+
+test('landing on ?cursor= lists the posts after it and keeps paging', async ({ page }) => {
+  const calls = await mockList(page, deep, many(45, 'tech/security/reversing'));
+  await page.goto('/categories/tech/security/reversing?cursor=20');
+  await expect(page.locator('.post-row')).toHaveCount(20);
+  await expect(page.locator('.post-row').first()).toContainText('글 21');
+  expect(calls[0]).toEqual({ category: 'tech/security/reversing', limit: '20', cursor: '20' });
+  const more = page.getByRole('link', { name: '더 보기' });
+  await expect(more).toHaveAttribute('href', '/categories/tech/security/reversing?cursor=40');
+  await more.click();
+  await expect(page.locator('.post-row')).toHaveCount(25);
+  expect(calls.at(-1)).toEqual({ category: 'tech/security/reversing', limit: '20', cursor: '40' });
+  await expect(page.locator('.list-more__btn')).toHaveCount(0);
+});
+
 test('더 보기 failure shows an inline error and retries', async ({ page }) => {
   await mockList(page, deep, deepPosts, { failMoreOnce: true });
   await page.goto('/categories/tech/security/reversing');
-  await page.getByRole('button', { name: '더 보기' }).click();
+  await page.getByRole('link', { name: '더 보기' }).click();
   await expect(page.locator('.list-error')).toBeVisible();
   await expect(page.locator('.post-row')).toHaveCount(20);
-  const retry = page.getByRole('button', { name: '다시 시도' });
-  await expect(retry).toBeEnabled();
+  const retry = page.getByRole('link', { name: '다시 시도' });
+  await expect(retry).not.toHaveAttribute('aria-disabled', 'true');
   await expect(retry).not.toHaveAttribute('aria-busy', 'true');
   await retry.click();
   await expect(page.locator('.post-row')).toHaveCount(25);
@@ -185,12 +207,12 @@ test('더 보기 retry that succeeds with more pages left restores the "더 보�
   const more = many(45, 'tech/security/reversing');
   await mockList(page, deep, more, { failMoreOnce: true });
   await page.goto('/categories/tech/security/reversing');
-  await page.getByRole('button', { name: '더 보기' }).click();
-  await expect(page.getByRole('button', { name: '다시 시도' })).toBeVisible();
-  await page.getByRole('button', { name: '다시 시도' }).click();
+  await page.getByRole('link', { name: '더 보기' }).click();
+  await expect(page.getByRole('link', { name: '다시 시도' })).toBeVisible();
+  await page.getByRole('link', { name: '다시 시도' }).click();
   await expect(page.locator('.post-row')).toHaveCount(40);
-  await expect(page.getByRole('button', { name: '더 보기' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '다시 시도' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '더 보기' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '다시 시도' })).toHaveCount(0);
 });
 
 test('empty category: one sentence with a home link', async ({ page }) => {
