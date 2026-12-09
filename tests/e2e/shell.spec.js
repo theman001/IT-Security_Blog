@@ -305,11 +305,12 @@ test('footer still mounts (within ~2s) when the page data request never answers'
 });
 
 // What the edge sends: the footer filled but `hidden`. The Vite dev server has no edge, so inject it into the document.
-const edgeHiddenFooter = (page) =>
-  page.route((url) => url.pathname === '/about', async (route) => {
+const edgeHiddenFooter = (page, path = '/about') =>
+  page.route((url) => url.pathname === path, async (route) => {
     if (route.request().resourceType() !== 'document') return route.fallback();
     const res = await route.fetch();
     const html = (await res.text()).replace('<footer></footer>', `<footer class="site-footer" hidden>${siteFooterHtml()}</footer>`);
+    if (!html.includes('<footer class="site-footer" hidden>')) return route.abort(); // index.html changed: fail goto loudly, not silently
     return route.fulfill({ response: res, body: html });
   });
 
@@ -322,10 +323,11 @@ test('edge-sent hidden footer: shown once after the first render, never duplicat
   await expect(page.locator('footer[hidden]')).toHaveCount(0);
 });
 
-test('edge-sent hidden footer is shown within ~2s when the page data request never answers', async ({ page }) => {
-  await page.route('**/api/**', () => {}); // never fulfilled
-  await edgeHiddenFooter(page);
-  await page.goto('/about');
+test('edge-sent hidden footer stays hidden, then shows within ~2s when the page data request never answers', async ({ page }) => {
+  await page.route('**/api/**', () => {}); // never fulfilled; `/` loads data, so this exercises the 1.5s cap
+  await edgeHiddenFooter(page, '/');
+  await page.goto('/');
+  await expect(page.locator('footer')).toBeHidden({ timeout: 500 }); // no `display` on .site-footer, or `hidden` would not hide it
   await expect(page.locator('footer a[href="/privacy"]')).toBeVisible({ timeout: 2000 });
 });
 
