@@ -33,6 +33,15 @@ export function postHeaderHtml(post, { section }) {
 export const SIDENAV_MOBILE_LABEL = '카테고리와 글 둘러보기';
 export const sidenavMobileSlot = (label) => `<details class="post-sidenav-mobile"><summary>${label}</summary></details>`;
 
+// Collapsed table of contents below 1200px, reserved the same way (post.mount fills it) when the body has TOC_MIN headings
+// for buildToc (src/components/toc.js counts h2[id], h3[id]). Every rendered heading carries its toc-heading-N id: the edge
+// writes it first; the browser pipeline adds it last, after any attribute a raw-HTML heading kept.
+export const TOC_MIN = 3;
+export const TOC_LABEL = '이 글의 목차';
+const TOC_HEADING = /<h[23](?: [^\s"'>/=]+="[^"]*")* id="toc-heading-\d+"/g;
+const tocMobileSlot = (bodyHtml) =>
+  (bodyHtml.match(TOC_HEADING)?.length ?? 0) >= TOC_MIN ? `<details class="post-toc-mobile"><summary>${TOC_LABEL}</summary></details>` : '';
+
 /**
  * The whole post layout. The client passes the rendered body and the trailing sections;
  * the edge passes the body when it could render it safely (`prerendered` marks that for the SPA) and no tail.
@@ -48,7 +57,7 @@ ${essay && related ? relatedCardHtml(related, '이 생각의 계기가 된 글')
 ${postHeaderHtml(post, { section })}
 ${sidenavMobileSlot(SIDENAV_MOBILE_LABEL)}
 <div class="post-body">
-  <article class="article${essay ? ' essay' : ''}"${prerendered ? ' data-prerendered' : ''}>${bodyHtml}</article>
+  ${essay ? '' : tocMobileSlot(bodyHtml)}<article class="article${essay ? ' essay' : ''}"${prerendered ? ' data-prerendered' : ''}>${bodyHtml}</article>
 </div>
 ${tailHtml}
 </div>`;

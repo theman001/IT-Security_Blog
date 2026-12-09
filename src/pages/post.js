@@ -3,7 +3,7 @@ import '../styles/post.css';
 import { ApiError, getPost, getNav } from '../lib/api.js';
 import { escapeHtml as e } from '../lib/escape.js';
 import { categoryHref, postHref } from '../lib/urls.js';
-import { postLayoutHtml, sectionOfSlug } from '../lib/post-header.js';
+import { TOC_MIN, postLayoutHtml, sectionOfSlug } from '../lib/post-header.js';
 import { buildToc, observeToc } from '../components/toc.js';
 import { relatedByHtml } from '../components/related-card.js';
 import { SECTIONS } from '../content/sections.js';
@@ -12,8 +12,6 @@ import { mountNotFound, notFoundView } from './not-found.js';
 import { yieldToMain } from '../lib/yield.js';
 import { takeServerBody } from '../lib/server-body.js';
 
-const TOC_MIN = 3;
-const TOC_LABEL = '이 글의 목차';
 let cleanups = [];
 
 // Left column (>= 1280px) / collapsible list (below): all sections' categories and posts, the current section open. Filled after first render;
@@ -121,10 +119,14 @@ export default {
     }
 
     const toc = buildToc(article);
-    if (toc.count < TOC_MIN) return;
+    const slot = root.querySelector('.post-toc-mobile'); // reserved by postLayoutHtml for the same headings, so the body does not move
+    if (toc.count < TOC_MIN) {
+      slot?.remove();
+      return;
+    }
     const body = article.parentElement;
     // two copies: the <details> shows below 1200px, the sticky column at >= 1200px (CSS hides the other)
-    article.insertAdjacentHTML('beforebegin', `<details class="post-toc-mobile"><summary>${TOC_LABEL}</summary>${toc.html}</details>`);
+    slot?.insertAdjacentHTML('beforeend', toc.html);
     // the sticky column is a child of .post (grid column spanning from the breadcrumb down), not of the body
     body.insertAdjacentHTML('afterend', `<aside class="post-toc">${toc.html}</aside>`);
     for (const nav of root.querySelectorAll('.post-toc-mobile nav, .post-toc nav')) cleanups.push(observeToc(article, nav));

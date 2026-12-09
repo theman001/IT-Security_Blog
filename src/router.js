@@ -78,6 +78,7 @@ async function show(initial = false, animate = !initial) {
   const main = document.getElementById('main');
   const swap = () => {
     if (id !== navId) return; // a newer navigation started while the transition waited for its snapshot
+    const kept = initial && !location.hash && scrollY > 0 ? blockInView(main) : null;
     main.innerHTML = out.html;
     document.title = out.docTitle ?? (out.title ? `${out.title} - ${SITE}` : HOME_TITLE);
     current = page;
@@ -92,6 +93,7 @@ async function show(initial = false, animate = !initial) {
       current = null;
       main.innerHTML = `<p role="alert">${escapeHtml(err?.message || '문제가 발생했습니다.')}</p>`;
     }
+    if (kept) keepInView(main, kept);
     if (!initial) {
       main.focus();
       scrollTo(0, 0);
@@ -114,6 +116,20 @@ const byHash = (hash) => {
 // above an anchor target before jumping to it, or they settle after the jump and pull the target off screen.
 function revealAbove(el) {
   for (let b = el?.closest('.article > *'); b; b = b.previousElementSibling) b.style.contentVisibility = 'visible';
+}
+
+// A reload in the middle of a server-rendered post: the browser restored the scroll before the SPA took over, and the swap
+// re-creates the body blocks, so those above the viewport fall back to their estimated height (content-visibility).
+// Note the first block in view before the swap; after it, render the blocks above it and put it back at the same top.
+function blockInView(main) {
+  const blocks = [...(main.querySelector('.article')?.children ?? [])];
+  const i = blocks.findIndex((b) => b.getBoundingClientRect().bottom > 0);
+  return i < 0 ? null : { i, top: blocks[i].getBoundingClientRect().top };
+}
+function keepInView(main, { i, top }) {
+  const el = main.querySelector('.article')?.children[i];
+  revealAbove(el);
+  if (el) scrollBy(0, el.getBoundingClientRect().top - top);
 }
 
 // Scroll to the element named by location.hash (the browser could not: the content did not exist yet).

@@ -72,7 +72,7 @@ function check(html) {
 }
 
 /** Markdown -> sanitized body HTML, or null (raw HTML, a character reference outside the five, a tag outside the allowlist, an error). */
-export function renderBodyHtml(md, { origin }) {
+export function renderBodyHtml(md, { origin } = {}) {
   try {
     origin = new URL(origin).origin;
     let headings = 0;
@@ -119,3 +119,12 @@ export function renderBodyHtml(md, { origin }) {
     return null;
   }
 }
+
+// The code-block chrome src/render/code-blocks.js builds around each `<pre><code>` (wrapper, bar, language label), in the
+// first HTML: at takeover the SPA only adds the copy button to the bar, so nothing below moves. A separate step after
+// renderBodyHtml (whose output stays equal to the browser's): there every code text is escaped, so `</code></pre>` only
+// closes a block marked wrote. Same label as the client: the class's language-xxx, else text. null stays null.
+const CODE_BLOCK = /<pre><code(?: class="([^"]*)")?>[\s\S]*?<\/code><\/pre>/g;
+export const withCodeChrome = (html) =>
+  html && html.replace(CODE_BLOCK, (block, cls = '') =>
+    `<div class="code-block"><div class="code-block__bar"><span class="code-block__lang">${e(/(?:^|\s)language-([\w-]+)/.exec(cls)?.[1] ?? 'text')}</span></div>${block}</div>`);

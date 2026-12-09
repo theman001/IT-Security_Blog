@@ -2,7 +2,7 @@ import { fail } from './http.js';
 import { decodeSlug } from './slug.js';
 import { getBriefing, getPost, listBriefings, listCategories, listPosts, listSitemapEntries } from './queries.js';
 import { renderShell } from './shell.js';
-import { renderBodyHtml } from './body.js';
+import { renderBodyHtml, withCodeChrome } from './body.js';
 import { STATIC_MD } from './static-pages.js';
 import { postLayoutHtml } from '../../src/lib/post-header.js';
 import { BRIEFING_DESCRIPTION, BRIEFING_EMPTY, briefingHref, briefingLayoutHtml, briefingTitle, isBriefingDate } from '../../src/lib/briefing.js';
@@ -87,6 +87,13 @@ function listPage(ctx, deps, meta, listPath, raw, categories, posts) {
   return page(ctx, deps, withCursor(meta, raw), { noindex: raw !== null, mainHtml: html + tree + inlineData({ path: listPath, cursor: raw, categories, posts }, 'list-data') });
 }
 
+// A post's <main>: the layout with the body (code-block chrome included), or an empty article when the body cannot be
+// rendered here (raw HTML etc.: the SPA renders it), and the payload the SPA reuses.
+export function postMainHtml(out, origin) {
+  const bodyHtml = withCodeChrome(renderBodyHtml(out.post.contentMd, { origin }));
+  return postLayoutHtml(out.post, { related: out.related, bodyHtml: bodyHtml ?? '', prerendered: bodyHtml !== null }) + inlineData(out);
+}
+
 export const handlePost = (ctx, deps) =>
   guarded(ctx, deps, async () => {
     const slug = decodeSlug(asParts(ctx.params?.slug));
@@ -94,9 +101,7 @@ export const handlePost = (ctx, deps) =>
     const out = await getPost(deps.getDb(ctx.env), slug);
     if (!out) return notFound(ctx, deps);
     const origin = siteOrigin(ctx.env, ctx.request);
-    const bodyHtml = renderBodyHtml(out.post.contentMd, { origin }); // null (raw HTML etc.): empty article, the SPA renders it
-    const layout = postLayoutHtml(out.post, { related: out.related, bodyHtml: bodyHtml ?? '', prerendered: bodyHtml !== null });
-    return page(ctx, deps, metaTags(out, origin), { mainHtml: layout + inlineData(out) });
+    return page(ctx, deps, metaTags(out, origin), { mainHtml: postMainHtml(out, origin) });
   }, shell500(ctx, deps));
 
 // /briefing[/YYYY-MM-DD]: always noindex (not in sitemap/RSS). Latest canonical is /briefing.
