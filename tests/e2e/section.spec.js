@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { fixture } from './mock-api.js';
+import { fixture, injectInline } from './mock-api.js';
 
 const deep = fixture('categories-deep');
 const shallow = fixture('categories-shallow');
@@ -322,4 +322,33 @@ test('screenshots for review', async ({ page }) => {
       await page.screenshot({ path: `.superpowers/screens/list-${name}-${w}.png`, fullPage: true });
     }
   }
+});
+
+test('list: inline #list-data for the same path is used once; another path ignores it', async ({ page }) => {
+  const api = [];
+  page.on('request', (r) => new URL(r.url()).pathname.startsWith('/api/') && api.push(new URL(r.url()).pathname + new URL(r.url()).search));
+  const items = many(3, 'tech/security');
+  const inline = { path: 'tech', cursor: null, categories: deep, posts: { items, nextCursor: null } };
+  await mockList(page, deep, deepPosts);
+  await injectInline(page, '/tech', 'list-data', inline);
+  await injectInline(page, '/trends', 'list-data', inline);
+  await page.goto('/tech');
+  await expect(page.locator('.list-rows > *')).toHaveCount(3);
+  expect(api).toEqual([]);
+  await page.goto('/trends');
+  await expect(page.locator('.list-rows > *')).toHaveCount(2); // the two trends posts from the API, not the inlined tech rows
+  expect(api).toContain('/api/posts?category=trends&limit=20');
+});
+
+test('list: inline data with "</script>" inside a title renders as text', async ({ page }) => {
+  const evil = 'x</script><img src=x onerror=alert(1)>';
+  await injectInline(page, '/tech', 'list-data', {
+    path: 'tech',
+    cursor: null,
+    categories: deep,
+    posts: { items: [post(1, 'tech/security', { title: evil })], nextCursor: null },
+  });
+  await page.goto('/tech');
+  await expect(page.locator('.list-rows')).toContainText(evil);
+  await expect(page.locator('main img')).toHaveCount(0);
 });

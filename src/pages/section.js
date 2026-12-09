@@ -4,7 +4,7 @@
 // Exports: `sectionPage(key)` is makeListPage(key); `categoryPage` is makeListPage(null).
 import '../styles/list.css';
 import '../styles/cards.css';
-import { ApiError, getCategories, getPosts } from '../lib/api.js';
+import { ApiError, getListData, getPosts } from '../lib/api.js';
 import { SECTIONS } from '../content/sections.js';
 import { LIST_LIMIT, LIST_DESKTOP, listModel, listView, moreHref, rowsHtml } from '../lib/list-view.js';
 import { mountNotFound, notFoundView } from './not-found.js';
@@ -17,8 +17,8 @@ export function makeListPage(fixed) {
       if (!Object.hasOwn(SECTIONS, path.split('/')[0])) return { notFound: true }; // before any fetch
       const cursor = searchParams?.get('cursor') || undefined;
       try {
-        const [cats, posts] = await Promise.all([getCategories(), getPosts({ category: path, limit: LIST_LIMIT, cursor })]);
-        return listModel(path, cats.items, posts);
+        const { categories, posts } = await getListData(path, cursor);
+        return listModel(path, categories, posts);
       } catch (err) {
         if (err instanceof ApiError && err.status === 400) return { notFound: true }; // malformed cursor
         throw err;
