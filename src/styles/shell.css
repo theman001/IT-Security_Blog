@@ -244,6 +244,7 @@ body {
   outline: none;
 }
 
+/* The edge sends this element with `hidden` and the SPA unhides it after the first render. Never set `display` here: it overrides `hidden`, and the footer would show (and be pushed down) in the first paint. */
 .site-footer {
   margin-top: var(--space-16);
   border-top: var(--rule);

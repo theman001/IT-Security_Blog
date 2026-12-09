@@ -1,5 +1,6 @@
 import { escapeAttr, siteOrigin } from './seo.js';
 import { siteHeaderHtml } from '../../src/lib/site-header.js';
+import { siteFooterHtml } from '../../src/lib/site-footer.js';
 
 const CACHE = {
   ok: 'public, max-age=0, s-maxage=600, stale-while-revalidate=60',
@@ -39,6 +40,15 @@ export async function renderShell(env, request, { status = 200, headTags = '', n
     element: (el) => {
       el.setAttribute('class', 'site-header');
       el.setInnerContent(siteHeaderHtml(new URL(request.url).pathname), { html: true });
+    },
+  });
+  // Footer links (/about, /privacy, /contact) in the first HTML for crawlers that skip JS. `hidden` keeps it out of the first
+  // paint (a footer drawn before the SPA's content would be pushed down: CLS); the SPA shows it after the first render.
+  rw.on('body > footer', {
+    element: (el) => {
+      el.setAttribute('class', 'site-footer');
+      el.setAttribute('hidden', '');
+      el.setInnerContent(siteFooterHtml(), { html: true });
     },
   });
   // Naver reads the favicon only from an absolute href (searchadvisor.naver.com/guide/markup-favicon); index.html keeps

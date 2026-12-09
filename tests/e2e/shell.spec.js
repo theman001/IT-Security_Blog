@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockSite } from './mock-api.js';
+import { siteFooterHtml } from '../../src/lib/site-footer.js';
 
 // Test pages are registered through the router module itself: the dev server serves
 // the same module instance main.js uses, so no test hook ships in the app.
@@ -300,6 +301,31 @@ test('OS theme change is ignored when a stored theme exists', async ({ page }) =
 test('footer still mounts (within ~2s) when the page data request never answers', async ({ page }) => {
   await page.route('**/api/**', () => {}); // never fulfilled
   await page.goto('/');
+  await expect(page.locator('footer a[href="/privacy"]')).toBeVisible({ timeout: 2000 });
+});
+
+// What the edge sends: the footer filled but `hidden`. The Vite dev server has no edge, so inject it into the document.
+const edgeHiddenFooter = (page) =>
+  page.route((url) => url.pathname === '/about', async (route) => {
+    if (route.request().resourceType() !== 'document') return route.fallback();
+    const res = await route.fetch();
+    const html = (await res.text()).replace('<footer></footer>', `<footer class="site-footer" hidden>${siteFooterHtml()}</footer>`);
+    return route.fulfill({ response: res, body: html });
+  });
+
+test('edge-sent hidden footer: shown once after the first render, never duplicated', async ({ page }) => {
+  await mockSite(page);
+  await edgeHiddenFooter(page);
+  await page.goto('/about');
+  await expect(page.locator('footer a[href="/privacy"]')).toBeVisible();
+  await expect(page.locator('footer a[href="/privacy"]')).toHaveCount(1);
+  await expect(page.locator('footer[hidden]')).toHaveCount(0);
+});
+
+test('edge-sent hidden footer is shown within ~2s when the page data request never answers', async ({ page }) => {
+  await page.route('**/api/**', () => {}); // never fulfilled
+  await edgeHiddenFooter(page);
+  await page.goto('/about');
   await expect(page.locator('footer a[href="/privacy"]')).toBeVisible({ timeout: 2000 });
 });
 

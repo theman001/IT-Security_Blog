@@ -4,8 +4,9 @@ import { isAssetPath, handleBriefing, handlePost, handleCatchAll, handleSitemap,
 import { renderShell } from '../../functions/_lib/shell.js';
 import { BRIEFING_EMPTY } from '../../src/lib/briefing.js';
 import { siteHeaderHtml } from '../../src/lib/site-header.js';
+import { siteFooterHtml } from '../../src/lib/site-footer.js';
 
-// Fake HTMLRewriter: records handlers and applies them to tiny fake elements (head, main#main, body > header).
+// Fake HTMLRewriter: records handlers and applies them to tiny fake elements (head, main#main, body > header, body > footer).
 class FakeHR {
   constructor() { this.on_ = []; }
   on(sel, h) { this.on_.push([sel, h]); return this; }
@@ -53,6 +54,16 @@ test('every shell response prerenders the site header for its path (no layout sh
   assert.equal(nf.rewrite.inner['body > header'], siteHeaderHtml('/nope'));
   const home = await handleCatchAll(mk('/'), deps(fakeDb()));
   assert.equal(home.rewrite.inner['body > header'], siteHeaderHtml('/'));
+});
+test('every shell response prerenders the site footer, hidden until the SPA shows it', async () => {
+  const r = await renderShell(mkEnv(), new Request('http://x/posts/tech/a'), {}, FakeHR);
+  assert.deepEqual(r.rewrite.attrs['body > footer'], { class: 'site-footer', hidden: '' });
+  assert.equal(r.rewrite.inner['body > footer'], siteFooterHtml());
+  for (const p of ['/nope', '/']) {
+    const x = await handleCatchAll(mk(p), deps(fakeDb()));
+    assert.deepEqual(x.rewrite.attrs['body > footer'], { class: 'site-footer', hidden: '' }, p);
+    assert.equal(x.rewrite.inner['body > footer'], siteFooterHtml(), p);
+  }
 });
 test('200 shell cache header and default tags replaced', async () => {
   const r = await renderShell(mkEnv(), new Request('http://x/'), { headTags: '<title>t</title>' }, FakeHR);
