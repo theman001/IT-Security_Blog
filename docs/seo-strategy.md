@@ -32,7 +32,7 @@
 - **`<head>` 교체** (`functions/_lib/shell.js` `renderShell`): `title`, `meta[name=description]`, `link[rel=canonical]`, `meta[property^=og:]`, `meta[name^=twitter:]`를 지우고 페이지별 태그를 `</head>` 앞에 넣는다. 모든 값은 이스케이프된다(`seo.js` `escapeText`/`escapeAttr`, JSON-LD의 `<`는 `<`).
 - **글 헤더 프리렌더**: `src/lib/post-header.js`의 `postLayoutHtml`(브라우저와 엣지가 공유하는 순수 모듈)이 브레드크럼, `<h1>` 제목, 날짜·읽는 시간, 태그, 설명을 첫 HTML에 넣는다. 사유 글은 연결 카드도 포함한다.
 - **인라인 데이터**: `/api/posts/<slug>`와 같은 JSON을 `<script type="application/json" id="post-data">`에 넣고(`edge-handlers.js` `inlineData`), 브라우저(`src/lib/api.js` `takeInlinePost`)가 한 번만 읽는다. 그래서 첫 화면에 API 왕복이 없다. 본문 텍스트는 이 JSON 안에 들어 있다.
-- **한계(중요)**: 본문은 첫 HTML의 **렌더된 태그가 아니라 JSON**이다. JS를 실행하는 크롤러(구글)는 문제없지만, JS를 실행하지 않는 크롤러는 제목, 설명, 헤더만 안정적으로 본다. 5절 로드맵 1번.
+- **서버 HTML 본문** (2026-12-09): 글 본문과 /about·/privacy·/contact 본문을 엣지가 `functions/_lib/body.js` `renderBodyHtml`로 HTML로 바꿔 `<article … data-prerendered>`에 넣는다(`marked` 렌더러 재정의, 허용 태그 집합만 출력). 원시 HTML, 주소 속 `&amp; &lt; &gt; &quot; &#39;` 밖의 문자 참조, DOMPurify가 고쳐 쓸 속성 값이 있으면 null을 돌려주고 그때는 예전처럼 빈 `<article>`을 보내 SPA가 DOMPurify로 그린다. SPA는 첫 방문에 서버 본문을 한 번 넘겨받는다(`src/lib/server-body.js`). 코드 하이라이트, 링크 카드, 유튜브 박스는 여전히 브라우저에서 입힌다. 브리핑은 noindex라 프리렌더하지 않는다.
 
 ## 3. URL(경로)별 SEO 동작
 
@@ -156,14 +156,14 @@
 
 ## 11. 알려진 한계와 로드맵 (우선순위 순)
 
-1. **본문 서버 프리렌더**: 지금은 본문이 JSON으로만 첫 HTML에 있다. JS를 실행하지 않는 크롤러(네이버 일부 포함 가능)를 위해 엣지에서 마크다운을 HTML로 바꿔 `<article>`에 넣는 것이 가장 큰 개선점이다. 마크다운 변환기(`marked`+`DOMPurify`)를 Workers에서 쓸 수 있는지, 코드 하이라이트·링크 카드 등 브라우저 전용 기능과의 이중 렌더를 어떻게 맞출지 검토가 필요하다.
+1. ~~본문 서버 프리렌더~~: 2026-12-09 적용(2절 "서버 HTML 본문").
 2. ~~`og:image`와 `twitter:card=summary_large_image`~~: 기본 공유 이미지로 2026-12-04 적용. 글마다 다른 이미지(본문 첫 이미지 등)가 필요하면 그때 설계한다.
 3. ~~`dateModified`~~: 2026-12-04 적용. `reports.updated_at`(front matter `updated`)이 있으면 그 날짜, 없으면 글 날짜다. sitemap `lastmod`와 글 화면의 `수정` 표시도 같은 값이다([contents-repo.md](contents-repo.md) 5절).
 4. ~~구조화 데이터 확장~~: `BreadcrumbList`와 저자 `url`/`sameAs`는 2026-12-04 적용. `image`(기본 공유 이미지)와 `dateModified`(수정일 컬럼)도 같은 날 적용.
 5. ~~`robots.txt`에 `Disallow: /api/`~~ **하지 않는다**: 구글은 SPA를 렌더링할 때 `/api`를 가져와야 하므로 막으면 홈·섹션이 빈 화면으로 보인다. 대신 `functions/_middleware.js`가 `/api*` 응답에 `X-Robots-Tag: noindex`를 붙인다(수집은 허용, 색인만 금지, 2026-12-04 적용).
 6. **얇은 페이지**: `/contact`는 내용이 채워지기 전까지 색인되면 품질 신호가 낮다(색인은 사용자가 허용함, 내용을 채우거나 임시로 noindex).
 7. **글 단위 태그 페이지/검색 없음**: 태그는 글 헤더에 텍스트로만 있고 링크가 아니다.
-8. **사이드바와 링크 카드, 유튜브 박스는 JS 전용**: 크롤러에게는 첫 HTML 기준의 링크 구조만 보인다. 사이트 헤더(메뉴 링크 5개)는 2026-12-08부터 모든 페이지의 첫 HTML에 있다(`src/lib/site-header.js`). About·개인정보처리방침·문의하기는 2026-12-09부터 첫 HTML `<main>`에 화면에서 숨긴 `<h1>`(페이지 제목)이 있다(`edge-handlers.js` `h1()`; 보이는 제목은 SPA가 그려서 교체하므로 화면이 밀리지 않음). 홈·섹션·카테고리는 2026-12-09부터 글 목록 링크(20개씩, "더 보기"는 `?cursor=` 링크라 마지막 글까지 링크로 닿음)가 첫 HTML에 있고(섹션·카테고리는 보이는 `<h1 class="list-title">`, 홈은 계속 숨긴 `.home-sr` `h1`), `#home-data`/`#list-data`로 SPA와 데이터를 공유한다(`?cursor=` 페이지는 noindex, DB 실패 시 숨김 `<h1>`로 폴백, `docs/api.md` 엣지 라우트). 글 본문은 여전히 JS 전용(JSON)이다. 푸터 링크(About·문의하기·개인정보처리방침)도 같은 날부터 모든 첫 HTML에 `hidden` 푸터로 있다(`site-footer.js`, SPA가 첫 렌더 뒤에 보이게 해 CLS 불변). 파비콘 `<link>`는 같은 날부터 절대 URL이다(네이버는 절대 경로만 읽음, `shell.js`).
+8. **사이드바와 링크 카드, 유튜브 박스는 JS 전용**: 크롤러에게는 첫 HTML 기준의 링크 구조만 보인다. 사이트 헤더(메뉴 링크 5개)는 2026-12-08부터 모든 페이지의 첫 HTML에 있다(`src/lib/site-header.js`). About·개인정보처리방침·문의하기는 2026-12-09부터 첫 HTML `<main>`에 화면에서 숨긴 `<h1>`(페이지 제목)이 있다(`edge-handlers.js` `h1()`; 보이는 제목은 SPA가 그려서 교체하므로 화면이 밀리지 않음). 홈·섹션·카테고리는 2026-12-09부터 글 목록 링크(20개씩, "더 보기"는 `?cursor=` 링크라 마지막 글까지 링크로 닿음)가 첫 HTML에 있고(섹션·카테고리는 보이는 `<h1 class="list-title">`, 홈은 계속 숨긴 `.home-sr` `h1`), `#home-data`/`#list-data`로 SPA와 데이터를 공유한다(`?cursor=` 페이지는 noindex, DB 실패 시 숨김 `<h1>`로 폴백, `docs/api.md` 엣지 라우트). 글 본문은 2026-12-09부터 첫 HTML에 렌더된 태그로 있다(2절 "서버 HTML 본문"); About·개인정보처리방침·문의하기 본문도 같고, 숨긴 `<h1>`은 렌더 실패 때만 쓴다. 푸터 링크(About·문의하기·개인정보처리방침)도 같은 날부터 모든 첫 HTML에 `hidden` 푸터로 있다(`site-footer.js`, SPA가 첫 렌더 뒤에 보이게 해 CLS 불변). 파비콘 `<link>`는 같은 날부터 절대 URL이다(네이버는 절대 경로만 읽음, `shell.js`).
 9. **`llms.txt` 미구현**: 필요하면 `public/llms.txt` 또는 `functions/llms.txt.js`([seo.md](seo.md) 4절).
 10. **샘플 글**: 운영 DB의 `sample-*` 글은 머지 후 Blog_Contents에서 지운다(색인되기 전에).
 11. **재측정**: 기능이 많이 추가되어 Lighthouse를 다시 잰다.
@@ -184,6 +184,9 @@
 | `functions/_lib/excerpt.js` | description이 없을 때 본문 요약 |
 | `functions/_lib/cache.js` | Workers Cache API 래퍼(10분, 404 60초) |
 | `functions/_lib/queries.js` | 글/카테고리/sitemap 쿼리(본문은 상세에서만) |
+| `functions/_lib/body.js` | 엣지 본문 렌더러 `renderBodyHtml`(원시 HTML·위험 주소는 null) |
+| `functions/_lib/static-pages.js` | `src/content/*.md`에서 `node scripts/static-pages.mjs`로 생성(단위 테스트가 어긋남을 잡음) |
+| `src/lib/markdown-core.js`, `src/lib/server-body.js` | 클라이언트와 엣지가 공유하는 marked 옵션·펜스, SPA가 서버 본문을 넘겨받는 코드 |
 | `src/lib/post-header.js` | 글 헤더 마크업(엣지와 브라우저 공유) |
 | `src/lib/home-view.js`, `src/lib/list-view.js` | 홈·목록 마크업(엣지가 첫 HTML에, SPA가 같은 함수로 다시 그림). 인라인 데이터 `#home-data`/`#list-data` |
 | `src/lib/site-header.js` | 사이트 헤더 마크업(엣지 `renderShell`과 브라우저 `components/header.js` 공유, 첫 HTML에 있어 SPA가 붙일 때 본문이 밀리지 않음) |

@@ -55,6 +55,10 @@ for p in / /tech /essays /nope /categories/tech /sitemap.xml /rss.xml /robots.tx
 - [ ] 동작 확인: 같은 URL을 두 번 요청해 첫 응답 `X-Edge-Cache: MISS`, 둘째 `HIT`인지 본다. `curl -sI https://<도메인>/tech | grep -i -E 'x-edge-cache|cf-cache-status|age'` (프리뷰 `*.pages.dev`에서 항상 `MISS`면 그 호스트에서는 Cache API가 동작하지 않는 것이다. 운영 도메인에서 확인 필요).
 - [ ] 옛 내용이 남아 보이면 Cloudflare Purge Cache(전체 또는 URL) ([seo.md](seo.md#2-캐시-퍼지)). Cache API 항목이 Zone 퍼지로 지워지는지는 확인 필요. 자연 만료는 최대 10분.
 
+## 4-1. 본문 프리렌더 (2026-12-09)
+- [ ] Cloudflare 대시보드 → Workers & Pages → it-security-blog → Metrics에서 글 페이지 CPU 시간을 확인한다.
+- [ ] 오류 1102(CPU 한도 초과)가 보이면 Workers & Pages → it-security-blog → Deployments → 이전 배포 → Rollback 하고, 이 작업을 되돌리는 커밋을 올린다.
+
 ## 5. 롤백
 - 가장 빠른 방법: Cloudflare Pages -> 프로젝트 -> Deployments -> 이전의 정상 프로덕션 배포 -> "Rollback to this deployment"(버튼 이름은 확인 필요).
 - 코드로 되돌리기: `git revert -m 1 <병합 커밋 SHA>` 후 PR로 `main`에 반영(다시 배포됨). 환경변수는 롤백되지 않는다.

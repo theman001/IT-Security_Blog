@@ -67,7 +67,7 @@ try {
       (detail.updated === null || /^\d{4}-\d{2}-\d{2}$/.test(detail.updated)) && t.includes(`"dateModified":"${detail.updated ?? detail.date}"`), String(detail.updated));
     const main = t.slice(t.indexOf('<main'), t.indexOf('</main>'));
     check('post <main> has the prerendered <h1> with the title', main.includes(`<h1 class="post-title">${escHtml(post.title)}</h1>`), main.slice(0, 200));
-    check('post <main> has the empty article container', /<article class="article( essay)?"><\/article>/.test(main));
+    check('post <main> has the prerendered body', /<article class="article( essay)?" data-prerendered>\s*<(p|h[1-6]|ul|ol|pre|blockquote|div)\b/.test(main), main.slice(0, 200));
     const section = post.slug.split('/')[0];
     check('site header prerendered (no shift when the SPA mounts it), its section marked current',
       t.includes('<header class="site-header"><div class="site-header__inner">') && t.includes(`<a href="/${section}" data-link data-accent="${section}" aria-current="page">`) && (t.match(/aria-current="page"/g) ?? []).length === 1);
@@ -106,6 +106,10 @@ try {
   check('/api/nav -> {categories, posts[{slug,title}]} for every section, without bodies',
     Array.isArray(navJson.categories) && Array.isArray(navJson.posts) && navJson.posts.every((p) => Object.keys(p).sort().join() === 'slug,title'),
     `${nav.r.status}`);
+  const about = await get('/about');
+  check('/about has the prerendered body', about.t.includes('<article class="article static-page" data-prerendered>') && about.t.includes('<h1 id="toc-heading-0">About</h1>'), about.t.slice(about.t.indexOf('<main'), about.t.indexOf('<main') + 200));
+  const [contact, privacy] = [await get('/contact'), await get('/privacy')];
+  check('/contact and /privacy hold no address, only the mail slot', [contact, privacy].every((x) => !x.t.includes('@gmail.com') && x.t.includes('<span data-mail>')));
   const redirect = await get('/categories/tech');
   check('/categories/tech -> 301 /tech', redirect.r.status === 301 && redirect.r.headers.get('location') === '/tech', `${redirect.r.status} ${redirect.r.headers.get('location')}`);
   const post405 = await fetch(BASE + '/about', { method: 'POST' });
