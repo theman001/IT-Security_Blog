@@ -69,6 +69,12 @@ try {
     check('post <main> has the prerendered <h1> with the title', main.includes(`<h1 class="post-title">${escHtml(post.title)}</h1>`), main.slice(0, 200));
     check('post <main> has the prerendered body', /<article class="article( essay)?" data-prerendered>\s*<(p|h[1-6]|ul|ol|pre|blockquote|div)\b/.test(main), main.slice(0, 200));
     const section = post.slug.split('/')[0];
+    // the boxes the SPA fills at takeover are in the first HTML, so the body does not move (src/lib/post-header.js, functions/_lib/body.js)
+    const article = main.slice(main.indexOf('<article'));
+    const heads = (article.match(/<h[23] id="toc-heading-\d+"/g) ?? []).length;
+    check(`post reserves the mobile TOC iff the body has >= 3 h2/h3, not essays (${section}, ${heads} h2/h3)`, main.includes('<details class="post-toc-mobile"><summary>') === (heads >= 3 && section !== 'essays'));
+    const pres = (article.match(/<pre>/g) ?? []).length;
+    check(`post code blocks arrive with their chrome, bar + label (${pres} blocks)`, pres === (article.match(/<div class="code-block__bar"><span class="code-block__lang">/g) ?? []).length);
     check('site header prerendered (no shift when the SPA mounts it), its section marked current',
       t.includes('<header class="site-header"><div class="site-header__inner">') && t.includes(`<a href="/${section}" data-link data-accent="${section}" aria-current="page">`) && (t.match(/aria-current="page"/g) ?? []).length === 1);
     check('post has canonical', /<link rel="canonical" href="[^"]+"/.test(t));

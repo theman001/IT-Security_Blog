@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { renderBodyHtml } from '../../functions/_lib/body.js';
+import { renderBodyHtml, withCodeChrome } from '../../functions/_lib/body.js';
 
 const O = { origin: 'https://e.com' };
 const r = (md) => renderBodyHtml(md, O);
@@ -18,7 +18,7 @@ test('raw HTML anywhere -> null', () => {
 });
 
 test('char reference in a URL -> null', () => {
-  for (const md of ['[a](java&#x09;script:alert(1))', '[b](javascript&colon;alert(1))', '[c](&#106;avascript:x)', '![d](https&colon;//x.com/i.png)']) {
+  for (const md of ['[a](java&#x09;script:alert(1))', '[b](javascript&colon;alert(1))', '[c](&#106;avascript:x)', '![d](https&colon;//x.com/i.png)', '![a &copy; b](https://x.com/i.png)']) {
     assert.equal(r(md), null, md);
   }
 });
@@ -106,6 +106,27 @@ test('empty and errors', (t) => {
   assert.equal(r(''), '');
   assert.equal(renderBodyHtml(null, O), null);
   assert.equal(renderBodyHtml('a', { origin: 'not a url' }), null);
-  assert.deepEqual(error.mock.calls.map((c) => c.arguments[0]), ['body render failed', 'body render failed']);
+  assert.equal(renderBodyHtml('a'), null); // no options: no origin
+  assert.deepEqual(error.mock.calls.map((c) => c.arguments[0]), ['body render failed', 'body render failed', 'body render failed']);
   assert.equal(renderBodyHtml('[s](https://e.com/a)', { origin: 'https://e.com/some/path/' }).includes('target='), false);
+});
+
+test('code-block chrome: the box src/render/code-blocks.js builds, around every block, same label', () => {
+  const bar = (label) => `<div class="code-block"><div class="code-block__bar"><span class="code-block__lang">${label}</span></div>`;
+  assert.equal(withCodeChrome(r('```js\nconst a = 1 < 2;\n```')), `${bar('js')}<pre><code class="language-js">const a = 1 &lt; 2;\n</code></pre></div>\n`);
+  assert.equal(withCodeChrome(r('    indented')), `${bar('text')}<pre><code>indented\n</code></pre></div>\n`);
+  // the client's label: /(?:^|\s)language-([\w-]+)/ on the class, else text
+  for (const [info, label] of [['c++', 'c'], ['a&b', 'a'], ['x-y_z2 more words', 'x-y_z2'], ['&lt;b', 'text'], ['link', 'link']]) {
+    assert.ok(withCodeChrome(r(`\`\`\`${info}\nx\n\`\`\``)).startsWith(bar(label)), info);
+  }
+  // code text that looks like the end of a block is escaped, so it cannot close the wrapper early
+  const tricky = withCodeChrome(r('```\n</code></pre><div class="code-block">\n```'));
+  assert.equal(tricky.match(/<div class="code-block">/g).length, 1, tricky);
+  assert.ok(withCodeChrome(r('- item\n\n  ```js\n  x\n  ```')).includes(`<li><p>item</p>\n${bar('js')}<pre>`)); // nested blocks too
+  assert.equal(withCodeChrome(null), null);
+  assert.equal(withCodeChrome(''), '');
+  const sink = withCodeChrome(r(KITCHEN_SINK));
+  for (const [, tag] of sink.matchAll(/<\/?([^\s>/]+)/g)) assert.ok(TAGS.has(tag), tag);
+  assert.equal(sink.match(/<pre>/g).length, sink.match(/<div class="code-block">/g).length); // no bare <pre> left
+  assert.equal(sink.match(/<pre>/g).length, 4); // js, plain, the bad link fence, the bad youtube fence
 });

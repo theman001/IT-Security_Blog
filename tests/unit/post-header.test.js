@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { postHeaderHtml, postLayoutHtml, sectionOfSlug } from '../../src/lib/post-header.js';
+import { TOC_LABEL, TOC_MIN, postHeaderHtml, postLayoutHtml, sectionOfSlug } from '../../src/lib/post-header.js';
 
 const evil = '"><img src=x onerror=alert(1)>';
 const post = (o = {}) => ({ title: 'T', slug: 'tech/a/b', date: '2026-01-02', readingMinutes: 4, tags: ['x'], categoryPath: 'tech/a', description: 'lead', ...o });
@@ -47,4 +47,18 @@ test('meta line: revision date between the publish date and reading time, only w
 test('mobile sidebar <details> is reserved before the body (filled after /api/nav, so the body does not move)', () => {
   const t = postLayoutHtml(post());
   assert.ok(t.includes('</header>\n<details class="post-sidenav-mobile"><summary>카테고리와 글 둘러보기</summary></details>\n<div class="post-body">'), t);
+});
+test('mobile TOC <details> is reserved before the article when the body has >= TOC_MIN h2/h3 (tech/trends only)', () => {
+  const slot = `<details class="post-toc-mobile"><summary>${TOC_LABEL}</summary></details><article`;
+  const h = (n, tag = 'h2', attrs = '') => Array.from({ length: n }, (_, i) => `<${tag}${attrs} id="toc-heading-${i}">t</${tag}>`).join('');
+  assert.equal(TOC_MIN, 3);
+  assert.equal(TOC_LABEL, '이 글의 목차');
+  assert.ok(postLayoutHtml(post(), { bodyHtml: `${h(2)}<h3 id="toc-heading-2">c</h3>` }).includes(`<div class="post-body">\n  ${slot} class="article">`));
+  assert.ok(postLayoutHtml(post({ slug: 'trends/x' }), { bodyHtml: h(3), prerendered: true }).includes(`${slot} class="article" data-prerendered>`));
+  // the browser pipeline sets the id after any attribute a raw-HTML heading kept (src/render/markdown.js)
+  assert.ok(postLayoutHtml(post(), { bodyHtml: h(3, 'h2', ' class="x" title="a &quot;b&quot;"') }).includes(slot));
+  for (const bodyHtml of ['', h(2), h(3, 'h4'), h(3, 'h1'), '<pre><code>&lt;h2 id="toc-heading-0"&gt;</code></pre>'.repeat(3)]) {
+    assert.ok(!postLayoutHtml(post(), { bodyHtml }).includes('post-toc-mobile'), bodyHtml);
+  }
+  assert.ok(!postLayoutHtml(post({ slug: 'essays/y' }), { bodyHtml: h(3) }).includes('post-toc-mobile')); // essays have no TOC
 });
