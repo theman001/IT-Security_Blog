@@ -202,6 +202,7 @@ test('single column below 1024px, asymmetric above', async ({ page }) => {
   await mockPosts(page, normal);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
+  await expect(page.locator('.home-lead')).toBeVisible();
   const x = () =>
     page.evaluate(() => [document.querySelector('.home-lead'), document.querySelector('.home-recent')].map((e) => e.getBoundingClientRect()));
   let [l, r] = await x();
