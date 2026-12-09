@@ -1,6 +1,7 @@
 // Not-found page + reusable view for pages that detect "missing" themselves (post, section).
 //   notFoundView() -> { title, html }; mountNotFound(root) -> cleanup (loads up to 3 recent posts).
 import '../styles/static.css';
+import '../styles/cards.css';
 import { getPosts } from '../lib/api.js';
 import { postRowHtml } from '../components/post-card.js';
 
