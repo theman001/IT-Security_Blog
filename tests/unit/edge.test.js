@@ -111,6 +111,21 @@ test('categories: a section root redirects 301 to the section list (no duplicate
   }
   assert.equal((await handleCatchAll(mk('/categories/tech/web'), deps(fakeDb([])))).status, 404); // deeper ones are not redirected
 });
+test('catch-all: every 200 page ships one hidden <h1> for crawlers without JS (escaped); 404 main stays empty', async () => {
+  const h1 = {
+    '/': '<h1 class="home-sr">TheMan의 Patch Notes: 기술을 읽고, 생각을 적는다</h1>',
+    '/about/': '<h1 class="list-sr">About</h1>',
+    '/privacy': '<h1 class="list-sr">개인정보처리방침</h1>',
+    '/contact': '<h1 class="list-sr">문의하기</h1>',
+    '/tech': '<h1 class="list-sr">기술</h1>',
+    '/trends': '<h1 class="list-sr">동향</h1>',
+    '/essays': '<h1 class="list-sr">사유</h1>',
+  };
+  for (const [p, want] of Object.entries(h1)) assert.equal((await handleCatchAll(mk(p), deps(fakeDb()))).rewrite.main, want, p);
+  const db = fakeDb([{ slug: 'tech/web', name: 'Web <x>', total_post_count: 1 }]);
+  assert.equal((await handleCatchAll(mk('/categories/tech/web'), deps(db))).rewrite.main, '<h1 class="list-sr">Web &lt;x&gt;</h1>');
+  assert.equal((await handleCatchAll(mk('/nope'), deps(fakeDb()))).rewrite.main, null);
+});
 test('categories: existing section-rooted 200 (name as title), missing/non-section 404', async () => {
   const db = fakeDb([
     { slug: 'tech/web', name: 'Web <x>', total_post_count: 3 }, { slug: 'tech/web/xss', name: 'XSS', total_post_count: 1 },

@@ -5,6 +5,8 @@ import { renderShell } from './shell.js';
 import { postLayoutHtml } from '../../src/lib/post-header.js';
 import { BRIEFING_DESCRIPTION, BRIEFING_EMPTY, briefingHref, briefingLayoutHtml, briefingTitle, isBriefingDate } from '../../src/lib/briefing.js';
 import { SECTIONS } from './sections.js';
+import { escapeHtml } from '../../src/lib/escape.js';
+import { SITE_TAGLINE } from '../../src/lib/site.js';
 import { DEFAULT_DESCRIPTION, SITE, buildRss, buildSitemap, headTagsHtml, metaTags, pageMeta, siteOrigin } from './seo.js';
 
 const ok = (body, type, status = 200) =>
@@ -15,6 +17,9 @@ const asParts = (p) => (p == null ? [] : Array.isArray(p) ? p : [p]);
 const notFound = (ctx, deps) => renderShell(ctx.env, ctx.request, { status: 404, noindex: true }, deps.HTMLRewriter);
 const page = (ctx, deps, meta, extra) =>
   renderShell(ctx.env, ctx.request, { headTags: headTagsHtml(meta), mainHtml: extra?.mainHtml, noindex: extra?.noindex }, deps.HTMLRewriter);
+// The page heading in the first HTML, for crawlers that skip JS. Hidden with the class the SPA page uses, so the
+// SPA's visible heading replaces it without a layout shift. `text` may come from the DB: escaped.
+const h1 = (text, cls = 'list-sr') => ({ mainHtml: `<h1 class="${cls}">${escapeHtml(text)}</h1>` });
 
 // GET/HEAD only; any thrown error -> opaque 500 (HTML shell for pages, JSON for feeds), never the message.
 async function guarded(ctx, deps, run, onError) {
@@ -76,12 +81,12 @@ export const handleCatchAll = (ctx, deps) =>
     }
     const path = raw.length > 1 ? raw.replace(/\/+$/, '') : raw;
     const origin = siteOrigin(ctx.env, ctx.request);
-    if (path === '/') return page(ctx, deps, pageMeta({ title: '', description: DEFAULT_DESCRIPTION, path }, origin));
-    if (path === '/about') return page(ctx, deps, pageMeta({ title: 'About', description: `${SITE} 소개: 기술을 읽고, 생각을 적는 블로그와 운영자.`, path }, origin));
-    if (path === '/privacy') return page(ctx, deps, pageMeta({ title: '개인정보처리방침', description: `${SITE} 개인정보처리방침.`, path }, origin));
-    if (path === '/contact') return page(ctx, deps, pageMeta({ title: '문의하기', description: `${SITE} 문의 안내.`, path }, origin));
+    if (path === '/') return page(ctx, deps, pageMeta({ title: '', description: DEFAULT_DESCRIPTION, path }, origin), h1(`${SITE}: ${SITE_TAGLINE}`, 'home-sr'));
+    if (path === '/about') return page(ctx, deps, pageMeta({ title: 'About', description: `${SITE} 소개: 기술을 읽고, 생각을 적는 블로그와 운영자.`, path }, origin), h1('About'));
+    if (path === '/privacy') return page(ctx, deps, pageMeta({ title: '개인정보처리방침', description: `${SITE} 개인정보처리방침.`, path }, origin), h1('개인정보처리방침'));
+    if (path === '/contact') return page(ctx, deps, pageMeta({ title: '문의하기', description: `${SITE} 문의 안내.`, path }, origin), h1('문의하기'));
     const key = path.slice(1);
-    if (Object.hasOwn(SECTIONS, key)) return page(ctx, deps, pageMeta({ title: SECTIONS[key].title, description: SECTIONS[key].description, path }, origin));
+    if (Object.hasOwn(SECTIONS, key)) return page(ctx, deps, pageMeta({ title: SECTIONS[key].title, description: SECTIONS[key].description, path }, origin), h1(SECTIONS[key].title));
     if (path.startsWith('/categories/')) {
       const cat = decodeSlug(path.slice('/categories/'.length).split('/'));
       if (!cat || !Object.hasOwn(SECTIONS, cat.split('/')[0])) return notFound(ctx, deps); // the SPA only lists section-rooted categories
@@ -97,7 +102,7 @@ export const handleCatchAll = (ctx, deps) =>
       const crumbs = [SECTIONS[key].title, ...rest.map((seg, i) => cats.find((c) => c.path === [key, ...rest.slice(0, i + 1)].join('/'))?.name ?? seg)];
       const title = `${hit.name} (${crumbs.slice(0, -1).join(' › ')})`;
       const description = hit.description || `${crumbs.join(' › ')} 분류의 글 ${hit.totalPostCount}편. ${SECTIONS[key].description}`;
-      return page(ctx, deps, pageMeta({ title, description, path: `/categories/${cat}` }, origin));
+      return page(ctx, deps, pageMeta({ title, description, path: `/categories/${cat}` }, origin), h1(hit.name));
     }
     return notFound(ctx, deps);
   }, shell500(ctx, deps));
