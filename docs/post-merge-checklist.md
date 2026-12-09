@@ -57,7 +57,7 @@ for p in / /tech /essays /nope /categories/tech /sitemap.xml /rss.xml /robots.tx
 
 ## 4-1. 본문 프리렌더 (2026-12-09)
 - [ ] Cloudflare 대시보드 → Workers & Pages → it-security-blog → Metrics에서 글 페이지 CPU 시간을 확인한다.
-- [ ] 오류 1102(CPU 한도 초과)가 보이면 Workers & Pages → it-security-blog → Deployments → 이전 배포 → Rollback 하고, 이 작업을 되돌리는 커밋을 올린다.
+- [ ] 오류 1102(CPU 한도 초과)가 보이면 Workers & Pages → it-security-blog → Deployments → 이전 배포 → Rollback 하고, 이어서 Purge Cache를 한다([seo.md](seo.md#2-캐시-퍼지)). 캐시된 HTML이 되돌린 배포에는 없는 asset 해시를 가리킬 수 있어서다. 그다음 이 작업을 되돌리는 커밋을 올린다.
 
 ## 5. 롤백
 - 가장 빠른 방법: Cloudflare Pages -> 프로젝트 -> Deployments -> 이전의 정상 프로덕션 배포 -> "Rollback to this deployment"(버튼 이름은 확인 필요).

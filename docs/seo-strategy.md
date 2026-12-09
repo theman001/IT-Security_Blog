@@ -32,7 +32,7 @@
 - **`<head>` 교체** (`functions/_lib/shell.js` `renderShell`): `title`, `meta[name=description]`, `link[rel=canonical]`, `meta[property^=og:]`, `meta[name^=twitter:]`를 지우고 페이지별 태그를 `</head>` 앞에 넣는다. 모든 값은 이스케이프된다(`seo.js` `escapeText`/`escapeAttr`, JSON-LD의 `<`는 `<`).
 - **글 헤더 프리렌더**: `src/lib/post-header.js`의 `postLayoutHtml`(브라우저와 엣지가 공유하는 순수 모듈)이 브레드크럼, `<h1>` 제목, 날짜·읽는 시간, 태그, 설명을 첫 HTML에 넣는다. 사유 글은 연결 카드도 포함한다.
 - **인라인 데이터**: `/api/posts/<slug>`와 같은 JSON을 `<script type="application/json" id="post-data">`에 넣고(`edge-handlers.js` `inlineData`), 브라우저(`src/lib/api.js` `takeInlinePost`)가 한 번만 읽는다. 그래서 첫 화면에 API 왕복이 없다. 본문 텍스트는 이 JSON 안에 들어 있다.
-- **서버 HTML 본문** (2026-12-09): 글 본문과 /about·/privacy·/contact 본문을 엣지가 `functions/_lib/body.js` `renderBodyHtml`로 HTML로 바꿔 `<article … data-prerendered>`에 넣는다(`marked` 렌더러 재정의, 허용 태그 집합만 출력). 원시 HTML, 주소 속 `&amp; &lt; &gt; &quot; &#39;` 밖의 문자 참조, DOMPurify가 고쳐 쓸 속성 값이 있으면 null을 돌려주고 그때는 예전처럼 빈 `<article>`을 보내 SPA가 DOMPurify로 그린다. SPA는 첫 방문에 서버 본문을 한 번 넘겨받는다(`src/lib/server-body.js`). 코드 하이라이트, 링크 카드, 유튜브 박스는 여전히 브라우저에서 입힌다. 브리핑은 noindex라 프리렌더하지 않는다.
+- **서버 HTML 본문** (2026-12-09): 글 본문과 /about·/privacy·/contact 본문을 엣지가 `functions/_lib/body.js` `renderBodyHtml`로 HTML로 바꿔 `<article … data-prerendered>`에 넣는다(`marked` 렌더러 재정의, 허용 태그 집합만 출력). 원시 HTML, 주소 속 `&amp; &lt; &gt; &quot; &#39;` 밖의 문자 참조, DOMPurify가 고쳐 쓸 속성 값이 있으면 null을 돌려주고 그때는 예전처럼 빈 `<article>`을 보내 SPA가 DOMPurify로 그린다. SPA는 첫 방문에 서버 본문을 한 번 넘겨받는다(`src/lib/server-body.js`). 글의 접힌 모바일 목차(`postLayoutHtml`)와 코드 블록 틀(`withCodeChrome`)도 첫 HTML에 있어 넘겨받을 때 본문이 움직이지 않는다. 코드 하이라이트, 링크 카드, 유튜브 박스는 여전히 브라우저에서 입힌다. 브리핑은 noindex라 프리렌더하지 않는다.
 
 ## 3. URL(경로)별 SEO 동작
 
@@ -44,8 +44,8 @@
 | `/tech` `/trends` `/essays` | 〃 | O | `<섹션 제목> - TheMan의 Patch Notes` | `<origin>/<섹션>` | 글 목록·트리가 첫 HTML에 있다. `?cursor=<c>` 페이지는 noindex + 자기 canonical. 설명은 `functions/_lib/sections.js`(= `src/content/sections.js`, 유닛 테스트가 동일성 검사) |
 | `/categories/<섹션>/<하위…>` | 〃 | O | `<카테고리명> - TheMan의 Patch Notes` | `<origin>/categories/<경로>` | DB에 있는 카테고리만. 없으면 404. 첫 HTML에 글 목록 포함, `?cursor=` 페이지는 noindex |
 | `/categories/<섹션>` (루트) | 〃 | 301 | - | → `/<섹션>` | 같은 화면이므로 중복 제거(`Location: /<섹션>`) |
-| `/posts/<slug…>` | `functions/posts/[[slug]].js` → `handlePost` | O | `<글 제목>`(접미사 없음, 2026-12-04) | `<origin>/posts/<인코딩된 slug>` | 글 헤더 프리렌더, JSON-LD, 인라인 데이터. 슬러그 오류/없음은 404 |
-| `/about` `/privacy` `/contact` | `handleCatchAll` | O | `About` / `개인정보처리방침` / `문의하기` + ` - TheMan의 Patch Notes` | 각자 | `/contact`는 내용이 얇다(5절) |
+| `/posts/<slug…>` | `functions/posts/[[slug]].js` → `handlePost` | O | `<글 제목>`(접미사 없음, 2026-12-04) | `<origin>/posts/<인코딩된 slug>` | 글 헤더와 본문 프리렌더(원시 HTML 등으로 본문을 못 그리면 빈 `<article>`, SPA가 그림. 2절 "서버 HTML 본문"), JSON-LD, 인라인 데이터. 슬러그 오류/없음은 404 |
+| `/about` `/privacy` `/contact` | `handleCatchAll` | O | `About` / `개인정보처리방침` / `문의하기` + ` - TheMan의 Patch Notes` | 각자 | 본문 프리렌더(보이는 `<h1>` 포함). `/contact`는 내용이 얇다(5절) |
 | `/sitemap.xml` `/rss.xml` `/robots.txt` | `functions/sitemap.xml.js` `rss.xml.js`, 정적 `public/robots.txt` | - | - | - | 4절 |
 | 그 밖의 모든 경로 | `handleCatchAll` → `notFound` | **noindex** | 셸 기본값 | - | **HTTP 404** + SPA 셸 + `<meta name="robots" content="noindex">` |
 | 없는 정적 파일(확장자 있는 경로) | `handleCatchAll` (`isAssetPath`) | noindex | - | - | Pages가 `index.html`을 200으로 돌려주면(soft 404) 404 셸로 바꾼다. `_routes.json` 제외 경로는 `public/404.html`(noindex) |
@@ -163,7 +163,7 @@
 5. ~~`robots.txt`에 `Disallow: /api/`~~ **하지 않는다**: 구글은 SPA를 렌더링할 때 `/api`를 가져와야 하므로 막으면 홈·섹션이 빈 화면으로 보인다. 대신 `functions/_middleware.js`가 `/api*` 응답에 `X-Robots-Tag: noindex`를 붙인다(수집은 허용, 색인만 금지, 2026-12-04 적용).
 6. **얇은 페이지**: `/contact`는 내용이 채워지기 전까지 색인되면 품질 신호가 낮다(색인은 사용자가 허용함, 내용을 채우거나 임시로 noindex).
 7. **글 단위 태그 페이지/검색 없음**: 태그는 글 헤더에 텍스트로만 있고 링크가 아니다.
-8. **사이드바와 링크 카드, 유튜브 박스는 JS 전용**: 크롤러에게는 첫 HTML 기준의 링크 구조만 보인다. 사이트 헤더(메뉴 링크 5개)는 2026-12-08부터 모든 페이지의 첫 HTML에 있다(`src/lib/site-header.js`). About·개인정보처리방침·문의하기는 2026-12-09부터 첫 HTML `<main>`에 화면에서 숨긴 `<h1>`(페이지 제목)이 있다(`edge-handlers.js` `h1()`; 보이는 제목은 SPA가 그려서 교체하므로 화면이 밀리지 않음). 홈·섹션·카테고리는 2026-12-09부터 글 목록 링크(20개씩, "더 보기"는 `?cursor=` 링크라 마지막 글까지 링크로 닿음)가 첫 HTML에 있고(섹션·카테고리는 보이는 `<h1 class="list-title">`, 홈은 계속 숨긴 `.home-sr` `h1`), `#home-data`/`#list-data`로 SPA와 데이터를 공유한다(`?cursor=` 페이지는 noindex, DB 실패 시 숨김 `<h1>`로 폴백, `docs/api.md` 엣지 라우트). 글 본문은 2026-12-09부터 첫 HTML에 렌더된 태그로 있다(2절 "서버 HTML 본문"); About·개인정보처리방침·문의하기 본문도 같고, 숨긴 `<h1>`은 렌더 실패 때만 쓴다. 푸터 링크(About·문의하기·개인정보처리방침)도 같은 날부터 모든 첫 HTML에 `hidden` 푸터로 있다(`site-footer.js`, SPA가 첫 렌더 뒤에 보이게 해 CLS 불변). 파비콘 `<link>`는 같은 날부터 절대 URL이다(네이버는 절대 경로만 읽음, `shell.js`).
+8. **사이드바와 링크 카드, 유튜브 박스는 JS 전용**: 크롤러에게는 첫 HTML 기준의 링크 구조만 보인다. 사이트 헤더(메뉴 링크 5개)는 2026-12-08부터 모든 페이지의 첫 HTML에 있다(`src/lib/site-header.js`). About·개인정보처리방침·문의하기는 2026-12-09부터 첫 HTML `<main>`에 렌더된 본문(보이는 `<h1>` 포함)이 있고, 렌더에 실패할 때만 화면에서 숨긴 `<h1>`(`edge-handlers.js` `h1()`)으로 대신한다. 홈·섹션·카테고리는 2026-12-09부터 글 목록 링크(20개씩, "더 보기"는 `?cursor=` 링크라 마지막 글까지 링크로 닿음)가 첫 HTML에 있고(섹션·카테고리는 보이는 `<h1 class="list-title">`, 홈은 계속 숨긴 `.home-sr` `h1`), `#home-data`/`#list-data`로 SPA와 데이터를 공유한다(`?cursor=` 페이지는 noindex, DB 실패 시 숨김 `<h1>`로 폴백, `docs/api.md` 엣지 라우트). 글 본문도 2026-12-09부터 첫 HTML에 렌더된 태그로 있다(2절 "서버 HTML 본문"). 푸터 링크(About·문의하기·개인정보처리방침)도 같은 날부터 모든 첫 HTML에 `hidden` 푸터로 있다(`site-footer.js`, SPA가 첫 렌더 뒤에 보이게 해 CLS 불변). 파비콘 `<link>`는 같은 날부터 절대 URL이다(네이버는 절대 경로만 읽음, `shell.js`).
 9. **`llms.txt` 미구현**: 필요하면 `public/llms.txt` 또는 `functions/llms.txt.js`([seo.md](seo.md) 4절).
 10. **샘플 글**: 운영 DB의 `sample-*` 글은 머지 후 Blog_Contents에서 지운다(색인되기 전에).
 11. **재측정**: 기능이 많이 추가되어 Lighthouse를 다시 잰다.

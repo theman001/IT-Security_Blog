@@ -1,6 +1,6 @@
 # 본문 프리렌더 설계
 
-상태: 구현됨(2026-12-09). 승인 뒤 바꾼 것 하나: 엣지 정화 수단을 HTMLRewriter에서 marked 렌더러 재정의로 바꿨다(5절, 내 판단).
+상태: 구현됨(2026-12-09). 승인 뒤 바꾼 것: 엣지 정화 수단을 HTMLRewriter에서 marked 렌더러 재정의로 바꿨다(5절, 내 판단). 최종 검토 뒤 넘겨받을 때 화면이 움직이지 않도록 목차 자리, 코드 블록 틀, 스크롤 위치 유지를 더했다(6.4절).
 
 ## 1. 의도
 목록(PR #26)과 푸터(PR #27)는 이제 첫 HTML에 들어 있다. 하지만 글 본문과 About, 개인정보처리방침, 문의하기 본문은 아직 JS로만 그린다. 그래서 JS를 실행하지 않는 크롤러(네이버 Yeti 등)는 링크는 따라가도 내용을 읽지 못한다. search-visibility의 "서버 HTML 본문" 경고도 이것 때문이다. 이 작업은 본문을 엣지에서 HTML로 바꿔 첫 응답에 넣는다. SPA는 첫 방문에서 그 본문을 다시 만들지 않고 그대로 넘겨받는다.
@@ -81,7 +81,7 @@
 - 실패: 예외가 나면 `null`을 돌려준다. 오류 이름만 로그에 남긴다.
 
 ### 6.3 글 페이지(엣지)
-- `handlePost`는 `renderBodyHtml(post.contentMd, { origin })`의 결과를 `postLayoutHtml(post, { related, bodyHtml, prerendered: true })`로 넣는다.
+- `handlePost`(`postMainHtml`)는 `withCodeChrome(renderBodyHtml(post.contentMd, { origin }))`의 결과를 `postLayoutHtml(post, { related, bodyHtml, prerendered: true })`로 넣는다(코드 블록 틀은 6.4).
 - `postLayoutHtml`은 `prerendered`일 때 `<article class="article…" data-prerendered>`를 붙인다.
 - 렌더 결과가 `null`이면 지금처럼 빈 article이고 표시도 없다.
 - 인라인 `#post-data`는 그대로다(`contentMd` 포함). 서버 본문이 없을 때 SPA가 지금처럼 변환할 수 있게 하려는 것이다.
@@ -93,10 +93,13 @@
   - `#main article.article[data-prerendered]`가 있다.
   - 슬러그가 같다.
 - 넘겨받는 것은 한 번뿐이다(`#post-data`와 같은 규칙). 그 뒤 SPA 안에서 이동할 때는 지금처럼 클라이언트에서 변환한다.
-- `render`는 같은 레이아웃 마크업을 만든다. 라우터가 `#main`을 같은 마크업으로 바꾸므로 화면은 움직이지 않는다. `mount`는 지금과 같다(코드 블록, Prism, 목차, 링크 카드, 영상, 이미지 확대, 사이드바).
-- `data-prerendered`는 SPA가 다시 만든 마크업에도 남는다(무해하다). 넘겨받기 판단은 "첫 방문인가"로 한다.
+- `render`는 같은 레이아웃 마크업을 만들고 라우터가 `#main`을 그것으로 바꾼다. 같은 마크업만으로는 화면이 그대로가 아니었다(최종 검토, 2026-12-09). `mount`가 목차와 코드 블록 틀을 본문 위에 끼워 넣고, 다시 만든 블록은 `content-visibility`가 기억한 높이를 잃는다. 그래서 아래 세 가지를 더했다. `mount`가 하는 일(코드 블록, Prism, 목차, 링크 카드, 영상, 이미지 확대, 사이드바)은 같다.
+  - 모바일 목차 자리: `postLayoutHtml`이 본문에 `h2`/`h3`(목차 id)가 `TOC_MIN`(3)개 이상이면 접힌 `<details class="post-toc-mobile">`를 본문 바로 앞에 넣는다(에세이 제외, `sidenavMobileSlot`과 같은 방식). 엣지와 SPA가 같은 함수를 쓰고, `mount`는 그 안에 목차 `<nav>`만 붙인다.
+  - 코드 블록 틀: 엣지는 `renderBodyHtml` 뒤의 별도 단계(`withCodeChrome`, `functions/_lib/body.js`)로 `<pre><code>`마다 `.code-block` 틀과 언어 표시 막대를 보낸다. `enhanceCodeBlocks`는 그 막대에 복사 버튼만 붙이고 Prism을 건다. 막대는 버튼이 있든 없든 높이가 같다(`.code-block__lang`의 최소 높이 = 버튼 높이). `renderBodyHtml`의 결과와 일치 테스트는 그대로다.
+  - 스크롤 위치: 첫 렌더에서 `location.hash`가 없고 이미 스크롤돼 있으면(글 중간에서 새로고침) 라우터가 바꾸기 전에 화면 맨 위 블록의 순번과 위치를 적어 두고, 바꾼 뒤 그 위 블록들을 그려(`revealAbove`) 같은 위치로 `scrollBy`한다. 반목표(본문이 밀림)가 "라우터는 바꾸지 않는다"보다 앞선다.
+- `data-prerendered`는 엣지가 보낸 마크업에만 있다. SPA의 `render`는 이 표시 없이 마크업을 만든다. 넘겨받기 판단은 "첫 방문인가"로 한다.
 - 넘겨받기 방식(내 판단, 검토자 질문 3): 새 모듈 `src/lib/server-body.js`가 앱 시작 때 한 번 `#main article[data-prerendered]`의 `innerHTML`과 그때의 `location.pathname`을 잡아 둔다. `takeServerBody(pathname)`은 경로가 같을 때 한 번만 그 HTML을 돌려준다. 글과 세 정적 페이지가 같은 함수를 쓴다. `#post-data`가 없는 정적 페이지에도 같은 신호가 된다.
-- 라우터는 바꾸지 않는다. `render`가 같은 마크업을 돌려주고 라우터가 `#main`을 바꾸는 흐름은 목록 프리렌더와 같다. 본문 이미지가 다시 만들어지면서 깜빡이는지는 프리뷰 검증(6.7)에서 본다.
+- 라우터는 스크롤 위치 유지(위) 말고는 바꾸지 않는다. `render`가 같은 마크업을 돌려주고 라우터가 `#main`을 바꾸는 흐름은 목록 프리렌더와 같다. 본문 이미지가 다시 만들어지면서 깜빡이는지는 프리뷰 검증(6.7)에서 본다.
 
 ### 6.5 About, 개인정보처리방침, 문의하기
 - 엣지는 6.2의 `renderBodyHtml`로 세 마크다운을 그린다. `mainHtml`은 SPA의 `render`와 같은 `<article class="article static-page" data-prerendered>…</article>`이다.
@@ -117,10 +120,11 @@
 - e2e
   - 서버 본문이 들어 있는 HTML에서 첫 방문에 `renderMarkdown`이 불리지 않는다.
   - 코드 블록, 목차, 이미지 확대가 동작한다.
-  - 레이아웃이 움직이지 않는다.
+  - 레이아웃이 움직이지 않는다. Layout Instability API는 다시 만든 노드의 이동을 보지 못하므로 위치로 잰다. 넘겨받기를 붙잡아 둔 채(`code-blocks.js` 요청 보류) 서버가 그린 화면의 본문 첫 블록, 첫 `<pre>`, 화면 안 블록의 `top`을 재고, 풀어 준 뒤 1px 안에서 같은지 본다(390x844, 820x1180, 1280x720, 웹폰트 차단, 맨 위와 스크롤한 경우).
   - SPA 안 이동은 지금처럼 클라이언트에서 변환한다.
 - test-edge(실제 DB)
   - 글 하나의 서버 HTML에 `data-prerendered`와 본문 문단이 있다.
+  - 그 글의 모바일 목차 자리는 `h2`/`h3`가 3개 이상일 때만 있고(에세이 제외), `<pre>`마다 코드 블록 막대가 있다.
   - `/about`에 본문이 있다.
   - `/contact`에 `@gmail.com`이 없다.
 
