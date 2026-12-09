@@ -126,8 +126,3 @@ export const handleRss = (ctx, deps) =>
     const { items } = await listPosts(deps.getDb(ctx.env), { limit: 20 });
     return ok(buildRss(items, siteOrigin(ctx.env, ctx.request)), 'application/rss+xml; charset=utf-8');
   }, async () => INTERNAL());
-
-export const handleRobots = (ctx) => {
-  if (!['GET', 'HEAD'].includes(ctx.request.method)) return NOT_ALLOWED();
-  return ok(`User-agent: *\nAllow: /\n\nSitemap: ${siteOrigin(ctx.env, ctx.request)}/sitemap.xml\n`, 'text/plain; charset=utf-8');
-};

@@ -39,7 +39,7 @@ npm run dev                      # http://localhost:5173
 - 404 정책: 알려진 SPA 경로(`/`, `/about`, `/privacy`, `/contact`(내용은 추후 채움, sitemap 포함), `/tech|/trends|/essays`, DB에 있는 `/categories/<섹션 하위>`)만 200. 나머지는 SPA 셸 + HTTP 404 + `noindex`(SPA가 not-found 화면을 그린다). `/api/*` 미등록은 JSON 404. `/assets/*`, `/favicon.ico`는 `public/_routes.json`으로 Functions를 건너뛰고, 없는 파일은 `public/404.html`(404)이 응답한다.
 - 엣지 캐시: `functions/_lib/cache.js`(Workers Cache API)가 라우트를 감싼다. 200/301 600초, 404 60초, 5xx/405/400/`no-store`는 저장 안 함, GET만. `s-maxage`는 힌트일 뿐 Function 응답을 스스로 캐시하지 않는다. 확인: `curl -sI <url> | grep -i -E 'x-edge-cache|cf-cache-status|age'`를 두 번(MISS -> HIT). `wrangler pages dev`는 Cache API를 에뮬레이트하며 `npm run test:edge`가 이를 검사한다. 성공 응답의 `stale-while-revalidate`는 60초다. 자세한 규칙은 [api.md](api.md#엣지-캐시).
 - 끝 슬래시: `/about/` 는 `/about` 과 같이 200 (canonical은 슬래시 없는 주소).
-- `/sitemap.xml`, `/robots.txt`, `/rss.xml` 은 각자의 Function이 만든다 (파일 라우트가 `[[path]]`보다 우선).
+- `/sitemap.xml`, `/rss.xml` 은 각자의 Function이 만든다 (파일 라우트가 `[[path]]`보다 우선). `/robots.txt`는 정적 파일 `public/robots.txt`다.
 - 필수(Production): `SITE_URL` (예: `https://<운영 도메인>`) — canonical, sitemap, RSS, OG의 origin이다. 없으면 요청 host를 쓰므로 `*.pages.dev` 별칭과 프리뷰 호스트가 같은 글의 중복 색인 대상이 될 수 있다. Preview는 비워도 되지만 Production/Preview 변수는 따로이고 다음 배포부터 적용된다.
 - 301 정책: `/categories/<섹션>`(`/categories/tech` 등 섹션 루트)는 섹션 목록과 같은 화면이므로 `/<섹션>`으로 301 영구 이동한다 (URL 하나당 페이지 하나). sitemap에도 섹션 루트만 `/<섹션>`으로 들어간다. HTML/피드 라우트에서 허용되지 않는 메서드는 405 + `Allow: GET, HEAD` (`/api/posts*`, `/api/categories*`는 `Allow: GET`; 라우트 없는 `/api`, `/api/<미등록>`은 catch-all이라 `Allow: GET, HEAD`).
 - 선택 환경변수 (Production/Preview 따로, 다음 배포부터 적용): `NAVER_SITE_VERIFICATION`(있으면 모든 HTML 셸에 `naver-site-verification` meta 주입).

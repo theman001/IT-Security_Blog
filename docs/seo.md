@@ -20,7 +20,7 @@
 2. 소유 확인 후 Sitemaps에 `sitemap.xml`을 제출한다. `rss.xml`은 별도 제출 없이 `<link rel="alternate">`로 노출된다.
 
 ## 2. 캐시 퍼지
-HTML, API, sitemap/rss/robots는 Workers Cache API 래퍼(`functions/_lib/cache.js`)가 엣지에 10분(404/301 일부는 60초) 보관한다(`s-maxage`만으로는 Function 응답이 캐시되지 않는다). 그래서 글을 sync한 뒤 최대 10분 동안 옛 내용이 보일 수 있다. 브라우저에는 `stale-while-revalidate=60`만 나간다. 동작 규칙은 [api.md](api.md#엣지-캐시). 정적 `/assets/*`는 해시 파일명 + `immutable`이라 퍼지할 필요가 없다.
+HTML, API, sitemap/rss는 Workers Cache API 래퍼(`functions/_lib/cache.js`)가 엣지에 10분(404/301 일부는 60초) 보관한다(`s-maxage`만으로는 Function 응답이 캐시되지 않는다). 그래서 글을 sync한 뒤 최대 10분 동안 옛 내용이 보일 수 있다. 브라우저에는 `stale-while-revalidate=60`만 나간다. 동작 규칙은 [api.md](api.md#엣지-캐시). 정적 `/assets/*`는 해시 파일명 + `immutable`이라 퍼지할 필요가 없다.
 
 대시보드(메뉴 이름은 확인 필요): Cloudflare -> 해당 도메인(Zone) -> Caching -> Configuration -> Purge Cache -> **Custom Purge**(URL 목록) 또는 **Purge Everything**. 글 하나를 고쳤다면 `/posts/<slug>`(퍼센트 인코딩된 전체 URL), `/`, 해당 섹션(`/tech` 등), `/sitemap.xml`, `/rss.xml`, `/api/posts?...`가 대상이다. 다 모르겠으면 Purge Everything.
 
@@ -60,10 +60,10 @@ curl -sI https://<운영 도메인>/tech | grep -i -E 'x-edge-cache|cf-cache-sta
 글 본문은 JSON(`#post-data`)으로 브라우저에 전달되어 클라이언트에서 렌더된다. 첫 HTML에는 글 헤더와 description만 들어 있으므로, JS를 실행하지 않는 크롤러(네이버 일부 포함 가능)는 헤더와 description만 색인할 수 있다. 완화책은 서버 측 본문 프리렌더(후속 작업).
 
 ## 4. llms.txt (선택, 미구현)
-LLM 크롤러용 안내 파일은 아직 없다. 추가하려면 `public/llms.txt`에 사이트 설명과 주요 URL(`/sitemap.xml`, `/rss.xml`, 섹션 3개)을 적으면 된다. 확장자가 있는 경로는 catch-all이 정적 파일로 서빙하므로(HTML이 아니면 그대로 반환) 다른 설정은 필요 없다. 글 목록까지 자동으로 넣으려면 `functions/robots.txt.js`처럼 `functions/llms.txt.js`를 만들어 `listPosts`로 생성한다. 검색 노출에 직접적인 효과는 확인되지 않았으니 필요할 때만 한다.
+LLM 크롤러용 안내 파일은 아직 없다. 추가하려면 `public/llms.txt`에 사이트 설명과 주요 URL(`/sitemap.xml`, `/rss.xml`, 섹션 3개)을 적으면 된다. 확장자가 있는 경로는 catch-all이 정적 파일로 서빙하므로(HTML이 아니면 그대로 반환) 다른 설정은 필요 없다. 글 목록까지 자동으로 넣으려면 `functions/rss.xml.js`처럼 `functions/llms.txt.js`를 만들어 `listPosts`로 생성한다. 검색 노출에 직접적인 효과는 확인되지 않았으니 필요할 때만 한다.
 
 ## 5. SITE_URL
-- **Production에서 필수**: canonical, sitemap, RSS, og:url, robots의 Sitemap 주소가 모두 이 값을 쓴다. 형식 `https://<운영 도메인>` (끝 슬래시는 제거됨).
+- **Production에서 필수**: canonical, sitemap, RSS, og:url, 파비콘 링크가 모두 이 값을 쓴다(`robots.txt`의 Sitemap 주소는 정적 파일에 고정). 형식 `https://<운영 도메인>` (끝 슬래시는 제거됨).
 - 비어 있으면 요청 host를 쓴다. 그러면 `<프로젝트>.pages.dev`, 브랜치 프리뷰, 커스텀 도메인이 같은 글을 각자의 canonical로 내보내 **중복 색인** 위험이 있다. 운영 값을 설정하면 어느 호스트로 접근해도 canonical은 운영 주소를 가리킨다.
 - Preview에는 비워도 된다(프리뷰는 자기 host 기준). 값을 바꾸면 다음 배포부터 적용된다.
 
@@ -92,7 +92,7 @@ npx lighthouse "https://<URL>/" --only-categories=performance,accessibility,best
 URL을 홈, `/tech`, `/about`, 실제 글(`/posts/...`)로 바꿔 각각 측정한다. 한 번의 점수는 편차가 있으니 3회 정도 보고 중앙값을 쓴다.
 
 ## 7. robots.txt: Cloudflare 관리형 규칙
-`functions/robots.txt.js`가 내보내는 내용은 `User-agent: *` / `Allow: /` + `Sitemap:`뿐이다(모두 허용). 그런데 운영 도메인(`blog.taeuk.site`)의 `/robots.txt`를 받아 보면(2026-11-28 확인) **앞쪽에 Cloudflare가 자동으로 붙인 규칙**이 있다: `Content-Signal: search=yes,ai-train=no,use=reference`, 그리고 Amazonbot, Applebot-Extended, Bytespider, CCBot, ClaudeBot, GPTBot, Google-Extended, anthropic-ai, cohere-ai, meta-externalagent, GoogleOther, Baiduspider, PetalBot 등의 `Disallow: /`. Google 검색과 네이버 검색 봇은 막히지 않는다. 이 규칙은 이 저장소의 코드가 아니라 Cloudflare 설정이다.
+`public/robots.txt`(정적 파일, 2026-12-09부터)의 내용은 `User-agent: *` / `Allow: /` + `Sitemap: https://blog.taeuk.site/sitemap.xml`뿐이다(모두 허용). 규칙을 바꾸려면 이 파일을 고쳐 배포한다. `/api`와 `/briefing`은 막지 않는다(`/api`는 구글이 SPA를 렌더링할 때 필요하고, `/briefing`을 막으면 크롤러가 noindex를 못 읽는다). 그런데 운영 도메인(`blog.taeuk.site`)의 `/robots.txt`를 받아 보면(2026-11-28 확인) **앞쪽에 Cloudflare가 자동으로 붙인 규칙**이 있다: `Content-Signal: search=yes,ai-train=no,use=reference`, 그리고 Amazonbot, Applebot-Extended, Bytespider, CCBot, ClaudeBot, GPTBot, Google-Extended, anthropic-ai, cohere-ai, meta-externalagent, GoogleOther, Baiduspider, PetalBot 등의 `Disallow: /`. Google 검색과 네이버 검색 봇은 막히지 않는다. 이 규칙은 이 저장소의 코드가 아니라 Cloudflare 설정이다.
 
 모두 허용하려면 Cloudflare 대시보드에서 해당 도메인의 **관리형 robots.txt(AI 크롤러에 robots.txt로 지시하기)** 와 **AI 봇 차단** 옵션을 끈다. 메뉴 이름과 위치(Security/Bots 쪽으로 알고 있음)는 이 환경에서 확인하지 못했으니 화면에서 찾는다. 두 가지는 별개다: robots.txt 문구를 없애도 **AI 봇 차단(실제 차단)** 이 켜져 있으면 봇은 계속 막힌다.
 
