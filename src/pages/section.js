@@ -52,6 +52,7 @@ export function makeListPage(fixed) {
         btn.addEventListener(
           'click',
           async (ev) => {
+            if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return; // new tab/window: let the href work
             ev.preventDefault(); // no JS (crawlers): the href loads the next page
             if (btn.ariaDisabled === 'true') return;
             box.querySelector('.list-error')?.remove();

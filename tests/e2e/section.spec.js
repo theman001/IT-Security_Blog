@@ -189,6 +189,24 @@ test('landing on ?cursor= lists the posts after it and keeps paging', async ({ p
   await expect(page.locator('.list-more__btn')).toHaveCount(0);
 });
 
+test('a modified click on 더 보기 is left to the browser (no in-page load)', async ({ page }) => {
+  const calls = await mockList(page, deep, deepPosts);
+  await page.goto('/categories/tech/security/reversing');
+  await expect(page.locator('.post-row')).toHaveCount(20);
+  await page.getByRole('link', { name: '더 보기' }).click({ modifiers: ['Control'] });
+  await page.waitForTimeout(300);
+  await expect(page.locator('.post-row')).toHaveCount(20);
+  expect(calls.some((c) => c.cursor)).toBe(false);
+});
+
+test('a malformed ?cursor= (API 400) shows the not-found view', async ({ page }) => {
+  await page.route('**/api/categories', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: deep }) }));
+  await page.route('**/api/posts?*', (r) => r.fulfill({ status: 400, contentType: 'application/json', body: '{"error":{"code":"bad_request","message":"Invalid cursor"}}' }));
+  await page.goto('/categories/tech/security/reversing?cursor=bad');
+  await expect(page.locator('#main')).toContainText('페이지를 찾을 수 없습니다');
+  await expect(page.locator('.list-rows')).toHaveCount(0);
+});
+
 test('더 보기 failure shows an inline error and retries', async ({ page }) => {
   await mockList(page, deep, deepPosts, { failMoreOnce: true });
   await page.goto('/categories/tech/security/reversing');
