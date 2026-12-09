@@ -8,7 +8,7 @@
 
 | 문제 | 전략 | 핵심 구현 |
 |---|---|---|
-| SPA라서 첫 HTML이 비어 있으면 색인이 약하다 | **엣지에서 첫 HTML을 채운다.** 모든 HTML 경로가 Pages Functions를 거쳐 `index.html` 셸의 `<head>`를 페이지별로 바꾸고, 글은 헤더까지 프리렌더한다. 본문은 첫 HTML에 JSON으로 인라인한다 | `functions/_lib/shell.js`, `edge-handlers.js` |
+| SPA라서 첫 HTML이 비어 있으면 색인이 약하다 | **엣지에서 첫 HTML을 채운다.** 모든 HTML 경로가 Pages Functions를 거쳐 `index.html` 셸의 `<head>`를 페이지별로 바꾸고, 글은 헤더까지, 홈·섹션·카테고리는 글 목록까지 프리렌더한다. 본문과 목록 데이터는 첫 HTML에 JSON으로 인라인한다 | `functions/_lib/shell.js`, `edge-handlers.js` |
 | 같은 내용이 여러 주소로 색인되면 신호가 갈린다 | **URL 하나에 페이지 하나.** canonical은 `SITE_URL` 기준, 끝 슬래시는 무시, 섹션 루트 카테고리는 301 | `functions/_lib/seo.js`, `edge-handlers.js` |
 | 없는 페이지가 200으로 색인된다(soft 404) | **진짜 404 + noindex**, 없는 정적 파일도 404로 바꿈 | `edge-handlers.js` (`notFound`, `isAssetPath`) |
 | 검색엔진이 새 글을 늦게 발견한다 | **sitemap.xml, RSS를 DB에서 생성**한다. 글을 올리면(재빌드 없이) 10분 안에 반영. robots.txt는 정적 파일(sitemap 위치 안내) | `functions/{sitemap.xml,rss.xml}.js`, `public/robots.txt` |
@@ -40,9 +40,9 @@
 
 | 경로 | 처리 파일 | 색인 | title | canonical | 비고 |
 |---|---|---|---|---|---|
-| `/` | `functions/[[path]].js` → `handleCatchAll` | O | `TheMan의 Patch Notes - IT Security Blog` | `<origin>/` | `WebSite` JSON-LD(사이트 이름 신호). 첫 HTML에 `<h1>`은 없고 SPA가 시각적으로 숨긴 `h1`(이름 + 한 줄 소개)을 그린다 |
-| `/tech` `/trends` `/essays` | 〃 | O | `<섹션 제목> - TheMan의 Patch Notes` | `<origin>/<섹션>` | 설명은 `functions/_lib/sections.js`(= `src/content/sections.js`, 유닛 테스트가 동일성 검사) |
-| `/categories/<섹션>/<하위…>` | 〃 | O | `<카테고리명> - TheMan의 Patch Notes` | `<origin>/categories/<경로>` | DB에 있는 카테고리만. 없으면 404 |
+| `/` | `functions/[[path]].js` → `handleCatchAll` | O | `TheMan의 Patch Notes - IT Security Blog` | `<origin>/` | `WebSite` JSON-LD(사이트 이름 신호). 첫 HTML에 시각적으로 숨긴 `h1`(이름 + 한 줄 소개)과 글 목록 링크 |
+| `/tech` `/trends` `/essays` | 〃 | O | `<섹션 제목> - TheMan의 Patch Notes` | `<origin>/<섹션>` | 글 목록·트리가 첫 HTML에 있다. `?cursor=<c>` 페이지는 noindex + 자기 canonical. 설명은 `functions/_lib/sections.js`(= `src/content/sections.js`, 유닛 테스트가 동일성 검사) |
+| `/categories/<섹션>/<하위…>` | 〃 | O | `<카테고리명> - TheMan의 Patch Notes` | `<origin>/categories/<경로>` | DB에 있는 카테고리만. 없으면 404. 첫 HTML에 글 목록 포함, `?cursor=` 페이지는 noindex |
 | `/categories/<섹션>` (루트) | 〃 | 301 | - | → `/<섹션>` | 같은 화면이므로 중복 제거(`Location: /<섹션>`) |
 | `/posts/<slug…>` | `functions/posts/[[slug]].js` → `handlePost` | O | `<글 제목>`(접미사 없음, 2026-12-04) | `<origin>/posts/<인코딩된 slug>` | 글 헤더 프리렌더, JSON-LD, 인라인 데이터. 슬러그 오류/없음은 404 |
 | `/about` `/privacy` `/contact` | `handleCatchAll` | O | `About` / `개인정보처리방침` / `문의하기` + ` - TheMan의 Patch Notes` | 각자 | `/contact`는 내용이 얇다(5절) |
@@ -96,7 +96,7 @@
 |---|---|---|
 | 헤더 메뉴 | `src/components/header.js` | Home / Tech / Trends / Essays / About, `aria-current` |
 | 브레드크럼 | `src/lib/post-header.js` | `TECH / SECURITY` 각각 카테고리 링크. 프리렌더되어 첫 HTML에 있다 |
-| 섹션/카테고리 목록 | `src/pages/section.js` | `<h1>` + 글 목록, 하위 카테고리 칩 |
+| 섹션/카테고리 목록 | `src/lib/list-view.js`(엣지와 공유), `src/pages/section.js` | `<h1>` + 글 목록(첫 HTML), 하위 카테고리 칩/트리, "더 보기" = `?cursor=` 링크 |
 | 이전/다음 글, 연결 카드("이 생각의 계기가 된 글", "이 글에서 이어진 글", 카드마다 섹션 라벨) | `src/pages/post.js`, `src/components/related-card.js` | 글끼리 서로 연결 |
 | 푸터 | `src/components/footer.js` | About, 문의하기, 개인정보처리방침 |
 | 글 상세 사이드바(전 섹션 트리) | `src/components/sidenav.js`, `GET /api/nav` | **브라우저에서만 생긴다**(첫 HTML에는 빈 자리). 크롤러가 의존하는 링크 구조가 아니다 |
@@ -119,7 +119,7 @@
 
 | 항목 | 방법 | 위치 |
 |---|---|---|
-| 첫 렌더 | 첫 HTML에 사이트 헤더와 글 헤더 프리렌더, 모바일 사이드바 자리 예약, 인라인 데이터로 API 왕복 제거, 엣지 캐시 | `post-header.js`, `edge-handlers.js`, `cache.js` |
+| 첫 렌더 | 첫 HTML에 사이트 헤더와 글 헤더 프리렌더(홈·섹션·카테고리는 글 목록과 `list-data`/`home-data` 인라인), 모바일 사이드바 자리 예약, 인라인 데이터로 API 왕복 제거, 엣지 캐시 | `post-header.js`, `list-view.js`, `home-view.js`, `edge-handlers.js`, `cache.js` |
 | 폰트 | 모두 자체 호스팅(npm), 첫 렌더 뒤 지연 로드, `font-display: swap`, 한글은 `unicode-range` 서브셋. 서브셋을 다 받은 뒤 한 번에 등록하는 방식은 2026-12-08에 시험 후 되돌림: 재레이아웃은 1회로 줄지만 목록 페이지에서 큰 이동 1회가 작은 이동 여러 번보다 CLS가 커지고(0.024 → 0.10), `content-visibility` 적용 뒤에는 Lighthouse TBT도 오히려 나빴다 | `src/main.js`, `src/styles/fonts.css` |
 | 긴 본문 배치 | 기술 글과 브리핑의 본문 블록은 `content-visibility: auto`(화면 밖 블록 배치 생략, TBT; 코드 블록은 제외: 대비 검사기가 건너뛴 어두운 바탕을 페이지 색으로 읽는다). 앵커 이동 전 위쪽 블록을 먼저 그림(`revealAbove`), 첫 로드 딥 링크는 웹폰트 교체 뒤 다시 이동(독자가 스크롤하기 전까지) | `src/styles/article.css`, `src/router.js` |
 | 본문 렌더 분할 | marked, DOMPurify, 삽입, 코드 강조(블록마다)를 각각 별도 작업으로 실행(`yieldToMain`). 한 작업(4배 감속 약 220ms)이던 렌더가 나뉘어 Lighthouse TBT가 usb2shell 중앙값 209 → 152ms, 브리핑 300 → 147ms(2026-12-09, 각 3회). 남은 긴 작업은 대부분 웹폰트 교체와 첫 배치의 레이아웃이다 | `src/render/markdown.js`, `src/render/code-blocks.js`, `src/lib/yield.js` |
@@ -163,7 +163,7 @@
 5. ~~`robots.txt`에 `Disallow: /api/`~~ **하지 않는다**: 구글은 SPA를 렌더링할 때 `/api`를 가져와야 하므로 막으면 홈·섹션이 빈 화면으로 보인다. 대신 `functions/_middleware.js`가 `/api*` 응답에 `X-Robots-Tag: noindex`를 붙인다(수집은 허용, 색인만 금지, 2026-12-04 적용).
 6. **얇은 페이지**: `/contact`는 내용이 채워지기 전까지 색인되면 품질 신호가 낮다(색인은 사용자가 허용함, 내용을 채우거나 임시로 noindex).
 7. **글 단위 태그 페이지/검색 없음**: 태그는 글 헤더에 텍스트로만 있고 링크가 아니다.
-8. **사이드바와 링크 카드, 유튜브 박스는 JS 전용**: 크롤러에게는 첫 HTML 기준의 링크 구조만 보인다. 사이트 헤더(메뉴 링크 5개)는 2026-12-08부터 모든 페이지의 첫 HTML에 있다(`src/lib/site-header.js`). 홈·섹션·카테고리·About·개인정보처리방침·문의하기는 2026-12-09부터 첫 HTML `<main>`에 화면에서 숨긴 `<h1>`(페이지 제목)이 있다(`edge-handlers.js` `h1()`; 보이는 제목은 SPA가 그려서 교체하므로 화면이 밀리지 않음). 글 목록과 본문은 여전히 JS 전용이다. 파비콘 `<link>`는 같은 날부터 절대 URL이다(네이버는 절대 경로만 읽음, `shell.js`).
+8. **사이드바와 링크 카드, 유튜브 박스는 JS 전용**: 크롤러에게는 첫 HTML 기준의 링크 구조만 보인다. 사이트 헤더(메뉴 링크 5개)는 2026-12-08부터 모든 페이지의 첫 HTML에 있다(`src/lib/site-header.js`). About·개인정보처리방침·문의하기는 2026-12-09부터 첫 HTML `<main>`에 화면에서 숨긴 `<h1>`(페이지 제목)이 있다(`edge-handlers.js` `h1()`; 보이는 제목은 SPA가 그려서 교체하므로 화면이 밀리지 않음). 홈·섹션·카테고리는 2026-12-09부터 글 목록 링크(20개씩, "더 보기"는 `?cursor=` 링크라 마지막 글까지 링크로 닿음)가 첫 HTML에 있고(섹션·카테고리는 보이는 `<h1 class="list-title">`, 홈은 계속 숨긴 `.home-sr` `h1`), `#home-data`/`#list-data`로 SPA와 데이터를 공유한다(`?cursor=` 페이지는 noindex, DB 실패 시 숨김 `<h1>`로 폴백, `docs/api.md` 엣지 라우트). 글 본문은 여전히 JS 전용(JSON)이다. 파비콘 `<link>`는 같은 날부터 절대 URL이다(네이버는 절대 경로만 읽음, `shell.js`).
 9. **`llms.txt` 미구현**: 필요하면 `public/llms.txt` 또는 `functions/llms.txt.js`([seo.md](seo.md) 4절).
 10. **샘플 글**: 운영 DB의 `sample-*` 글은 머지 후 Blog_Contents에서 지운다(색인되기 전에).
 11. **재측정**: 기능이 많이 추가되어 Lighthouse를 다시 잰다.
@@ -185,6 +185,7 @@
 | `functions/_lib/cache.js` | Workers Cache API 래퍼(10분, 404 60초) |
 | `functions/_lib/queries.js` | 글/카테고리/sitemap 쿼리(본문은 상세에서만) |
 | `src/lib/post-header.js` | 글 헤더 마크업(엣지와 브라우저 공유) |
+| `src/lib/home-view.js`, `src/lib/list-view.js` | 홈·목록 마크업(엣지가 첫 HTML에, SPA가 같은 함수로 다시 그림). 인라인 데이터 `#home-data`/`#list-data` |
 | `src/lib/site-header.js` | 사이트 헤더 마크업(엣지 `renderShell`과 브라우저 `components/header.js` 공유, 첫 HTML에 있어 SPA가 붙일 때 본문이 밀리지 않음) |
 | `src/router.js` | 클라이언트 이동 시 제목 갱신, 끝 슬래시 무시 |
 | `public/_routes.json`, `public/_headers`, `public/404.html` | Functions 제외 경로, 불변 캐시, 정적 404(noindex) |

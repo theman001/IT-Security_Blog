@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { fixture, mockPosts, mockBriefings } from './mock-api.js';
+import { fixture, mockPosts, mockBriefings, injectInline } from './mock-api.js';
 
 const normal = fixture('posts-normal');
 const lead = normal.find((p) => p.section === 'essays'); // newest essay
@@ -202,6 +202,7 @@ test('single column below 1024px, asymmetric above', async ({ page }) => {
   await mockPosts(page, normal);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
+  await expect(page.locator('.home-lead')).toBeVisible();
   const x = () =>
     page.evaluate(() => [document.querySelector('.home-lead'), document.querySelector('.home-recent')].map((e) => e.getBoundingClientRect()));
   let [l, r] = await x();
@@ -322,4 +323,52 @@ test('wide screens: Tech and Trends cards share rows, so each pair has the same 
   await page.setViewportSize({ width: 390, height: 844 });
   const t = await boxes('tech');
   expect(t[1][0]).toBeGreaterThan(t[0][0] + t[0][1]);
+});
+
+test('inline #home-data renders without /api/posts or /api/briefings requests', async ({ page }) => {
+  const api = [];
+  page.on('request', (r) => new URL(r.url()).pathname.startsWith('/api/') && api.push(r.url()));
+  const by = (section, n) => normal.filter((p) => p.section === section).slice(0, n);
+  await injectInline(page, '/', 'home-data', {
+    essays: by('essays', 4),
+    recent: normal.slice(0, 8),
+    tech: by('tech', 3),
+    trends: by('trends', 3),
+    briefings: [{ date: '2026-12-08' }],
+  });
+  await page.goto('/');
+  await expect(page.locator('.home-lead').getByRole('link', { name: lead.title })).toBeVisible();
+  await expect(section(page, 'tech').locator('article')).toHaveCount(by('tech', 3).length);
+  expect(api).toEqual([]);
+  await expect(page.locator('#home-data')).toHaveCount(0);
+});
+
+test('inline data with "</script>" inside a title renders as text', async ({ page }) => {
+  const evil = 'x</script><img src=x onerror=alert(1)>';
+  await injectInline(page, '/', 'home-data', {
+    essays: [{ ...lead, title: evil }],
+    recent: [],
+    tech: [],
+    trends: [],
+    briefings: [],
+  });
+  await page.goto('/');
+  await expect(page.locator('.home-lead')).toContainText(evil);
+  await expect(page.locator('main img')).toHaveCount(0);
+});
+
+test('inline #home-data is used once; a second in-app visit to home fetches', async ({ page }) => {
+  const calls = await mockPosts(page, normal);
+  await page.route('**/api/categories', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: fixture('categories-deep') }) }));
+  const by = (s, n) => normal.filter((p) => p.section === s).slice(0, n);
+  await injectInline(page, '/', 'home-data', { essays: by('essays', 4), recent: normal.slice(0, 8), tech: by('tech', 3), trends: by('trends', 3), briefings: [{ date: '2026-12-08' }] });
+  await page.goto('/');
+  await expect(page.locator('.home-lead')).toBeVisible();
+  expect(calls).toEqual([]);
+  await page.locator('.site-header a[href="/tech"][data-link]').click();
+  await expect(page.locator('.list-rows')).toBeVisible();
+  expect(calls).toHaveLength(1); // the tech list page's own request
+  await page.locator('a.site-header__name').click();
+  await expect(page.locator('.home-lead')).toBeVisible();
+  expect(calls).toHaveLength(5); // 1 (tech list) + 4 (home refetch)
 });

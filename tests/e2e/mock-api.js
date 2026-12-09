@@ -102,3 +102,16 @@ export async function mockSite(page) {
 }
 
 export const postHref = (slug) => `/posts/${slug.split('/').map(encodeURIComponent).join('/')}`;
+
+/**
+ * Stand in for the edge: put `<script type="application/json" id=...>` before `</main>` of the document served at `path`.
+ * `<` is escaped like the edge's inlineData, so a `</script>` in a title cannot end the element.
+ */
+export async function injectInline(page, path, id, data) {
+  await page.route((url) => url.pathname === path, async (route) => {
+    if (route.request().resourceType() !== 'document') return route.fallback();
+    const res = await route.fetch();
+    const tag = `<script type="application/json" id="${id}">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+    return route.fulfill({ response: res, body: (await res.text()).replace('</main>', `${tag}</main>`) });
+  });
+}

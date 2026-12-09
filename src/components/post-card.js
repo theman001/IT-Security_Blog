@@ -1,4 +1,3 @@
-import '../styles/cards.css';
 import { escapeHtml as e } from '../lib/escape.js';
 import { postHref } from '../lib/urls.js';
 import { SECTIONS } from '../content/sections.js';

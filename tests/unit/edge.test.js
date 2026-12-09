@@ -112,19 +112,18 @@ test('categories: a section root redirects 301 to the section list (no duplicate
   }
   assert.equal((await handleCatchAll(mk('/categories/tech/web'), deps(fakeDb([])))).status, 404); // deeper ones are not redirected
 });
-test('catch-all: every 200 page ships one hidden <h1> for crawlers without JS (escaped); 404 main stays empty', async () => {
+test('catch-all: about/privacy/contact ship one hidden <h1> for crawlers without JS (escaped; lists and home prerender their own); 404 main stays empty', async () => {
   const h1 = {
     '/': '<h1 class="home-sr">TheMan의 Patch Notes: 기술을 읽고, 생각을 적는다</h1>',
     '/about/': '<h1 class="list-sr">About</h1>',
     '/privacy': '<h1 class="list-sr">개인정보처리방침</h1>',
     '/contact': '<h1 class="list-sr">문의하기</h1>',
-    '/tech': '<h1 class="list-sr">기술</h1>',
-    '/trends': '<h1 class="list-sr">동향</h1>',
-    '/essays': '<h1 class="list-sr">사유</h1>',
   };
-  for (const [p, want] of Object.entries(h1)) assert.equal((await handleCatchAll(mk(p), deps(fakeDb()))).rewrite.main, want, p);
-  const db = fakeDb([{ slug: 'tech/web', name: 'Web <x>', total_post_count: 1 }]);
-  assert.equal((await handleCatchAll(mk('/categories/tech/web'), deps(db))).rewrite.main, '<h1 class="list-sr">Web &lt;x&gt;</h1>');
+  for (const [p, want] of Object.entries(h1)) {
+    const main = (await handleCatchAll(mk(p), deps(fakeDb()))).rewrite.main;
+    if (p === '/') assert.equal(main.match(/<h1\b/g).length, 1), assert.ok(main.startsWith(want)); // prerendered markup: the hidden h1 leads it
+    else assert.equal(main, want, p);
+  }
   assert.equal((await handleCatchAll(mk('/nope'), deps(fakeDb()))).rewrite.main, null);
 });
 test('categories: existing section-rooted 200 (name as title), missing/non-section 404', async () => {
@@ -347,4 +346,124 @@ test('briefing is not in sitemap or rss', async () => {
   assert.ok(!sm.includes('/briefing'));
   const rss = await (await handleRss(mk('/rss.xml'), deps(fakeDb([])))).text();
   assert.ok(!rss.includes('/briefing'));
+});
+
+// The fake DB answers by query text: briefings vs posts.
+const homeDb = (posts, briefings = []) => ({ query: async (text) => (/FROM briefings/.test(text) ? briefings : posts) });
+const postRow = (extra) => ({ id: 1, title: 'T', slug: 'tech/a', date: '2026-01-02', description: 'd', body_head: null, reading_minutes: 1, category_id: null, category_name: null, category_path: null, tags: [], author_type: 'admin', ...extra });
+test('home: main has the shared markup with post links and #home-data (escaped)', async () => {
+  const r = await handleCatchAll(mk('/'), deps(homeDb([postRow({ title: 'T<1>"', slug: 'essays/a' })], [{ date: '2026-01-03' }])));
+  assert.equal(r.status, 200);
+  const main = r.rewrite.main;
+  assert.ok(main.includes('href="/posts/essays/a"'));
+  assert.ok(main.includes('T&lt;1&gt;&quot;'));
+  assert.ok(main.includes('href="/briefing/2026-01-03"'));
+  assert.equal(main.match(/<h1 class="home-sr">/g).length, 1);
+  const json = main.match(/<script type="application\/json" id="home-data">(.*?)<\/script>/s)[1];
+  assert.ok(!json.includes('<'));
+  const data = JSON.parse(json);
+  assert.deepEqual(Object.keys(data).sort(), ['briefings', 'essays', 'recent', 'tech', 'trends']);
+  assert.equal(data.essays[0].title, 'T<1>"');
+  assert.deepEqual(data.briefings, [{ date: '2026-01-03' }]);
+  assert.equal(r.headers.get('cache-control'), 'public, max-age=0, s-maxage=600, stale-while-revalidate=60');
+});
+test("home: any DB failure -> today's shell (hidden h1, no data), 200, no-store", async () => {
+  const log = console.error; console.error = () => {};
+  try {
+    const hidden = '<h1 class="home-sr">TheMan의 Patch Notes: 기술을 읽고, 생각을 적는다</h1>';
+    const oneRejects = { query: async (text) => { if (/FROM briefings/.test(text)) throw new Error('boom'); return []; } };
+    for (const d of [throwing, deps(oneRejects)]) {
+      const r = await handleCatchAll(mk('/'), d);
+      assert.equal(r.status, 200);
+      assert.equal(r.rewrite.main, hidden);
+      assert.equal(r.headers.get('cache-control'), 'no-store');
+      assert.ok(r.rewrite.head.includes('<link rel="canonical"'));
+    }
+  } finally { console.error = log; }
+});
+
+// ---- section and category lists ----
+// Answers by query text: categories (ORDER BY c.slug) vs posts (ORDER BY r.created_at DESC).
+const listDb = (cats, posts) => ({ query: async (text) => (/ORDER BY r\.created_at DESC/.test(text) ? posts : cats) });
+const catRow = (slug, name, extra) => ({ id: 1, name, slug, description: null, parent_id: null, depth: slug.split('/').length, post_count: 1, total_post_count: 1, sub_category_count: 0, ...extra });
+const listJson = (main) => JSON.parse(main.match(/<script type="application\/json" id="list-data">(.*?)<\/script>/s)[1]);
+const treeScripts = (main) => main.match(/matchMedia\('\(min-width: 64em\)'\)/g)?.length ?? 0;
+const cur = (date, id) => Buffer.from(JSON.stringify({ date, id })).toString('base64url');
+test('section: main has list rows, visible h1, #list-data with path and cursor null', async () => {
+  const r = await handleCatchAll(mk('/tech'), deps(listDb([catRow('tech', '기술')], [postRow({ title: 'A<b>' })])));
+  assert.equal(r.status, 200);
+  const m = r.rewrite.main;
+  assert.ok(m.includes('<h1 class="list-title">기술</h1>') && m.includes('href="/posts/tech/a"') && m.includes('A&lt;b&gt;'));
+  assert.ok(!m.includes('list-sr">기술') && !m.includes('class="home-sr"'));
+  const d = listJson(m);
+  assert.equal(d.path, 'tech');
+  assert.equal(d.cursor, null);
+  assert.equal(d.posts.items[0].title, 'A<b>');
+  assert.equal(d.categories[0].path, 'tech');
+  assert.ok(!m.match(/id="list-data">(.*?)<\/script>/s)[1].includes('<')); // '<' escaped in the payload
+  assert.ok(r.rewrite.head.includes('<link rel="canonical" href="http://x/tech">') && !noindex(r));
+});
+test('section with nextCursor links 더 보기 to ?cursor=', async () => {
+  const rows = Array.from({ length: 21 }, (_, i) => postRow({ id: 30 - i, slug: `tech/p${i}` }));
+  const m = (await handleCatchAll(mk('/tech'), deps(listDb([catRow('tech', '기술')], rows)))).rewrite.main;
+  assert.equal(m.match(/href="\/tech\?cursor=[^"]+"/g).length, 1);
+  assert.equal(listJson(m).posts.items.length, 20);
+});
+test('cursor page: noindex, canonical with cursor, #list-data cursor set', async () => {
+  const c = cur('2026-01-02', 5);
+  const r = await handleCatchAll(mk(`/tech?cursor=${c}`), deps(listDb([catRow('tech', '기술')], [postRow()])));
+  assert.equal(r.status, 200);
+  assert.ok(noindex(r));
+  assert.ok(r.rewrite.head.includes(`<link rel="canonical" href="http://x/tech?cursor=${c}">`));
+  assert.ok(r.rewrite.head.includes(`<meta property="og:url" content="http://x/tech?cursor=${c}">`));
+  assert.equal(listJson(r.rewrite.main).cursor, c);
+  const cat = await handleCatchAll(mk(`/categories/tech/web?cursor=${c}`), deps(listDb([catRow('tech', '기술'), catRow('tech/web', 'Web')], [postRow()])));
+  assert.ok(noindex(cat) && cat.rewrite.head.includes(`href="http://x/categories/tech/web?cursor=${c}"`));
+  assert.equal(listJson(cat.rewrite.main).path, 'tech/web');
+});
+test('cursor page: bad cursor and empty result -> 404 noindex; empty first page is 200', async () => {
+  const db = listDb([catRow('tech', '기술')], []);
+  for (const q of ['?cursor=zzz', '?cursor=', `?cursor=${cur('2026-01-02', 5)}`]) {
+    const r = await handleCatchAll(mk(`/tech${q}`), deps(db));
+    assert.equal(r.status, 404, q);
+    assert.ok(noindex(r), q);
+  }
+  const first = await handleCatchAll(mk('/tech'), deps(db));
+  assert.equal(first.status, 200);
+  assert.ok(first.rewrite.main.includes('list-empty'));
+});
+test('section with no category rows still renders (synthesized root)', async () => {
+  const r = await handleCatchAll(mk('/essays'), deps(listDb([], [])));
+  assert.equal(r.status, 200);
+  assert.ok(r.rewrite.main.includes('<h1 class="list-title">사유</h1>'));
+});
+test('category: name escaped in list markup; missing -> 404; DB failure stays 500 no-store', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const db = listDb([catRow('tech', '기술'), catRow('tech/web', 'Web <x>')], [postRow()]);
+  const r = await handleCatchAll(mk('/categories/tech/web'), deps(db));
+  assert.equal(r.status, 200);
+  assert.ok(r.rewrite.main.includes('<h1 class="list-title">Web &lt;x&gt;</h1>') && !r.rewrite.main.includes('Web <x>'));
+  assert.equal((await handleCatchAll(mk('/categories/tech/nope'), deps(db))).status, 404);
+  const f = await handleCatchAll(mk('/categories/tech/web'), throwing);
+  assert.equal(f.status, 500);
+  assert.equal(f.headers.get('cache-control'), 'no-store');
+  const postsFail = { getDb: () => ({ query: async (text) => { if (/ORDER BY r\.created_at DESC/.test(text)) throw new Error('boom'); return [catRow('tech/web', 'W')]; } }), HTMLRewriter };
+  assert.equal((await handleCatchAll(mk('/categories/tech/web'), postsFail)).status, 500);
+});
+test('section: DB failure -> hidden h1, 200, no-store (also on a cursor page, still noindex)', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const r = await handleCatchAll(mk('/tech'), throwing);
+  assert.equal(r.status, 200);
+  assert.equal(r.rewrite.main, '<h1 class="list-sr">기술</h1>');
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+  const c = await handleCatchAll(mk(`/trends?cursor=${cur('2026-01-02', 5)}`), throwing);
+  assert.equal(c.rewrite.main, '<h1 class="list-sr">동향</h1>');
+  assert.ok(noindex(c));
+});
+test('tree script only when the page has a category tree', async () => {
+  const withTree = await handleCatchAll(mk('/tech'), deps(listDb([catRow('tech', '기술'), catRow('tech/web', 'Web')], [postRow()])));
+  assert.equal(treeScripts(withTree.rewrite.main), 1);
+  assert.ok(withTree.rewrite.main.indexOf('matchMedia') < withTree.rewrite.main.indexOf('id="list-data"'));
+  const without = await handleCatchAll(mk('/essays'), deps(listDb([catRow('essays', '사유')], [postRow({ slug: 'essays/a' })])));
+  assert.equal(treeScripts(without.rewrite.main), 0);
 });

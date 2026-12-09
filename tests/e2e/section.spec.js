@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { fixture } from './mock-api.js';
+import { fixture, injectInline } from './mock-api.js';
 
 const deep = fixture('categories-deep');
 const shallow = fixture('categories-shallow');
@@ -159,7 +159,7 @@ test('더 보기 loads the next page with nextCursor, then disappears; focus mov
   const calls = await mockList(page, deep, deepPosts);
   await page.goto('/categories/tech/security/reversing');
   await expect(page.locator('.post-row')).toHaveCount(20);
-  const more = page.getByRole('button', { name: '더 보기' });
+  const more = page.getByRole('link', { name: '더 보기' });
   await more.click();
   await expect(page.locator('.post-row')).toHaveCount(25);
   expect(calls.at(-1)).toEqual({ category: 'tech/security/reversing', limit: '20', cursor: '20' });
@@ -167,14 +167,70 @@ test('더 보기 loads the next page with nextCursor, then disappears; focus mov
   await expect(page.locator('.post-row').nth(20).locator('a')).toBeFocused();
 });
 
+test('더 보기 is a crawlable link to ?cursor= of the current list', async ({ page }) => {
+  await mockList(page, deep, deepPosts);
+  await page.goto('/categories/tech/security/reversing');
+  const more = page.getByRole('link', { name: '더 보기' });
+  await expect(more).toHaveAttribute('href', '/categories/tech/security/reversing?cursor=20');
+  await expect(more).not.toHaveAttribute('data-link');
+});
+
+test('landing on ?cursor= lists the posts after it and keeps paging', async ({ page }) => {
+  const calls = await mockList(page, deep, many(45, 'tech/security/reversing'));
+  await page.goto('/categories/tech/security/reversing?cursor=20');
+  await expect(page.locator('.post-row')).toHaveCount(20);
+  await expect(page.locator('.post-row').first()).toContainText('글 21');
+  expect(calls[0]).toEqual({ category: 'tech/security/reversing', limit: '20', cursor: '20' });
+  const more = page.getByRole('link', { name: '더 보기' });
+  await expect(more).toHaveAttribute('href', '/categories/tech/security/reversing?cursor=40');
+  await more.click();
+  await expect(page.locator('.post-row')).toHaveCount(25);
+  expect(calls.at(-1)).toEqual({ category: 'tech/security/reversing', limit: '20', cursor: '40' });
+  await expect(page.locator('.list-more__btn')).toHaveCount(0);
+});
+
+test('a modified click on 더 보기 is left to the browser (no in-page load)', async ({ page }) => {
+  const calls = await mockList(page, deep, deepPosts);
+  await page.goto('/categories/tech/security/reversing');
+  await expect(page.locator('.post-row')).toHaveCount(20);
+  await page.getByRole('link', { name: '더 보기' }).click({ modifiers: ['Control'] });
+  await page.waitForTimeout(300);
+  await expect(page.locator('.post-row')).toHaveCount(20);
+  expect(calls.some((c) => c.cursor)).toBe(false);
+});
+
+test('a malformed ?cursor= (API 400) shows the not-found view', async ({ page }) => {
+  await page.route('**/api/categories', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: deep }) }));
+  await page.route('**/api/posts?*', (r) => r.fulfill({ status: 400, contentType: 'application/json', body: '{"error":{"code":"bad_request","message":"Invalid cursor"}}' }));
+  await page.goto('/categories/tech/security/reversing?cursor=bad');
+  await expect(page.locator('#main')).toContainText('페이지를 찾을 수 없습니다');
+  await expect(page.locator('.list-rows')).toHaveCount(0);
+});
+
+test('a cursor page with no rows (past the end) shows the not-found view', async ({ page }) => {
+  await page.route('**/api/categories', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: deep }) }));
+  await page.route('**/api/posts?*', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) }));
+  await page.goto('/categories/tech/security/reversing?cursor=999');
+  await expect(page.locator('#main')).toContainText('페이지를 찾을 수 없습니다');
+  await expect(page.locator('.list-rows')).toHaveCount(0);
+});
+
+test('an empty ?cursor= shows the not-found view without fetching', async ({ page }) => {
+  const calls = await mockList(page, deep, deepPosts);
+  await page.goto('/tech?cursor=');
+  await expect(page.locator('#main')).toContainText('페이지를 찾을 수 없습니다');
+  await expect(page.locator('.list-rows')).toHaveCount(0);
+  expect(calls.filter((c) => c.category)).toEqual([]); // no list fetch (other calls are the shell's)
+});
+
 test('더 보기 failure shows an inline error and retries', async ({ page }) => {
   await mockList(page, deep, deepPosts, { failMoreOnce: true });
   await page.goto('/categories/tech/security/reversing');
-  await page.getByRole('button', { name: '더 보기' }).click();
+  await page.getByRole('link', { name: '더 보기' }).click();
   await expect(page.locator('.list-error')).toBeVisible();
   await expect(page.locator('.post-row')).toHaveCount(20);
-  const retry = page.getByRole('button', { name: '다시 시도' });
-  await expect(retry).toBeEnabled();
+  const retry = page.getByRole('link', { name: '다시 시도' });
+  await expect(retry).not.toHaveAttribute('aria-disabled', 'true');
   await expect(retry).not.toHaveAttribute('aria-busy', 'true');
   await retry.click();
   await expect(page.locator('.post-row')).toHaveCount(25);
@@ -185,12 +241,12 @@ test('더 보기 retry that succeeds with more pages left restores the "더 보�
   const more = many(45, 'tech/security/reversing');
   await mockList(page, deep, more, { failMoreOnce: true });
   await page.goto('/categories/tech/security/reversing');
-  await page.getByRole('button', { name: '더 보기' }).click();
-  await expect(page.getByRole('button', { name: '다시 시도' })).toBeVisible();
-  await page.getByRole('button', { name: '다시 시도' }).click();
+  await page.getByRole('link', { name: '더 보기' }).click();
+  await expect(page.getByRole('link', { name: '다시 시도' })).toBeVisible();
+  await page.getByRole('link', { name: '다시 시도' }).click();
   await expect(page.locator('.post-row')).toHaveCount(40);
-  await expect(page.getByRole('button', { name: '더 보기' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '다시 시도' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '더 보기' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '다시 시도' })).toHaveCount(0);
 });
 
 test('empty category: one sentence with a home link', async ({ page }) => {
@@ -282,4 +338,60 @@ test('screenshots for review', async ({ page }) => {
       await page.screenshot({ path: `.superpowers/screens/list-${name}-${w}.png`, fullPage: true });
     }
   }
+});
+
+test('list: inline #list-data for the same path is used once; another path ignores it', async ({ page }) => {
+  const api = [];
+  page.on('request', (r) => new URL(r.url()).pathname.startsWith('/api/') && api.push(new URL(r.url()).pathname + new URL(r.url()).search));
+  const items = many(3, 'tech/security');
+  const inline = { path: 'tech', cursor: null, categories: deep, posts: { items, nextCursor: null } };
+  await mockList(page, deep, deepPosts);
+  await injectInline(page, '/tech', 'list-data', inline);
+  await injectInline(page, '/trends', 'list-data', inline);
+  await page.goto('/tech');
+  await expect(page.locator('.list-rows > *')).toHaveCount(3);
+  expect(api).toEqual([]);
+  await page.goto('/trends');
+  await expect(page.locator('.list-rows > *')).toHaveCount(2); // the two trends posts from the API, not the inlined tech rows
+  expect(api).toContain('/api/posts?category=trends&limit=20');
+});
+
+test('list: inline data with "</script>" inside a title renders as text', async ({ page }) => {
+  const evil = 'x</script><img src=x onerror=alert(1)>';
+  await injectInline(page, '/tech', 'list-data', {
+    path: 'tech',
+    cursor: null,
+    categories: deep,
+    posts: { items: [post(1, 'tech/security', { title: evil })], nextCursor: null },
+  });
+  await page.goto('/tech');
+  await expect(page.locator('.list-rows')).toContainText(evil);
+  await expect(page.locator('main img')).toHaveCount(0);
+});
+
+test('list: the inline payload is used once; coming back to the same path in-app fetches', async ({ page }) => {
+  const calls = await mockList(page, deep, deepPosts);
+  await injectInline(page, '/tech', 'list-data', { path: 'tech', cursor: null, categories: deep, posts: { items: many(3, 'tech/security'), nextCursor: null } });
+  await page.goto('/tech');
+  await expect(page.locator('.list-rows > *')).toHaveCount(3);
+  expect(calls).toEqual([]);
+  await page.locator('.site-header a[href="/trends"][data-link]').click();
+  await expect(page.locator('.list-rows > *')).toHaveCount(2);
+  await page.locator('.site-header a[href="/tech"][data-link]').click();
+  await expect(page.locator('.list-rows > *')).toHaveCount(20); // fetched, not the 3 inlined rows
+  expect(calls).toEqual([{ category: 'trends', limit: '20' }, { category: 'tech', limit: '20' }]);
+});
+
+test('list: inline data only counts for the same cursor', async ({ page }) => {
+  const calls = await mockList(page, deep, deepPosts);
+  const inline = (cursor) => ({ path: 'tech', cursor, categories: deep, posts: { items: many(3, 'tech/security'), nextCursor: null } });
+  await injectInline(page, '/tech', 'list-data', inline(null));
+  await page.goto('/tech?cursor=20'); // inline has no cursor -> fetch with cursor
+  await expect(page.locator('.list-rows > *')).toHaveCount(7);
+  expect(calls).toEqual([{ category: 'tech', limit: '20', cursor: '20' }]);
+  calls.length = 0;
+  await injectInline(page, '/tech', 'list-data', inline('20'));
+  await page.goto('/tech'); // inline is for ?cursor=20 -> fetch the first page
+  await expect(page.locator('.list-rows > *')).toHaveCount(20);
+  expect(calls).toEqual([{ category: 'tech', limit: '20' }]);
 });

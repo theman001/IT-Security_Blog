@@ -1,12 +1,15 @@
 import { fail } from './http.js';
 import { decodeSlug } from './slug.js';
-import { getBriefing, getPost, listCategories, listPosts, listSitemapEntries } from './queries.js';
+import { getBriefing, getPost, listBriefings, listCategories, listPosts, listSitemapEntries } from './queries.js';
 import { renderShell } from './shell.js';
 import { postLayoutHtml } from '../../src/lib/post-header.js';
 import { BRIEFING_DESCRIPTION, BRIEFING_EMPTY, briefingHref, briefingLayoutHtml, briefingTitle, isBriefingDate } from '../../src/lib/briefing.js';
 import { SECTIONS } from './sections.js';
 import { escapeHtml } from '../../src/lib/escape.js';
 import { SITE_TAGLINE } from '../../src/lib/site.js';
+import { decodeCursor } from './cursor.js';
+import { LIST_DESKTOP, LIST_LIMIT, listModel, listView } from '../../src/lib/list-view.js';
+import { HOME_BRIEFINGS_LIMIT, HOME_QUERIES, homeHtml, homeModel } from '../../src/lib/home-view.js';
 import { DEFAULT_DESCRIPTION, SITE, buildRss, buildSitemap, headTagsHtml, metaTags, pageMeta, siteOrigin } from './seo.js';
 
 const ok = (body, type, status = 200) =>
@@ -16,7 +19,7 @@ const INTERNAL = () => fail(500, 'internal', 'Internal error', { cache: 'none' }
 const asParts = (p) => (p == null ? [] : Array.isArray(p) ? p : [p]);
 const notFound = (ctx, deps) => renderShell(ctx.env, ctx.request, { status: 404, noindex: true }, deps.HTMLRewriter);
 const page = (ctx, deps, meta, extra) =>
-  renderShell(ctx.env, ctx.request, { headTags: headTagsHtml(meta), mainHtml: extra?.mainHtml, noindex: extra?.noindex }, deps.HTMLRewriter);
+  renderShell(ctx.env, ctx.request, { headTags: headTagsHtml(meta), mainHtml: extra?.mainHtml, noindex: extra?.noindex, cache: extra?.cache }, deps.HTMLRewriter);
 // The page heading in the first HTML, for crawlers that skip JS. Hidden with the class the SPA page uses, so the
 // SPA's visible heading replaces it without a layout shift. `text` may come from the DB: escaped.
 const h1 = (text, cls = 'list-sr') => ({ mainHtml: `<h1 class="${cls}">${escapeHtml(text)}</h1>` });
@@ -39,6 +42,32 @@ const shell500 = (ctx, deps) => () => renderShell(ctx.env, ctx.request, { status
 
 // Same payload as /api/posts/<slug>, so the SPA can skip that request. `<` escaped: no </script> breakout.
 const inlineData = (out, id = 'post-data') => `<script type="application/json" id="${id}">${JSON.stringify(out).replace(/</g, '\\u003c')}</script>`;
+
+// DB failure on a page whose data is optional (home, section lists): today's response (meta + hidden h1, no data),
+// 200 but never cached, so the next request retries the DB. Logs name/code only.
+const degraded = (ctx, deps, meta, e, heading, extra) => {
+  console.error('edge error', e?.name, e?.code);
+  return page(ctx, deps, meta, { ...heading, ...extra, cache: 'none' });
+};
+
+// Edge-only: open the category tree on desktop before first paint (the SPA does it in section.js).
+const TREE_SCRIPT = `<script>(d=>{if(d&&matchMedia('${LIST_DESKTOP}').matches)d.open=true})(document.querySelector('#main .cat-nav'))</script>`;
+// `?cursor=` raw value (null on the first page) and its decoded form (null when absent or invalid).
+const cursorOf = (url) => { const raw = url.searchParams.get('cursor'); return { raw, cursor: raw === null ? null : decodeCursor(raw) }; };
+// A cursor page is its own URL, but never indexed.
+const withCursor = (meta, raw) => {
+  if (raw === null) return meta;
+  const u = `${meta.canonical}?cursor=${encodeURIComponent(raw)}`;
+  return { ...meta, canonical: u, og: { ...meta.og, 'og:url': u } };
+};
+// Section and category list: same markup as the SPA page (src/lib/list-view.js) + the payload the SPA reuses once.
+function listPage(ctx, deps, meta, listPath, raw, categories, posts) {
+  const model = listModel(listPath, categories, posts, raw);
+  if (model.notFound) return notFound(ctx, deps); // unknown path, or a cursor past the end
+  const { html } = listView(model);
+  const tree = html.includes('class="cat-nav"') ? TREE_SCRIPT : '';
+  return page(ctx, deps, withCursor(meta, raw), { noindex: raw !== null, mainHtml: html + tree + inlineData({ path: listPath, cursor: raw, categories, posts }, 'list-data') });
+}
 
 export const handlePost = (ctx, deps) =>
   guarded(ctx, deps, async () => {
@@ -81,18 +110,46 @@ export const handleCatchAll = (ctx, deps) =>
     }
     const path = raw.length > 1 ? raw.replace(/\/+$/, '') : raw;
     const origin = siteOrigin(ctx.env, ctx.request);
-    if (path === '/') return page(ctx, deps, pageMeta({ title: '', description: DEFAULT_DESCRIPTION, path }, origin), h1(`${SITE}: ${SITE_TAGLINE}`, 'home-sr'));
+    if (path === '/') {
+      const meta = pageMeta({ title: '', description: DEFAULT_DESCRIPTION, path }, origin);
+      try {
+        const db = deps.getDb(ctx.env);
+        const posts = async (q) => (await listPosts(db, q)).items;
+        const [essays, recent, tech, trends, briefings] = await Promise.all([
+          posts(HOME_QUERIES.essays), posts(HOME_QUERIES.recent), posts(HOME_QUERIES.tech), posts(HOME_QUERIES.trends),
+          listBriefings(db, { limit: HOME_BRIEFINGS_LIMIT }),
+        ]);
+        const data = { essays, recent, tech, trends, briefings };
+        return page(ctx, deps, meta, { mainHtml: homeHtml(homeModel(data)) + inlineData(data, 'home-data') });
+      } catch (e) {
+        return degraded(ctx, deps, meta, e, h1(`${SITE}: ${SITE_TAGLINE}`, 'home-sr'));
+      }
+    }
     if (path === '/about') return page(ctx, deps, pageMeta({ title: 'About', description: `${SITE} 소개: 기술을 읽고, 생각을 적는 블로그와 운영자.`, path }, origin), h1('About'));
     if (path === '/privacy') return page(ctx, deps, pageMeta({ title: '개인정보처리방침', description: `${SITE} 개인정보처리방침.`, path }, origin), h1('개인정보처리방침'));
     if (path === '/contact') return page(ctx, deps, pageMeta({ title: '문의하기', description: `${SITE} 문의 안내.`, path }, origin), h1('문의하기'));
     const key = path.slice(1);
-    if (Object.hasOwn(SECTIONS, key)) return page(ctx, deps, pageMeta({ title: SECTIONS[key].title, description: SECTIONS[key].description, path }, origin), h1(SECTIONS[key].title));
+    if (Object.hasOwn(SECTIONS, key)) {
+      const { raw, cursor } = cursorOf(url);
+      if (raw !== null && !cursor) return notFound(ctx, deps);
+      const meta = pageMeta({ title: SECTIONS[key].title, description: SECTIONS[key].description, path }, origin);
+      try {
+        const db = deps.getDb(ctx.env);
+        const [categories, posts] = await Promise.all([listCategories(db), listPosts(db, { category: key, limit: LIST_LIMIT, cursor })]);
+        return listPage(ctx, deps, meta, key, raw, categories, posts);
+      } catch (e) {
+        return degraded(ctx, deps, withCursor(meta, raw), e, h1(SECTIONS[key].title), { noindex: raw !== null });
+      }
+    }
     if (path.startsWith('/categories/')) {
       const cat = decodeSlug(path.slice('/categories/'.length).split('/'));
       if (!cat || !Object.hasOwn(SECTIONS, cat.split('/')[0])) return notFound(ctx, deps); // the SPA only lists section-rooted categories
       // The section root is the section list page: one URL per page (permanent, so the duplicate leaves the index).
       if (Object.hasOwn(SECTIONS, cat)) return new Response(null, { status: 301, headers: { Location: `/${cat}`, 'Cache-Control': 'public, max-age=0, s-maxage=600' } });
-      const cats = await listCategories(deps.getDb(ctx.env));
+      const { raw, cursor } = cursorOf(url);
+      if (raw !== null && !cursor) return notFound(ctx, deps);
+      const db = deps.getDb(ctx.env);
+      const cats = await listCategories(db);
       const hit = cats.find((c) => c.path === cat);
       if (!hit) return notFound(ctx, deps);
       // One title and description per category (Naver flags pages that share one): `AI (동향)`, and the
@@ -102,7 +159,8 @@ export const handleCatchAll = (ctx, deps) =>
       const crumbs = [SECTIONS[key].title, ...rest.map((seg, i) => cats.find((c) => c.path === [key, ...rest.slice(0, i + 1)].join('/'))?.name ?? seg)];
       const title = `${hit.name} (${crumbs.slice(0, -1).join(' › ')})`;
       const description = hit.description || `${crumbs.join(' › ')} 분류의 글 ${hit.totalPostCount}편. ${SECTIONS[key].description}`;
-      return page(ctx, deps, pageMeta({ title, description, path: `/categories/${cat}` }, origin), h1(hit.name));
+      const posts = await listPosts(db, { category: cat, limit: LIST_LIMIT, cursor });
+      return listPage(ctx, deps, pageMeta({ title, description, path: `/categories/${cat}` }, origin), cat, raw, cats, posts);
     }
     return notFound(ctx, deps);
   }, shell500(ctx, deps));

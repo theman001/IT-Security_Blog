@@ -1,5 +1,7 @@
 // Thin client for /api/* (contract: docs/api.md). Read-only GETs.
 import { isBriefingDate } from './briefing.js';
+import { HOME_QUERIES, HOME_BRIEFINGS_LIMIT } from './home-view.js';
+import { LIST_LIMIT } from './list-view.js';
 export class ApiError extends Error {
   constructor(status, code, message) {
     super(message);
@@ -76,4 +78,42 @@ function takeInlineBriefing(date) {
 export async function getBriefing(date) {
   if (date != null && !isBriefingDate(date)) throw new ApiError(404, 'not_found', 'Not found');
   return takeInlineBriefing(date) ?? get(`/api/briefings/${date ?? 'latest'}`);
+}
+
+// The edge also inlines the home (#home-data) and list (#list-data) payloads. Same rules as above: captured at boot, used at most once, bad JSON ignored.
+const bootEl = (id) => (typeof document === 'undefined' ? null : document.getElementById(id));
+let inlineHome = bootEl('home-data');
+let inlineList = bootEl('list-data');
+function takeInline(el) {
+  el?.remove();
+  try {
+    return el && JSON.parse(el.textContent);
+  } catch {
+    return null;
+  }
+}
+
+// -> { essays, recent, tech, trends, briefings }, each Item[] or null (that request failed)
+export async function getHomeData() {
+  const data = takeInline(inlineHome);
+  inlineHome = null;
+  if (data) return data;
+  const items = (p) => p.then((r) => r.items, () => null);
+  const [essays, recent, tech, trends, briefings] = await Promise.all([
+    items(getPosts(HOME_QUERIES.essays)),
+    items(getPosts(HOME_QUERIES.recent)),
+    items(getPosts(HOME_QUERIES.tech)),
+    items(getPosts(HOME_QUERIES.trends)),
+    items(getBriefings({ limit: HOME_BRIEFINGS_LIMIT })),
+  ]);
+  return { essays, recent, tech, trends, briefings };
+}
+
+// -> { categories, posts }; the inline payload only counts for the same path and cursor
+export async function getListData(path, cursor) {
+  const data = takeInline(inlineList);
+  inlineList = null;
+  if (data?.path === path && (data.cursor ?? null) === (cursor ?? null)) return { categories: data.categories, posts: data.posts };
+  const [cats, posts] = await Promise.all([getCategories(), getPosts({ category: path, limit: LIST_LIMIT, cursor })]);
+  return { categories: cats.items, posts };
 }
