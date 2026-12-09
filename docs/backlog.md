@@ -20,7 +20,7 @@
 - `llms.txt`, 서버 측 글 본문 프리렌더(`docs/seo.md` 한계 항목). (문의처는 `src/content/contact.md`에 메일로 채움; 개인정보처리방침 보호책임자: 김태욱.)
 
 ## 4. `X-Content-Type-Options: nosniff` (보류, 2026-12-04 소유자 결정)
-- 현재: Cloudflare Pages가 정적 파일(`/assets/*`, 파비콘, `og-default.png`)에는 기본으로 `nosniff`를 붙인다(프리뷰에서 확인). Function 응답(HTML, JSON, XML, robots)에는 없다.
+- 현재: Cloudflare Pages가 정적 파일(`/assets/*`, 파비콘, `og-default.png`, `robots.txt`)에는 기본으로 `nosniff`를 붙인다(프리뷰에서 확인). Function 응답(HTML, JSON, XML)에는 없다.
 - 붙이면: 브라우저가 `Content-Type`을 추측하지 않는다. Function 응답은 모두 정확한 `Content-Type`을 보내므로 깨질 것은 없다. 사용자 업로드가 없어 얻는 이득도 작다.
 - 적용 방법: `functions/_middleware.js`의 `SECURITY`에 `'X-Content-Type-Options': 'nosniff'` 한 줄, `tests/unit/middleware.test.js`의 "없음" 목록에서 빼고 값 검사 추가. 적용 후 프리뷰에서 홈, 글, `/api/posts`, `sitemap.xml`, `rss.xml`이 정상인지 확인.
 - 다시 검토할 때: 업로드나 사용자 입력 파일을 서빙하게 되거나, 외부 보안 점검이 요구할 때.

@@ -11,7 +11,7 @@
 | SPA라서 첫 HTML이 비어 있으면 색인이 약하다 | **엣지에서 첫 HTML을 채운다.** 모든 HTML 경로가 Pages Functions를 거쳐 `index.html` 셸의 `<head>`를 페이지별로 바꾸고, 글은 헤더까지 프리렌더한다. 본문은 첫 HTML에 JSON으로 인라인한다 | `functions/_lib/shell.js`, `edge-handlers.js` |
 | 같은 내용이 여러 주소로 색인되면 신호가 갈린다 | **URL 하나에 페이지 하나.** canonical은 `SITE_URL` 기준, 끝 슬래시는 무시, 섹션 루트 카테고리는 301 | `functions/_lib/seo.js`, `edge-handlers.js` |
 | 없는 페이지가 200으로 색인된다(soft 404) | **진짜 404 + noindex**, 없는 정적 파일도 404로 바꿈 | `edge-handlers.js` (`notFound`, `isAssetPath`) |
-| 검색엔진이 새 글을 늦게 발견한다 | **sitemap.xml, RSS, robots.txt를 DB에서 생성**한다. 글을 올리면(재빌드 없이) 10분 안에 반영 | `functions/{sitemap.xml,rss.xml,robots.txt}.js` |
+| 검색엔진이 새 글을 늦게 발견한다 | **sitemap.xml, RSS를 DB에서 생성**한다. 글을 올리면(재빌드 없이) 10분 안에 반영. robots.txt는 정적 파일(sitemap 위치 안내) | `functions/{sitemap.xml,rss.xml}.js`, `public/robots.txt` |
 | 검색 결과와 공유 미리보기를 제어하고 싶다 | 페이지마다 고유한 `title`, `description`, OG, Twitter 카드, 글은 `BlogPosting` JSON-LD | `seo.js` (`metaTags`, `pageMeta`, `headTagsHtml`) |
 | 속도·레이아웃 흔들림은 순위와 체감 품질에 영향 | 폰트 지연 로드, 헤더 프리렌더, 엣지 캐시, 레이아웃 흔들림 방지 | `src/main.js`, `functions/_lib/cache.js`, CSS |
 | 네이버·구글에 등록해야 한다 | 네이버 인증 메타를 환경변수로 주입, 구글은 DNS TXT | `shell.js` (`headExtras`), [seo.md](seo.md) |
@@ -46,7 +46,7 @@
 | `/categories/<섹션>` (루트) | 〃 | 301 | - | → `/<섹션>` | 같은 화면이므로 중복 제거(`Location: /<섹션>`) |
 | `/posts/<slug…>` | `functions/posts/[[slug]].js` → `handlePost` | O | `<글 제목>`(접미사 없음, 2026-12-04) | `<origin>/posts/<인코딩된 slug>` | 글 헤더 프리렌더, JSON-LD, 인라인 데이터. 슬러그 오류/없음은 404 |
 | `/about` `/privacy` `/contact` | `handleCatchAll` | O | `About` / `개인정보처리방침` / `문의하기` + ` - TheMan의 Patch Notes` | 각자 | `/contact`는 내용이 얇다(5절) |
-| `/sitemap.xml` `/rss.xml` `/robots.txt` | `functions/sitemap.xml.js` `rss.xml.js` `robots.txt.js` | - | - | - | 4절 |
+| `/sitemap.xml` `/rss.xml` `/robots.txt` | `functions/sitemap.xml.js` `rss.xml.js`, 정적 `public/robots.txt` | - | - | - | 4절 |
 | 그 밖의 모든 경로 | `handleCatchAll` → `notFound` | **noindex** | 셸 기본값 | - | **HTTP 404** + SPA 셸 + `<meta name="robots" content="noindex">` |
 | 없는 정적 파일(확장자 있는 경로) | `handleCatchAll` (`isAssetPath`) | noindex | - | - | Pages가 `index.html`을 200으로 돌려주면(soft 404) 404 셸로 바꾼다. `_routes.json` 제외 경로는 `public/404.html`(noindex) |
 | `/api/*` | `functions/api/**`, 미등록은 JSON 404 | - | - | - | JSON 응답. robots로 막지는 않았다(5절) |
@@ -82,7 +82,7 @@
 |---|---|---|
 | `/sitemap.xml` | `/`, `/about`, `/privacy`, `/contact`, 섹션 3개, 섹션 하위 카테고리, 모든 글(`<lastmod>` = 수정일, 없으면 글 날짜). 섹션 루트 카테고리 URL은 넣지 않는다(301이므로). 한 파일 5만 URL 상한 | `handleSitemap`, `seo.js` `buildSitemap` |
 | `/rss.xml` | 최신 20개(제목, 링크, 요약, pubDate는 KST 00:00 기준), `<guid isPermaLink>` | `handleRss`, `buildRss` |
-| `/robots.txt` | `User-agent: *` `Allow: /` + `Sitemap: <origin>/sitemap.xml` | `handleRobots` |
+| `/robots.txt` | `User-agent: *` `Allow: /` + `Sitemap: https://blog.taeuk.site/sitemap.xml` (도메인 고정) | `public/robots.txt` |
 
 **운영 도메인의 robots.txt에는 위 내용 앞에 Cloudflare가 자동으로 붙인 관리형 규칙이 있다**(`Content-Signal: search=yes,ai-train=no,...`와 GPTBot, ClaudeBot, Google-Extended, CCBot, Baiduspider 등 `Disallow: /`). 이 부분은 코드가 아니라 Cloudflare 대시보드 설정이고, 검색 봇(`User-agent: *`)은 막지 않는다. 모두 허용하려면 [seo.md](seo.md) 7절.
 
@@ -163,7 +163,7 @@
 5. ~~`robots.txt`에 `Disallow: /api/`~~ **하지 않는다**: 구글은 SPA를 렌더링할 때 `/api`를 가져와야 하므로 막으면 홈·섹션이 빈 화면으로 보인다. 대신 `functions/_middleware.js`가 `/api*` 응답에 `X-Robots-Tag: noindex`를 붙인다(수집은 허용, 색인만 금지, 2026-12-04 적용).
 6. **얇은 페이지**: `/contact`는 내용이 채워지기 전까지 색인되면 품질 신호가 낮다(색인은 사용자가 허용함, 내용을 채우거나 임시로 noindex).
 7. **글 단위 태그 페이지/검색 없음**: 태그는 글 헤더에 텍스트로만 있고 링크가 아니다.
-8. **사이드바와 링크 카드, 유튜브 박스는 JS 전용**: 크롤러에게는 첫 HTML 기준의 링크 구조만 보인다. 사이트 헤더(메뉴 링크 5개)는 2026-12-08부터 모든 페이지의 첫 HTML에 있다(`src/lib/site-header.js`).
+8. **사이드바와 링크 카드, 유튜브 박스는 JS 전용**: 크롤러에게는 첫 HTML 기준의 링크 구조만 보인다. 사이트 헤더(메뉴 링크 5개)는 2026-12-08부터 모든 페이지의 첫 HTML에 있다(`src/lib/site-header.js`). 홈·섹션·카테고리·About·개인정보처리방침·문의하기는 2026-12-09부터 첫 HTML `<main>`에 화면에서 숨긴 `<h1>`(페이지 제목)이 있다(`edge-handlers.js` `h1()`; 보이는 제목은 SPA가 그려서 교체하므로 화면이 밀리지 않음). 글 목록과 본문은 여전히 JS 전용이다. 파비콘 `<link>`는 같은 날부터 절대 URL이다(네이버는 절대 경로만 읽음, `shell.js`).
 9. **`llms.txt` 미구현**: 필요하면 `public/llms.txt` 또는 `functions/llms.txt.js`([seo.md](seo.md) 4절).
 10. **샘플 글**: 운영 DB의 `sample-*` 글은 머지 후 Blog_Contents에서 지운다(색인되기 전에).
 11. **재측정**: 기능이 많이 추가되어 Lighthouse를 다시 잰다.
@@ -176,7 +176,7 @@
 | `functions/_middleware.js` | 모든 Function 응답에 보안 헤더 3개, `*.pages.dev`와 `/api*`에 `X-Robots-Tag: noindex` |
 | `functions/[[path]].js` | catch-all: `/`, 정적 페이지, 섹션, 카테고리, 404, 정적 파일 통과 |
 | `functions/posts/[[slug]].js` | 글 HTML(메타, JSON-LD, 헤더 프리렌더, 인라인 데이터) |
-| `functions/sitemap.xml.js`, `rss.xml.js`, `robots.txt.js` | 발견용 파일 |
+| `functions/sitemap.xml.js`, `rss.xml.js`, `public/robots.txt` | 발견용 파일 |
 | `functions/_lib/edge-handlers.js` | 위 라우트의 실제 로직(404, 301, 가드, 메타 선택) |
 | `functions/_lib/seo.js` | 메타 태그, JSON-LD, sitemap, RSS 빌더(순수 함수), `siteOrigin` |
 | `functions/_lib/shell.js` | `HTMLRewriter`로 셸 변환, noindex와 네이버 메타 주입 |

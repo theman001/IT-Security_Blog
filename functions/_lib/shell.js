@@ -1,4 +1,4 @@
-import { escapeAttr } from './seo.js';
+import { escapeAttr, siteOrigin } from './seo.js';
 import { siteHeaderHtml } from '../../src/lib/site-header.js';
 
 const CACHE = {
@@ -39,6 +39,15 @@ export async function renderShell(env, request, { status = 200, headTags = '', n
     element: (el) => {
       el.setAttribute('class', 'site-header');
       el.setInnerContent(siteHeaderHtml(new URL(request.url).pathname), { html: true });
+    },
+  });
+  // Naver reads the favicon only from an absolute href (searchadvisor.naver.com/guide/markup-favicon); index.html keeps
+  // "/..." for the Vite dev server. rel*="icon" also matches apple-touch-icon.
+  const origin = siteOrigin(env, request);
+  rw.on('link[rel*="icon"]', {
+    element: (el) => {
+      const href = el.getAttribute('href');
+      if (href?.startsWith('/') && !href.startsWith('//')) el.setAttribute('href', origin + href);
     },
   });
   // First-paint content (LCP + crawlers); the SPA replaces #main once its data has loaded.

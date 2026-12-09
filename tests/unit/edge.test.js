@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isAssetPath, handleBriefing, handlePost, handleCatchAll, handleSitemap, handleRss, handleRobots } from '../../functions/_lib/edge-handlers.js';
+import { isAssetPath, handleBriefing, handlePost, handleCatchAll, handleSitemap, handleRss } from '../../functions/_lib/edge-handlers.js';
 import { renderShell } from '../../functions/_lib/shell.js';
 import { BRIEFING_EMPTY } from '../../src/lib/briefing.js';
 import { siteHeaderHtml } from '../../src/lib/site-header.js';
@@ -17,6 +17,7 @@ class FakeHR {
         onEndTag: (cb) => cb({ before: (s) => (out.head += s) }),
         setInnerContent: (s) => { out.inner[sel] = s; if (sel === 'main#main') out.main = s; },
         setAttribute: (k, v) => ((out.attrs[sel] ??= {})[k] = v),
+        getAttribute: (k) => (k === 'href' ? '/favicon.svg' : null),
       });
     }
     res.rewrite = out;
@@ -111,6 +112,21 @@ test('categories: a section root redirects 301 to the section list (no duplicate
   }
   assert.equal((await handleCatchAll(mk('/categories/tech/web'), deps(fakeDb([])))).status, 404); // deeper ones are not redirected
 });
+test('catch-all: every 200 page ships one hidden <h1> for crawlers without JS (escaped); 404 main stays empty', async () => {
+  const h1 = {
+    '/': '<h1 class="home-sr">TheMan의 Patch Notes: 기술을 읽고, 생각을 적는다</h1>',
+    '/about/': '<h1 class="list-sr">About</h1>',
+    '/privacy': '<h1 class="list-sr">개인정보처리방침</h1>',
+    '/contact': '<h1 class="list-sr">문의하기</h1>',
+    '/tech': '<h1 class="list-sr">기술</h1>',
+    '/trends': '<h1 class="list-sr">동향</h1>',
+    '/essays': '<h1 class="list-sr">사유</h1>',
+  };
+  for (const [p, want] of Object.entries(h1)) assert.equal((await handleCatchAll(mk(p), deps(fakeDb()))).rewrite.main, want, p);
+  const db = fakeDb([{ slug: 'tech/web', name: 'Web <x>', total_post_count: 1 }]);
+  assert.equal((await handleCatchAll(mk('/categories/tech/web'), deps(db))).rewrite.main, '<h1 class="list-sr">Web &lt;x&gt;</h1>');
+  assert.equal((await handleCatchAll(mk('/nope'), deps(fakeDb()))).rewrite.main, null);
+});
 test('categories: existing section-rooted 200 (name as title), missing/non-section 404', async () => {
   const db = fakeDb([
     { slug: 'tech/web', name: 'Web <x>', total_post_count: 3 }, { slug: 'tech/web/xss', name: 'XSS', total_post_count: 1 },
@@ -183,7 +199,7 @@ test('DB failure -> 500 shell, noindex, no-store, no leaked message', async () =
   } finally { console.error = log; }
 });
 test('non-GET -> 405 everywhere', async () => {
-  for (const h of [handlePost, handleCatchAll, handleSitemap, handleRss, handleRobots]) {
+  for (const h of [handlePost, handleCatchAll, handleSitemap, handleRss]) {
     const r = await h(mk('/x', { method: 'POST' }), deps(fakeDb()));
     assert.equal(r.status, 405);
     assert.equal(r.headers.get('allow'), 'GET, HEAD');
@@ -202,14 +218,26 @@ test('sitemap: static + deep categories + posts, application/xml', async () => {
   assert.ok(!x.includes('Security') && !x.includes('/categories/tech<'));
   assert.ok(x.includes('<lastmod>2026-01-02</lastmod>'));
 });
-test('rss + robots', async () => {
+test('rss', async () => {
   const db = fakeDb([{ id: 1, title: 'T', slug: 'a/b', date: '2026-01-02', description: 'd', body_head: null, reading_minutes: 1, category_id: null, tags: [] }]);
   const r = await handleRss(mk('/rss.xml'), deps(db));
   assert.equal(r.headers.get('content-type'), 'application/rss+xml; charset=utf-8');
   assert.ok((await r.text()).includes('<link>http://x/posts/a/b</link>'));
-  const rb = await handleRobots(mk('/robots.txt'));
-  assert.equal(rb.headers.get('content-type'), 'text/plain; charset=utf-8');
-  assert.equal(await rb.text(), 'User-agent: *\nAllow: /\n\nSitemap: http://x/sitemap.xml\n');
+});
+test('robots.txt: a static file Functions skip, allows all, absolute https Sitemap, never blocks /api', async () => {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const txt = readFileSync(new URL('../../public/robots.txt', import.meta.url), 'utf8');
+  const routes = JSON.parse(readFileSync(new URL('../../public/_routes.json', import.meta.url), 'utf8'));
+  assert.ok(routes.exclude.includes('/robots.txt'));
+  assert.ok(!existsSync(new URL('../../functions/robots.txt.js', import.meta.url)), 'the static file is the only source');
+  assert.match(txt, /^User-agent: \*\nAllow: \/\n/);
+  assert.match(txt, /^Sitemap: https:\/\/[a-z0-9.-]+\/sitemap\.xml$/m);
+  assert.ok(!/Disallow/i.test(txt), 'Google must fetch /api to render the SPA');
+});
+test('favicon links become absolute on every shell response (Naver reads only absolute icon hrefs)', async () => {
+  const href = async (env) => (await renderShell(env, new Request('http://x/tech'), {}, HTMLRewriter)).rewrite.attrs['link[rel*="icon"]'].href;
+  assert.equal(await href(mkEnv()), 'http://x/favicon.svg');
+  assert.equal(await href(mkEnv({ SITE_URL: 'https://e.com/' })), 'https://e.com/favicon.svg');
 });
 
 test('posts: essay prerender has the related card, progress bar and no lead; escapes every field', async () => {

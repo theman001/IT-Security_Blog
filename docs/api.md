@@ -114,7 +114,7 @@ Category = {
 - 캐시: 기본 엣지 캐시(성공 600초). 구현: `listBriefings`/`getBriefing`(`functions/_lib/queries.js`), `handleBriefings`, `functions/api/briefings/[[date]].js`. 날짜는 `to_char(date,'YYYY-MM-DD')`, 값은 `$n` 바인딩.
 
 ## 엣지 캐시
-Cloudflare는 Pages Function이 만든 응답을 `Cache-Control: s-maxage`만으로는 캐시하지 않는다(Cache API를 직접 써야 한다). 그래서 `functions/_lib/cache.js`의 `withEdgeCache`가 각 라우트(`/api/posts*`, `/api/categories*`, `/api/briefings*`, `/posts/*`, `/briefing*`, catch-all의 HTML 응답, `/sitemap.xml`, `/rss.xml`, `/robots.txt`)의 `onRequest`를 감싼다.
+Cloudflare는 Pages Function이 만든 응답을 `Cache-Control: s-maxage`만으로는 캐시하지 않는다(Cache API를 직접 써야 한다). 그래서 `functions/_lib/cache.js`의 `withEdgeCache`가 각 라우트(`/api/posts*`, `/api/categories*`, `/api/briefings*`, `/posts/*`, `/briefing*`, catch-all의 HTML 응답, `/sitemap.xml`, `/rss.xml`)의 `onRequest`를 감싼다. `/robots.txt`는 정적 파일이라 대상이 아니다.
 - GET만 캐시한다(HEAD 등은 통과, `X-Edge-Cache: BYPASS`). 키는 요청 URL 전체(쿼리 포함). catch-all의 정적 파일 통과(`env.ASSETS`)는 감싸지 않는다.
 - 저장 대상은 200, 301, 404뿐이다. 400, 405, 5xx, `Cache-Control: no-store` 응답은 절대 저장하지 않는다.
 - TTL: 200/301 600초(10분), 404 60초. 저장본에만 `public, max-age=<TTL>`을 붙이고, 클라이언트에는 핸들러가 정한 원래 `Cache-Control`을 돌려준다.
@@ -135,7 +135,7 @@ Cloudflare는 Pages Function이 만든 응답을 `Cache-Control: s-maxage`만으
 | `/categories/<섹션>` (섹션 루트) | **301** `Location: /<섹션>` (URL 하나당 페이지 하나). 섹션 목록과 같은 화면이므로 sitemap에도 `/<섹션>`만 들어간다 |
 | `/sitemap.xml` | `application/xml`. `/`, `/about`, `/privacy`, `/contact`, 섹션 3개, 섹션 하위 카테고리, 모든 글(`<lastmod>`=수정일, 없으면 글 날짜) |
 | `/rss.xml` | `application/rss+xml`. 최신 20개(제목, 링크, 요약) |
-| `/robots.txt` | `User-agent: *`, `Allow: /`, `Sitemap: <origin>/sitemap.xml` |
+| `/robots.txt` | 정적 파일 `public/robots.txt`(`_routes.json`에서 Functions 제외): `User-agent: *`, `Allow: /`, `Sitemap: https://blog.taeuk.site/sitemap.xml`(운영 도메인 고정, 프리뷰에서도 같은 내용) |
 | 그 외 모든 경로 (`/nope`, `/posts/없는글`, `/posts`, `/tech/없는카테고리`) | **404** + SPA 셸 + `<meta name="robots" content="noindex">` (SPA가 not-found 화면을 그린다) |
 | `/api`, `/api/` 및 미등록 `/api/*` | JSON 404 (`{"error":{"code":"not_found",...}}`) |
 | 없는 정적 파일 (`/assets/x.js`, 확장자가 있는 경로) | 404. Pages가 `index.html`을 200으로 돌려주면(soft 404) 404 셸로 바꾼다. `_routes.json` 제외 경로는 `public/404.html`(noindex) |

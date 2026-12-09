@@ -1,7 +1,7 @@
 // Real-HTTP edge check: build, run `wrangler pages dev dist`, assert 404s, meta injection, feeds.
 // Needs DATABASE_URL in .dev.vars (else skips, exit 0). Never prints DATABASE_URL or post bodies.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 
 const PORT = 8799;
 const BASE = `http://localhost:${PORT}`;
@@ -15,6 +15,8 @@ if (!existsSync('.dev.vars') || !/^DATABASE_URL=\S+/m.test(readFileSync('.dev.va
 
 const build = spawnSync('npm', ['run', 'build'], { stdio: 'pipe', encoding: 'utf8' });
 if (build.status !== 0) { console.error(build.stdout + build.stderr); process.exit(1); }
+// wrangler persists the Cache API here: HTML cached by an earlier build would be checked instead of this one.
+rmSync('.wrangler/state/v3/cache', { recursive: true, force: true });
 
 const dev = spawn('npx', ['wrangler', 'pages', 'dev', 'dist', '--port', String(PORT), '--compatibility-date=2026-11-01'],
   { stdio: 'ignore', detached: true });
@@ -127,7 +129,10 @@ try {
     check('xmllint sitemap', xml.status === 0, xml.stderr.slice(0, 200));
     check('xmllint rss', xml2.status === 0, xml2.stderr.slice(0, 200));
   }
-  check('robots has Sitemap:', (await get('/robots.txt')).t.includes(`Sitemap: ${BASE}/sitemap.xml`));
+  const rb = await get('/robots.txt');
+  check('/robots.txt static text/plain with an absolute Sitemap:', rb.r.status === 200 && /^text\/plain/.test(rb.r.headers.get('content-type')) && /^Sitemap: https:\/\/\S+\/sitemap\.xml$/m.test(rb.t));
+  const home = (await get('/')).t;
+  check('favicon hrefs absolute (Naver)', ['/favicon.svg', '/favicon.ico', '/apple-touch-icon.png'].every((f) => new RegExp(`href="https?://[^"/]+${f.replace('.', '\\.')}"`).test(home)) && !/href="\/favicon/.test(home));
 
   const js = readdirSync('dist/assets').find((f) => f.endsWith('.js'));
   const a = await get('/assets/' + js);
