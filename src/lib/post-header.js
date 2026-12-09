@@ -35,9 +35,9 @@ export const sidenavMobileSlot = (label) => `<details class="post-sidenav-mobile
 
 /**
  * The whole post layout. The client passes the rendered body and the trailing sections;
- * the edge passes neither (empty article) so the header is in the first HTML.
+ * the edge passes the body when it could render it safely (`prerendered` marks that for the SPA) and no tail.
  */
-export function postLayoutHtml(post, { related, bodyHtml = '', tailHtml = '' } = {}) {
+export function postLayoutHtml(post, { related, bodyHtml = '', tailHtml = '', prerendered = false } = {}) {
   const section = sectionOfSlug(post.slug);
   const essay = section === 'essays';
   // the section scopes the accent (links, crumb, TOC, buttons) and, for essays, the title font (tokens.css)
@@ -48,7 +48,7 @@ ${essay && related ? relatedCardHtml(related, '이 생각의 계기가 된 글')
 ${postHeaderHtml(post, { section })}
 ${sidenavMobileSlot(SIDENAV_MOBILE_LABEL)}
 <div class="post-body">
-  <article class="article${essay ? ' essay' : ''}">${bodyHtml}</article>
+  <article class="article${essay ? ' essay' : ''}"${prerendered ? ' data-prerendered' : ''}>${bodyHtml}</article>
 </div>
 ${tailHtml}
 </div>`;

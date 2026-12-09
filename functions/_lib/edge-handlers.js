@@ -2,6 +2,8 @@ import { fail } from './http.js';
 import { decodeSlug } from './slug.js';
 import { getBriefing, getPost, listBriefings, listCategories, listPosts, listSitemapEntries } from './queries.js';
 import { renderShell } from './shell.js';
+import { renderBodyHtml } from './body.js';
+import { STATIC_MD } from './static-pages.js';
 import { postLayoutHtml } from '../../src/lib/post-header.js';
 import { BRIEFING_DESCRIPTION, BRIEFING_EMPTY, briefingHref, briefingLayoutHtml, briefingTitle, isBriefingDate } from '../../src/lib/briefing.js';
 import { SECTIONS } from './sections.js';
@@ -23,6 +25,22 @@ const page = (ctx, deps, meta, extra) =>
 // The page heading in the first HTML, for crawlers that skip JS. Hidden with the class the SPA page uses, so the
 // SPA's visible heading replaces it without a layout shift. `text` may come from the DB: escaped.
 const h1 = (text, cls = 'list-sr') => ({ mainHtml: `<h1 class="${cls}">${escapeHtml(text)}</h1>` });
+
+// /about, /privacy, /contact body for the first HTML. The mail address never reaches the server HTML: the SPA fills the placeholder.
+export function staticMainHtml(key, origin) {
+  const body = renderBodyHtml(STATIC_MD[key], { origin });
+  return body === null ? null : `<article class="article static-page" data-prerendered>${body.replaceAll('%MAIL%', '<span data-mail>메일 주소</span>')}</article>`;
+}
+const STATIC_PAGES = {
+  about: ['About', `${SITE} 소개: 기술을 읽고, 생각을 적는 블로그와 운영자.`],
+  privacy: ['개인정보처리방침', `${SITE} 개인정보처리방침.`],
+  contact: ['문의하기', `${SITE} 문의 안내.`],
+};
+function staticPage(ctx, deps, key, origin) {
+  const [title, description] = STATIC_PAGES[key];
+  const mainHtml = staticMainHtml(key, origin);
+  return page(ctx, deps, pageMeta({ title, description, path: `/${key}` }, origin), mainHtml === null ? h1(title) : { mainHtml });
+}
 
 // GET/HEAD only; any thrown error -> opaque 500 (HTML shell for pages, JSON for feeds), never the message.
 async function guarded(ctx, deps, run, onError) {
@@ -75,7 +93,10 @@ export const handlePost = (ctx, deps) =>
     if (!slug) return notFound(ctx, deps);
     const out = await getPost(deps.getDb(ctx.env), slug);
     if (!out) return notFound(ctx, deps);
-    return page(ctx, deps, metaTags(out, siteOrigin(ctx.env, ctx.request)), { mainHtml: postLayoutHtml(out.post, { related: out.related }) + inlineData(out) });
+    const origin = siteOrigin(ctx.env, ctx.request);
+    const bodyHtml = renderBodyHtml(out.post.contentMd, { origin }); // null (raw HTML etc.): empty article, the SPA renders it
+    const layout = postLayoutHtml(out.post, { related: out.related, bodyHtml: bodyHtml ?? '', prerendered: bodyHtml !== null });
+    return page(ctx, deps, metaTags(out, origin), { mainHtml: layout + inlineData(out) });
   }, shell500(ctx, deps));
 
 // /briefing[/YYYY-MM-DD]: always noindex (not in sitemap/RSS). Latest canonical is /briefing.
@@ -125,9 +146,7 @@ export const handleCatchAll = (ctx, deps) =>
         return degraded(ctx, deps, meta, e, h1(`${SITE}: ${SITE_TAGLINE}`, 'home-sr'));
       }
     }
-    if (path === '/about') return page(ctx, deps, pageMeta({ title: 'About', description: `${SITE} 소개: 기술을 읽고, 생각을 적는 블로그와 운영자.`, path }, origin), h1('About'));
-    if (path === '/privacy') return page(ctx, deps, pageMeta({ title: '개인정보처리방침', description: `${SITE} 개인정보처리방침.`, path }, origin), h1('개인정보처리방침'));
-    if (path === '/contact') return page(ctx, deps, pageMeta({ title: '문의하기', description: `${SITE} 문의 안내.`, path }, origin), h1('문의하기'));
+    if (path === '/about' || path === '/privacy' || path === '/contact') return staticPage(ctx, deps, path.slice(1), origin);
     const key = path.slice(1);
     if (Object.hasOwn(SECTIONS, key)) {
       const { raw, cursor } = cursorOf(url);

@@ -29,6 +29,11 @@ test('layout: wrapper classes, empty article, tail; same header as the standalon
   const e = postLayoutHtml(post({ slug: 'essays/y' }), { bodyHtml: '<p>b</p>' });
   assert.ok(e.startsWith('<div class="post post--essay" data-section="essays" data-accent="essays">') && e.includes('<article class="article essay"><p>b</p></article>') && e.includes('reading-progress'));
 });
+test('postLayoutHtml marks a prerendered article', () => {
+  assert.ok(postLayoutHtml(post(), { bodyHtml: '<p>b</p>', prerendered: true }).includes('<article class="article" data-prerendered><p>b</p></article>'));
+  assert.ok(postLayoutHtml(post({ slug: 'essays/y' }), { prerendered: true }).includes('<article class="article essay" data-prerendered></article>'));
+  assert.ok(!postLayoutHtml(post()).includes('data-prerendered'));
+});
 test('sectionOfSlug', () => {
   assert.equal(sectionOfSlug('essays/a/b'), 'essays');
   assert.equal(sectionOfSlug(null), '');

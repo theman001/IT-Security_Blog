@@ -5,6 +5,8 @@ import { renderShell } from '../../functions/_lib/shell.js';
 import { BRIEFING_EMPTY } from '../../src/lib/briefing.js';
 import { siteHeaderHtml } from '../../src/lib/site-header.js';
 import { siteFooterHtml } from '../../src/lib/site-footer.js';
+import { STATIC_MD } from '../../functions/_lib/static-pages.js';
+import { readFileSync } from 'node:fs';
 
 // Fake HTMLRewriter: records handlers and applies them to tiny fake elements (head, main#main, body > header, body > footer).
 class FakeHR {
@@ -123,17 +125,21 @@ test('categories: a section root redirects 301 to the section list (no duplicate
   }
   assert.equal((await handleCatchAll(mk('/categories/tech/web'), deps(fakeDb([])))).status, 404); // deeper ones are not redirected
 });
-test('catch-all: about/privacy/contact ship one hidden <h1> for crawlers without JS (escaped; lists and home prerender their own); 404 main stays empty', async () => {
-  const h1 = {
-    '/': '<h1 class="home-sr">TheMan의 Patch Notes: 기술을 읽고, 생각을 적는다</h1>',
-    '/about/': '<h1 class="list-sr">About</h1>',
-    '/privacy': '<h1 class="list-sr">개인정보처리방침</h1>',
-    '/contact': '<h1 class="list-sr">문의하기</h1>',
-  };
-  for (const [p, want] of Object.entries(h1)) {
+test('static-pages mirror equals src/content', () => {
+  for (const k of ['about', 'privacy', 'contact']) assert.equal(STATIC_MD[k] === readFileSync(`src/content/${k}.md`, 'utf8'), true, `${k}: run: node scripts/static-pages.mjs`);
+});
+test('catch-all: about/privacy/contact prerender the body (one h1, mail placeholder, no address); home keeps its hidden h1; 404 main stays empty', async () => {
+  const home = (await handleCatchAll(mk('/'), deps(fakeDb()))).rewrite.main;
+  assert.equal(home.match(/<h1\b/g).length, 1);
+  assert.ok(home.startsWith('<h1 class="home-sr">TheMan의 Patch Notes: 기술을 읽고, 생각을 적는다</h1>')); // prerendered markup: the hidden h1 leads it
+  const h1 = { '/about/': 'About', '/privacy': '개인정보처리방침', '/contact': '문의하기' };
+  for (const [p, title] of Object.entries(h1)) {
     const main = (await handleCatchAll(mk(p), deps(fakeDb()))).rewrite.main;
-    if (p === '/') assert.equal(main.match(/<h1\b/g).length, 1), assert.ok(main.startsWith(want)); // prerendered markup: the hidden h1 leads it
-    else assert.equal(main, want, p);
+    assert.ok(main.startsWith('<article class="article static-page" data-prerendered>'), p);
+    assert.equal(main.match(/<h1\b/g).length, 1, p);
+    assert.ok(main.includes(`<h1 id="toc-heading-0">${title}</h1>`), p);
+    assert.ok(!main.includes('list-sr'), p);
+    if (p !== '/about/') assert.ok(main.includes('<span data-mail>메일 주소</span>') && !main.includes('%MAIL%') && !main.includes('@gmail.com'), p);
   }
   assert.equal((await handleCatchAll(mk('/nope'), deps(fakeDb()))).rewrite.main, null);
 });
@@ -175,7 +181,7 @@ test('posts: found -> 200 with meta + escaped prerendered post header; missing/b
   assert.ok(r.rewrite.head.includes('href="http://x/posts/tech/a%20b"'));
   assert.ok(!r.rewrite.head.includes('<b>T'));
   assert.ok(r.rewrite.main.includes('<h1 class="post-title">&lt;b&gt;T&lt;/b&gt;</h1>'));
-  assert.ok(r.rewrite.main.includes('<p class="post-lead">d</p>') && r.rewrite.main.includes('<article class="article"></article>'));
+  assert.ok(r.rewrite.main.includes('<p class="post-lead">d</p>') && r.rewrite.main.includes('<article class="article" data-prerendered><p>x</p>'));
   assert.ok(!r.rewrite.main.includes('<b>T'));
   const nf = await handlePost(mk('/posts/x', { params: { slug: ['x'] } }), deps(fakeDb([])));
   assert.equal(nf.status, 404);
@@ -256,8 +262,14 @@ test('posts: essay prerender has the related card, progress bar and no lead; esc
   const r = await handlePost(mk('/posts/essays/x', { params: { slug: ['essays', 'x'] } }), deps(fakeDb([row], [])));
   const m = r.rewrite.main;
   assert.ok(m.startsWith('<div class="post post--essay" data-section="essays" data-accent="essays">') && m.includes('class="reading-progress"') && m.includes('class="related-card"'));
-  assert.ok(m.includes('<article class="article essay"></article>') && !m.includes('post-lead'));
+  assert.ok(m.includes('<article class="article essay" data-prerendered><p>x</p>') && !m.includes('post-lead'));
   assert.ok(!/<(i|s|u)>/.test(m), m);
+});
+
+test('posts: raw HTML body -> empty article without the marker, payload kept', async () => {
+  const row = { id: 1, title: 'T', slug: 'tech/a', date: '2026-01-02', description: 'd', body_head: null, reading_minutes: 1, category_id: null, tags: [], content_md: 'a <b>x</b>', category_name: null, category_path: null };
+  const m = (await handlePost(mk('/posts/tech/a', { params: { slug: ['tech', 'a'] } }), deps(fakeDb([row], [])))).rewrite.main;
+  assert.ok(m.includes('<article class="article"></article>') && m.includes('id="post-data"') && !m.includes('data-prerendered'));
 });
 
 test('posts: inlines the API payload as JSON with "<" escaped (no </script> breakout)', async () => {
