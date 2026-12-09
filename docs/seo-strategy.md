@@ -94,11 +94,11 @@
 
 | 요소 | 위치 | 설명 |
 |---|---|---|
-| 헤더 메뉴 | `src/components/header.js` | Home / Tech / Trends / Essays / About, `aria-current` |
+| 헤더 메뉴 | `src/lib/site-header.js`(엣지와 공유), `src/components/header.js` | Home / Tech / Trends / Essays / Briefing, `aria-current`. About은 푸터에 있다 |
 | 브레드크럼 | `src/lib/post-header.js` | `TECH / SECURITY` 각각 카테고리 링크. 프리렌더되어 첫 HTML에 있다 |
 | 섹션/카테고리 목록 | `src/lib/list-view.js`(엣지와 공유), `src/pages/section.js` | `<h1>` + 글 목록(첫 HTML), 하위 카테고리 칩/트리, "더 보기" = `?cursor=` 링크 |
 | 이전/다음 글, 연결 카드("이 생각의 계기가 된 글", "이 글에서 이어진 글", 카드마다 섹션 라벨) | `src/pages/post.js`, `src/components/related-card.js` | 글끼리 서로 연결 |
-| 푸터 | `src/components/footer.js` | About, 문의하기, 개인정보처리방침 |
+| 푸터 | `src/lib/site-footer.js`(엣지와 공유), `src/components/footer.js` | About, 문의하기, 개인정보처리방침. 첫 HTML에 `hidden` 푸터로 있다 |
 | 글 상세 사이드바(전 섹션 트리) | `src/components/sidenav.js`, `GET /api/nav` | **브라우저에서만 생긴다**(첫 HTML에는 빈 자리). 크롤러가 의존하는 링크 구조가 아니다 |
 | 제목 위계 | 각 페이지 | 페이지당 `<h1>` 하나(글 제목, 섹션 제목, About 등). 홈은 시각적으로 숨긴 `h1`. 본문은 `h2`부터 |
 

@@ -38,6 +38,7 @@
 - [ ] `/robots.txt` 200, `Sitemap: https://<도메인>/sitemap.xml`
 - [ ] `/api/posts?limit=1` 200 JSON, `/api` 404 JSON
 - [ ] 목록 프리렌더: `curl -s https://<도메인>/ | grep -c 'id="home-data"'` 가 `1`, `curl -s https://<도메인>/tech | grep -c 'id="list-data"'` 도 `1`. DB가 실패하면 엣지는 목록 없이 200(캐시 안 함)을 내고 SPA가 가려 주므로, 운영 DB/권한 문제는 이 확인이나 로그로만 드러난다
+- [ ] 푸터 프리렌더: `curl -s https://<도메인>/about | grep -c 'class="site-footer" hidden'` 가 `1`
 - [ ] Cloudflare 대시보드에서 `/`의 Functions CPU time(캐시 미스 기준)이 무료 플랜 한도 10 ms보다 한참 낮다
 
 ```bash
