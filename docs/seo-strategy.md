@@ -25,7 +25,7 @@
           └─ HTMLRewriter 로 셸 변환
                ├─ <head>: 기본 title/description/canonical/og/twitter 제거 후 페이지별 태그 삽입
                │          (+ JSON-LD, + noindex(404/500), + naver-site-verification)
-               └─ <main id="main">: 글 헤더 프리렌더 + <script id="post-data"> 인라인
+               └─ <main id="main">: 글 헤더 + 본문 프리렌더 + <script id="post-data"> 인라인
         ──> 브라우저: JS가 같은 데이터를 한 번만 읽어 이어서 렌더 (추가 API 요청 없음)
 ```
 

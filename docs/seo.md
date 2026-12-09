@@ -57,7 +57,7 @@ curl -sI https://<운영 도메인>/tech | grep -i -E 'x-edge-cache|cf-cache-sta
 브리핑(`/briefing*`)은 자동 생성된 AI 요약이라 검색에 내보내지 않는다(사이트 품질 평가 보호). HTML은 항상 noindex, sitemap/RSS에는 넣지 않는다(`reports`만 읽으므로 자동으로 빠지고 테스트로 고정). **robots.txt로 막지 않는다**: 막으면 크롤러가 페이지를 읽지 못해 noindex를 볼 수 없다. 운영: [briefing-repo.md](briefing-repo.md).
 
 ## 3-1. SEO 한계
-글 본문은 JSON(`#post-data`)으로 브라우저에 전달되어 클라이언트에서 렌더된다. 첫 HTML에는 글 헤더와 description만 들어 있으므로, JS를 실행하지 않는 크롤러(네이버 일부 포함 가능)는 헤더와 description만 색인할 수 있다. 완화책은 서버 측 본문 프리렌더(후속 작업).
+글 본문과 /about·/privacy·/contact 본문은 2026-12-09부터 엣지가 렌더해 첫 HTML의 `<article data-prerendered>`에 넣는다([seo-strategy.md](seo-strategy.md) 2절 "서버 HTML 본문"). 그래서 JS를 실행하지 않는 크롤러도 본문을 본다. 원시 HTML이나 특이한 문자 참조가 있는 글은 렌더하지 않고 빈 `<article>`을 보내 클라이언트가 예전처럼 그린다(그 글은 JSON `#post-data`만 있음). 브리핑은 항상 noindex라 클라이언트에서만 그린다.
 
 ## 4. llms.txt (선택, 미구현)
 LLM 크롤러용 안내 파일은 아직 없다. 추가하려면 `public/llms.txt`에 사이트 설명과 주요 URL(`/sitemap.xml`, `/rss.xml`, 섹션 3개)을 적으면 된다. 확장자가 있는 경로는 catch-all이 정적 파일로 서빙하므로(HTML이 아니면 그대로 반환) 다른 설정은 필요 없다. 글 목록까지 자동으로 넣으려면 `functions/rss.xml.js`처럼 `functions/llms.txt.js`를 만들어 `listPosts`로 생성한다. 검색 노출에 직접적인 효과는 확인되지 않았으니 필요할 때만 한다.
