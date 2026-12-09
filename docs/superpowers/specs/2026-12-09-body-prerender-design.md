@@ -1,6 +1,6 @@
 # 본문 프리렌더 설계
 
-상태: 초안(2026-12-09)
+상태: 승인(2026-12-09). 승인 뒤 바꾼 것 하나: 엣지 정화 수단을 HTMLRewriter에서 marked 렌더러 재정의로 바꿨다(5절, 내 판단).
 
 ## 1. 의도
 목록(PR #26)과 푸터(PR #27)는 이제 첫 HTML에 들어 있다. 하지만 글 본문과 About, 개인정보처리방침, 문의하기 본문은 아직 JS로만 그린다. 그래서 JS를 실행하지 않는 크롤러(네이버 Yeti 등)는 링크는 따라가도 내용을 읽지 못한다. search-visibility의 "서버 HTML 본문" 경고도 이것 때문이다. 이 작업은 본문을 엣지에서 HTML로 바꿔 첫 응답에 넣는다. SPA는 첫 방문에서 그 본문을 다시 만들지 않고 그대로 넘겨받는다.
@@ -40,42 +40,45 @@
 - SPA가 서버 본문을 다루는 방식
   - **채택: 첫 방문에서 그대로 넘겨받는다.** 본문이 첫 HTML과 함께 보이고, 첫 방문의 클라이언트 변환(TBT의 가장 큰 원인)이 없어진다.
   - 뺀 것: SPA가 다시 그려서 바꾸는 방법. 엣지와 SPA의 결과를 맞춰야 하는 수고는 같은데 TBT는 그대로다.
-- 엣지 정화 수단
-  - **채택: HTMLRewriter.** 원시 HTML 거부, 요소 집합 확인, URL 검사를 한 번에 한다. Workers에 기본으로 있고 이미 쓰고 있어서 의존성이 늘지 않는다.
+- 엣지 정화 수단(승인 뒤 바꿈, 내 판단)
+  - **채택: marked 렌더러 재정의.** 원시 HTML을 거부하면(아래) 모든 태그는 marked의 렌더러와 우리 펜스가 만든다. 글자와 속성 값은 marked와 `escapeHtml`이 이스케이프한다. 그래서 엣지는 렌더러를 재정의해 후처리(제목 id, 표 감싸기, 바깥 링크, 이미지 규칙)와 URL 검사를 문자열을 만들 때 바로 한다. 순수 JS라 Node 단위 테스트로 직접 검증한다.
+  - 뺀 것: HTMLRewriter. 정화를 검증하려면 테스트에 진짜 HTMLRewriter(miniflare나 새 개발 의존성)가 필요하다. 또 DOM 없이 문자열을 다시 파싱하므로 해석 차이라는 위험이 하나 더 생긴다. 원시 HTML을 거부하면 다시 파싱할 이유가 없다.
   - 뺀 것: 순수 JS 정화 라이브러리(새 의존성과 번들 증가), 정화를 하지 않는 방법(4절 8 규칙 위반).
+  - **문자 참조 위험(2026-12-09 확인).** marked는 링크와 이미지 주소 안의 문자 참조를 풀지 않고 그대로 내보낸다. `[a](java&#x09;script:alert(1))`는 `href="java&#x09;script:alert(1)"`이 되고 `javascript&colon;alert(1)`도 그대로 나온다. 브라우저는 이것을 풀어 `javascript:`로 읽는다. DOMPurify는 풀린 값을 검사하므로 막지만, 문자열만 보는 검사는 놓친다. 그래서 엣지는 주소에 marked가 쓰는 다섯 개(`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&#39;`) 밖의 문자 참조가 있으면 문서 전체를 그리지 않는다(`null`, 클라이언트 경로).
 - **원시 HTML이 든 마크다운은 엣지에서 그리지 않는다(내 판단, 검토자 질문 1).**
   - 공개 글 36개와 정적 페이지 3개, 모두 39개 문서를 2026-12-09에 marked lexer로 확인했다. 원시 HTML(`html` 토큰)은 0개였다.
   - 그래서 엣지는 marked가 만드는 구조와 우리 펜스(`link`, `youtube`)만 내보낸다. 마크다운에 원시 HTML이 하나라도 있으면 그리지 않는다(`null`). 그 글은 지금처럼 SPA가 DOMPurify로 그린다.
-  - 이렇게 하면 HTMLRewriter가 DOM 없이 파싱해서 생기는 위험(잘못된 중첩, svg/math/noscript 같은 mutation XSS)이 엣지 경로에 들어오지 않는다. 엣지와 클라이언트 결과도 정확히 같아질 수 있다.
+  - 이렇게 하면 DOM 없이 HTML을 다루는 데서 생기는 위험(잘못된 중첩, svg/math/noscript 같은 mutation XSS)이 엣지 경로에 들어오지 않는다. 엣지와 클라이언트 결과도 브라우저가 파싱한 뒤에는 같아질 수 있다.
 
 ## 6. 설계
 
 ### 6.1 공유 마크다운 핵심(순수 모듈)
 - 새 파일 `src/lib/markdown-core.js`에 엣지와 SPA가 함께 쓰는 순수 부분을 모은다.
-  - `Marked` 인스턴스: `del` 토크나이저 끔, `gfm: true`, `breaks: false`.
+  - marked 설정: `del` 토크나이저 끔, `gfm: true`, `breaks: false`.
   - ```` ```link ````/```` ```youtube ```` 펜스 렌더러(`linkCard`, `videoEmbed`).
-  - `FORBID_TAGS`, `FORBID_ATTR`.
   - 이미지 크기 힌트 정규식(`^(\d{1,5})x(\d{1,5})$`).
-  - 제목 id 형식(`toc-heading-${i}`).
+  - 바깥 링크 판정(`https?://`, `//`이고 origin이 다른 것).
+- `FORBID_TAGS`, `FORBID_ATTR`, DOMPurify, DOM 후처리는 클라이언트만 쓰므로 `src/render/markdown.js`에 남는다.
 - `src/render/markdown.js`는 이 모듈을 import해서 지금과 같이 동작한다. 클라이언트 결과는 바뀌지 않아야 한다.
 - 이 모듈은 `escape.js`, `youtube.js`만 import한다(둘 다 순수). `functions/`가 import할 수 있는 목록(CLAUDE.md 3절, blog-platform 스킬 2절)에 추가한다.
 
 ### 6.2 엣지 본문 렌더러
-- 새 파일 `functions/_lib/body.js`. 함수는 `renderBodyHtml(md, { origin }) -> Promise<string>`이다.
-  1. `markdown-core`의 parser로 HTML 문자열을 만든다.
-  2. HTMLRewriter 한 번에 정화와 후처리를 함께 한다(`new Response(html)`을 transform해서 text로 받는다).
-- 원시 HTML 거부: lexer 토큰을 훑어 `html` 토큰(블록, 인라인)이 하나라도 있으면 `null`을 돌려준다.
-- 정화(HTMLRewriter, 같은 한 번의 통과)
-  - 요소 집합 확인: marked와 우리 펜스가 만드는 요소(`p`, `h1`–`h6`, `a`, `img`, `em`, `strong`, `code`, `pre`, `blockquote`, `ul`, `ol`, `li`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `hr`, `br`, `input`, `div`, `span`) 밖의 요소가 보이면 `null`이다. 방어용으로, 정상 경로에서는 생기지 않는다.
-  - GFM 작업 목록의 `<input type="checkbox">`는 DOMPurify가 `FORBID_TAGS`로 지우므로 엣지도 지운다(일치).
-  - URL: `a[href]`, `img[src]`를 DOMPurify 3.5.0의 기본 URI 규칙(`ALLOWED_URI_REGEXP`, 빌더가 소스에서 옮겨 와 버전을 주석에 적음)으로 검사하고, 맞지 않으면 그 속성을 지운다(DOMPurify와 같은 동작). marked는 링크 주소를 거르지 않으므로 이 검사가 `[x](javascript:…)`를 막는다.
-  - `FORBID_ATTR`(`style`, `name`, `srcset`, `poster`)와 `on*` 속성은 지운다. 정상 경로에서는 생기지 않는다.
-- 후처리(지금 `renderMarkdown`의 DOM 단계와 같다)
-  - 내용에 들어 있던 `id`를 모두 지운다. `h1`–`h6`에는 문서 순서대로 `id="toc-heading-N"`을 준다.
-  - `table`을 `<div class="table-wrap">`로 감싼다.
-  - 바깥 링크(`https?://`, `//`이고 origin이 `SITE_URL`과 다른 것)에는 `target="_blank" rel="noopener noreferrer"`를 붙인다.
-  - `img`: `https:`이거나 상대 경로가 아니면 지운다. `i.ytimg.com`이면 `referrerpolicy="no-referrer"`를 준다. 크기 힌트 `title`은 `width`/`height`로 바꾸고 `title`을 지운다(값은 양수일 때만, 이미 있으면 그대로 둔다). `loading="lazy"`, `decoding="async"`를 붙인다.
-- 실패: 예외가 나면 `null`을 돌려준다. 이름과 코드만 로그에 남긴다.
+- 새 파일 `functions/_lib/body.js`. 함수는 `renderBodyHtml(md, { origin }) -> string | null`이다(동기).
+  1. lexer로 토큰을 만들고 모든 토큰(중첩 포함)을 훑는다. `html` 토큰(블록, 인라인)이 하나라도 있으면 `null`이다.
+  2. `markdown-core` 설정에 엣지용 렌더러 재정의를 더한 marked로 HTML 문자열을 만든다. 제목 번호는 호출마다 0부터 센다.
+  3. 결과의 태그 이름을 모두 확인한다. 아래 집합 밖이면 `null`이다. 글자는 이스케이프되어 있으므로 결과의 `<`는 모두 진짜 태그다. 방어용으로, 정상 경로에서는 생기지 않는다(marked를 올렸을 때의 변화를 잡는다).
+     - `p`, `h1`–`h6`, `a`, `img`, `em`, `strong`, `code`, `pre`, `blockquote`, `ul`, `ol`, `li`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `hr`, `br`, `div`, `span`
+- 주소 검사(`a[href]`, `img[src]`, 펜스 링크 포함)
+  - 주소에 다섯 개(`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&#39;`) 밖의 문자 참조가 있으면 `null`이다(5절 문자 참조 위험).
+  - 다섯 개를 풀고 DOMPurify의 공백 문자(`ATTR_WHITESPACE`)를 지운 값을 DOMPurify 3.5.0의 기본 URI 규칙(`ALLOWED_URI_REGEXP`)으로 검사한다. 맞지 않으면 그 속성만 뺀다(DOMPurify와 같은 동작). 빌더가 두 정규식을 소스에서 옮겨 오고 버전을 주석에 적는다. marked는 링크 주소를 거르지 않으므로 이 검사가 `[x](javascript:…)`를 막는다.
+  - `alt`, `title` 값이 DOMPurify의 `SAFE_FOR_XML` 규칙(`/((--!?|])>)|<\/(style|title)/i`, 풀린 값 기준)에 걸리면 그 속성을 뺀다(일치).
+- 렌더러 재정의(지금 `renderMarkdown`의 DOM 단계와 같은 결과)
+  - 제목: 문서 순서대로 `id="toc-heading-N"`.
+  - 표: `<div class="table-wrap">`로 감싼다.
+  - GFM 작업 목록의 체크박스는 내보내지 않는다(DOMPurify가 `input`을 지우는 것과 일치).
+  - 바깥 링크에는 `target="_blank" rel="noopener noreferrer"`. origin은 호출자가 주는 `SITE_URL` 기준 origin이다. 펜스의 링크(링크 카드, 영상 재생 링크)도 같다.
+  - `img`: 주소 검사 뒤 `https:`이거나 스킴이 없는 것만 남긴다(그 밖은 요소째 뺀다). `https://i.ytimg.com/`이면 `referrerpolicy="no-referrer"`. 크기 힌트 `title`은 `width`/`height`로 바꾸고 `title`을 뺀다(값이 양수일 때만). `loading="lazy"`, `decoding="async"`. 영상 썸네일도 같다.
+- 실패: 예외가 나면 `null`을 돌려준다. 오류 이름만 로그에 남긴다.
 
 ### 6.3 글 페이지(엣지)
 - `handlePost`는 `renderBodyHtml(post.contentMd, { origin })`의 결과를 `postLayoutHtml(post, { related, bodyHtml, prerendered: true })`로 넣는다.
@@ -103,16 +106,14 @@
 - SPA의 세 페이지 `load`도 6.4와 같은 규칙으로 넘겨받는다(첫 방문 + `data-prerendered` + 경로 일치). 문의하기는 넘겨받은 뒤 `withMail`을 적용한다.
 
 ### 6.6 테스트
-- 정화 테스트는 반드시 실제 HTMLRewriter로 돌린다. 지금 단위 테스트의 FakeHR로는 정화를 검증할 수 없다.
-  - 먼저 이미 설치된 `miniflare`(wrangler 의존성)로 돌리는 방법을 시도한다.
-  - 안 되면 개발 의존성(예: `html-rewriter-wasm`)을 추가하고 PR 본문에 적는다.
-  - `npm run test:unit`이 네트워크와 DB 없이 도는 조건은 지킨다.
+- 엣지 렌더러는 순수 JS라 Node 단위 테스트(`npm run test:unit`)로 직접 검증한다. 네트워크와 DB 없이 도는 조건은 그대로다.
 - 정화 사례: 원시 HTML이 든 마크다운(`tests/fixtures/api/post-xss.json` 본문 포함)은 `null`이어야 한다. 원시 HTML이 없는 경로에서는 아래 각 경우를 최소 한 번씩 넣는다.
-  - `[x](javascript:…)`, `[x](JaVaScRiPt:…)`, 공백과 엔티티 변형(`java&#x09;script:` 등), `vbscript:`, `data:text/html` 링크
+  - `[x](javascript:…)`, `[x](JaVaScRiPt:…)`, `vbscript:`, `data:text/html` 링크(속성이 빠져야 함)
+  - 문자 참조 변형 `java&#x09;script:`, `javascript&colon;`, `&#106;avascript:`(문서 전체가 `null`이어야 함), `?a=1&b=2` 같은 보통 주소(그대로 남아야 함)
   - `![x](data:…)`, `![x](http://…)` 이미지(지워져야 함), 상대 경로와 `https:` 이미지(남아야 함)
   - 크기 힌트 제목(`"800x600"`), 일반 제목, 0이나 너무 큰 값
   - GFM 작업 목록 체크박스(지워져야 함), 표, 바깥 링크와 같은 사이트 링크, `link`/`youtube` 펜스의 잘못된 URL(일반 코드 블록이 됨)
-- 일치 테스트: 원시 HTML이 없는 픽스처 글들과 세 정적 페이지에서 엣지 결과와 클라이언트 `renderMarkdown` 결과가 같은지 확인한다. 속성 순서만 정규화하고 나머지는 정확히 같아야 한다. 클라이언트 쪽은 Playwright 브라우저에서 돌린다.
+- 일치 테스트: 원시 HTML이 없는 픽스처 글들과 세 정적 페이지에서 엣지 결과와 클라이언트 `renderMarkdown` 결과가 같은지 확인한다. Playwright 브라우저에서 두 결과를 같은 방식(`template`에 넣고 다시 직렬화)으로 파싱하고, 속성 순서만 정규화한 뒤 정확히 같아야 한다. 엣지 문자열과 DOM 직렬화의 표기 차이(`&#39;`와 `'` 등)는 이 파싱이 없앤다.
 - e2e
   - 서버 본문이 들어 있는 HTML에서 첫 방문에 `renderMarkdown`이 불리지 않는다.
   - 코드 블록, 목차, 이미지 확대가 동작한다.
@@ -135,8 +136,8 @@
 - 대응은 지금 문서의 롤백과 같다. Pages 대시보드에서 이전 배포로 되돌리면 바로 적용된다. 그다음 이 작업을 되돌리는 커밋을 올린다. `docs/post-merge-checklist.md`에 오류 1102가 보이면 이렇게 하라고 적는다.
 
 ## 7. 빌더에게 남긴 것
-- DOMPurify URI 규칙을 옮겨 오는 구체 방법과 모듈 구성.
-- HTMLRewriter에서 표를 감싸는 방법(`before`/`after`). 원시 HTML이 없으므로 표는 marked가 만든 것뿐이다.
+- DOMPurify 정규식(`ALLOWED_URI_REGEXP`, `ATTR_WHITESPACE`)을 옮겨 오는 구체 방법과 모듈 구성.
+- 렌더러 재정의 방법(marked 기본 렌더러를 감쌀지 다시 쓸지), 펜스가 바깥 링크와 썸네일 속성을 받는 방법. 일치 테스트가 기준이다.
 - `static-pages.js`를 만드는 방식(생성 스크립트 또는 수동 + 테스트).
 - 메일 자리 표시의 정확한 문구.
 - 정규화 비교의 세부 규칙.
