@@ -70,8 +70,8 @@
      - `p`, `h1`–`h6`, `a`, `img`, `em`, `strong`, `code`, `pre`, `blockquote`, `ul`, `ol`, `li`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `hr`, `br`, `div`, `span`
 - 주소 검사(`a[href]`, `img[src]`, 펜스 링크 포함)
   - 주소에 다섯 개(`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&#39;`) 밖의 문자 참조가 있으면 `null`이다(5절 문자 참조 위험).
-  - 다섯 개를 풀고 DOMPurify의 공백 문자(`ATTR_WHITESPACE`)를 지운 값을 DOMPurify 3.5.0의 기본 URI 규칙(`ALLOWED_URI_REGEXP`)으로 검사한다. 맞지 않으면 그 속성만 뺀다(DOMPurify와 같은 동작). 빌더가 두 정규식을 소스에서 옮겨 오고 버전을 주석에 적는다. marked는 링크 주소를 거르지 않으므로 이 검사가 `[x](javascript:…)`를 막는다.
-  - `alt`, `title` 값이 DOMPurify의 `SAFE_FOR_XML` 규칙(`/((--!?|])>)|<\/(style|title)/i`, 풀린 값 기준)에 걸리면 그 속성을 뺀다(일치).
+  - 다섯 개를 풀고 DOMPurify의 공백 문자(`ATTR_WHITESPACE`)를 지운 값을 DOMPurify 3.5.0의 기본 URI 규칙(`IS_ALLOWED_URI`)으로 검사한다. 맞지 않으면 그 속성만 뺀다(DOMPurify와 같은 동작). 빌더가 세 정규식(아래 `ATTR_VALUE_BREAKOUT` 포함)을 소스에서 옮겨 오고 버전을 주석에 적는다. marked는 링크 주소를 거르지 않으므로 이 검사가 `[x](javascript:…)`를 막는다.
+  - 내보내는 속성 값(`href`, `src`, `alt`, `title`)이 DOMPurify 3.5.0의 `ATTR_VALUE_BREAKOUT` 규칙(`SAFE_FOR_XML`, 풀린 값 기준)에 걸리면 그 속성을 뺀다(일치).
 - 렌더러 재정의(지금 `renderMarkdown`의 DOM 단계와 같은 결과)
   - 제목: 문서 순서대로 `id="toc-heading-N"`.
   - 표: `<div class="table-wrap">`로 감싼다.
@@ -136,7 +136,7 @@
 - 대응은 지금 문서의 롤백과 같다. Pages 대시보드에서 이전 배포로 되돌리면 바로 적용된다. 그다음 이 작업을 되돌리는 커밋을 올린다. `docs/post-merge-checklist.md`에 오류 1102가 보이면 이렇게 하라고 적는다.
 
 ## 7. 빌더에게 남긴 것
-- DOMPurify 정규식(`ALLOWED_URI_REGEXP`, `ATTR_WHITESPACE`)을 옮겨 오는 구체 방법과 모듈 구성.
+- DOMPurify 정규식(`IS_ALLOWED_URI`, `ATTR_WHITESPACE`, `ATTR_VALUE_BREAKOUT`)을 옮겨 오는 구체 방법과 모듈 구성.
 - 렌더러 재정의 방법(marked 기본 렌더러를 감쌀지 다시 쓸지), 펜스가 바깥 링크와 썸네일 속성을 받는 방법. 일치 테스트가 기준이다.
 - `static-pages.js`를 만드는 방식(생성 스크립트 또는 수동 + 테스트).
 - 메일 자리 표시의 정확한 문구.
