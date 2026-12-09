@@ -122,7 +122,11 @@ test('catch-all: every 200 page ships one hidden <h1> for crawlers without JS (e
     '/trends': '<h1 class="list-sr">동향</h1>',
     '/essays': '<h1 class="list-sr">사유</h1>',
   };
-  for (const [p, want] of Object.entries(h1)) assert.equal((await handleCatchAll(mk(p), deps(fakeDb()))).rewrite.main, want, p);
+  for (const [p, want] of Object.entries(h1)) {
+    const main = (await handleCatchAll(mk(p), deps(fakeDb()))).rewrite.main;
+    if (p === '/') assert.equal(main.match(/<h1\b/g).length, 1), assert.ok(main.startsWith(want)); // prerendered markup: the hidden h1 leads it
+    else assert.equal(main, want, p);
+  }
   const db = fakeDb([{ slug: 'tech/web', name: 'Web <x>', total_post_count: 1 }]);
   assert.equal((await handleCatchAll(mk('/categories/tech/web'), deps(db))).rewrite.main, '<h1 class="list-sr">Web &lt;x&gt;</h1>');
   assert.equal((await handleCatchAll(mk('/nope'), deps(fakeDb()))).rewrite.main, null);
@@ -347,4 +351,38 @@ test('briefing is not in sitemap or rss', async () => {
   assert.ok(!sm.includes('/briefing'));
   const rss = await (await handleRss(mk('/rss.xml'), deps(fakeDb([])))).text();
   assert.ok(!rss.includes('/briefing'));
+});
+
+// The fake DB answers by query text: briefings vs posts.
+const homeDb = (posts, briefings = []) => ({ query: async (text) => (/FROM briefings/.test(text) ? briefings : posts) });
+const postRow = (extra) => ({ id: 1, title: 'T', slug: 'tech/a', date: '2026-01-02', description: 'd', body_head: null, reading_minutes: 1, category_id: null, category_name: null, category_path: null, tags: [], author_type: 'admin', ...extra });
+test('home: main has the shared markup with post links and #home-data (escaped)', async () => {
+  const r = await handleCatchAll(mk('/'), deps(homeDb([postRow({ title: 'T<1>"', slug: 'essays/a' })], [{ date: '2026-01-03' }])));
+  assert.equal(r.status, 200);
+  const main = r.rewrite.main;
+  assert.ok(main.includes('href="/posts/essays/a"'));
+  assert.ok(main.includes('T&lt;1&gt;&quot;'));
+  assert.ok(main.includes('href="/briefing/2026-01-03"'));
+  assert.equal(main.match(/<h1 class="home-sr">/g).length, 1);
+  const json = main.match(/<script type="application\/json" id="home-data">(.*?)<\/script>/s)[1];
+  assert.ok(!json.includes('<'));
+  const data = JSON.parse(json);
+  assert.deepEqual(Object.keys(data).sort(), ['briefings', 'essays', 'recent', 'tech', 'trends']);
+  assert.equal(data.essays[0].title, 'T<1>"');
+  assert.deepEqual(data.briefings, [{ date: '2026-01-03' }]);
+  assert.equal(r.headers.get('cache-control'), 'public, max-age=0, s-maxage=600, stale-while-revalidate=60');
+});
+test("home: any DB failure -> today's shell (hidden h1, no data), 200, no-store", async () => {
+  const log = console.error; console.error = () => {};
+  try {
+    const hidden = '<h1 class="home-sr">TheMan의 Patch Notes: 기술을 읽고, 생각을 적는다</h1>';
+    const oneRejects = { query: async (text) => { if (/FROM briefings/.test(text)) throw new Error('boom'); return []; } };
+    for (const d of [throwing, deps(oneRejects)]) {
+      const r = await handleCatchAll(mk('/'), d);
+      assert.equal(r.status, 200);
+      assert.equal(r.rewrite.main, hidden);
+      assert.equal(r.headers.get('cache-control'), 'no-store');
+      assert.ok(r.rewrite.head.includes('<link rel="canonical"'));
+    }
+  } finally { console.error = log; }
 });

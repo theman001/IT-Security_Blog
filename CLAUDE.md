@@ -33,7 +33,7 @@ Env vars (Cloudflare Production and Preview are separate lists; apply from the n
 
 ## 3. Directory layout
 ```
-functions/         Pages Functions (import from src/ only the pure post-header.js chain: escape, urls, related-card, briefing.js, site-header.js, and the constants in lib/site.js)
+functions/         Pages Functions (import from src/ only the pure chains: post-header.js (escape, urls, related-card), briefing.js, site-header.js, home-view.js, list-view.js, components/post-card.js, content/sections.js, and the constants in lib/site.js)
   api/briefings/[[date]].js, briefing/[[date]].js   briefing API + noindex HTML
   api/posts, api/categories   JSON API (catch-all [[slug]]/[[path]]); api/link-preview.js (external link card metadata, guarded fetch), api/nav.js (post-page sidebar data)
   _middleware.js              every Function response: Referrer-Policy, X-Frame-Options, Permissions-Policy; X-Robots-Tag noindex on *.pages.dev and /api*

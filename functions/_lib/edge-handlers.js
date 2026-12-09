@@ -1,12 +1,13 @@
 import { fail } from './http.js';
 import { decodeSlug } from './slug.js';
-import { getBriefing, getPost, listCategories, listPosts, listSitemapEntries } from './queries.js';
+import { getBriefing, getPost, listBriefings, listCategories, listPosts, listSitemapEntries } from './queries.js';
 import { renderShell } from './shell.js';
 import { postLayoutHtml } from '../../src/lib/post-header.js';
 import { BRIEFING_DESCRIPTION, BRIEFING_EMPTY, briefingHref, briefingLayoutHtml, briefingTitle, isBriefingDate } from '../../src/lib/briefing.js';
 import { SECTIONS } from './sections.js';
 import { escapeHtml } from '../../src/lib/escape.js';
 import { SITE_TAGLINE } from '../../src/lib/site.js';
+import { HOME_BRIEFINGS_LIMIT, HOME_QUERIES, homeHtml, homeModel } from '../../src/lib/home-view.js';
 import { DEFAULT_DESCRIPTION, SITE, buildRss, buildSitemap, headTagsHtml, metaTags, pageMeta, siteOrigin } from './seo.js';
 
 const ok = (body, type, status = 200) =>
@@ -16,7 +17,7 @@ const INTERNAL = () => fail(500, 'internal', 'Internal error', { cache: 'none' }
 const asParts = (p) => (p == null ? [] : Array.isArray(p) ? p : [p]);
 const notFound = (ctx, deps) => renderShell(ctx.env, ctx.request, { status: 404, noindex: true }, deps.HTMLRewriter);
 const page = (ctx, deps, meta, extra) =>
-  renderShell(ctx.env, ctx.request, { headTags: headTagsHtml(meta), mainHtml: extra?.mainHtml, noindex: extra?.noindex }, deps.HTMLRewriter);
+  renderShell(ctx.env, ctx.request, { headTags: headTagsHtml(meta), mainHtml: extra?.mainHtml, noindex: extra?.noindex, cache: extra?.cache }, deps.HTMLRewriter);
 // The page heading in the first HTML, for crawlers that skip JS. Hidden with the class the SPA page uses, so the
 // SPA's visible heading replaces it without a layout shift. `text` may come from the DB: escaped.
 const h1 = (text, cls = 'list-sr') => ({ mainHtml: `<h1 class="${cls}">${escapeHtml(text)}</h1>` });
@@ -81,7 +82,23 @@ export const handleCatchAll = (ctx, deps) =>
     }
     const path = raw.length > 1 ? raw.replace(/\/+$/, '') : raw;
     const origin = siteOrigin(ctx.env, ctx.request);
-    if (path === '/') return page(ctx, deps, pageMeta({ title: '', description: DEFAULT_DESCRIPTION, path }, origin), h1(`${SITE}: ${SITE_TAGLINE}`, 'home-sr'));
+    if (path === '/') {
+      const meta = pageMeta({ title: '', description: DEFAULT_DESCRIPTION, path }, origin);
+      try {
+        const db = deps.getDb(ctx.env);
+        const posts = async (q) => (await listPosts(db, q)).items;
+        const [essays, recent, tech, trends, briefings] = await Promise.all([
+          posts(HOME_QUERIES.essays), posts(HOME_QUERIES.recent), posts(HOME_QUERIES.tech), posts(HOME_QUERIES.trends),
+          listBriefings(db, { limit: HOME_BRIEFINGS_LIMIT }),
+        ]);
+        const data = { essays, recent, tech, trends, briefings };
+        return page(ctx, deps, meta, { mainHtml: homeHtml(homeModel(data)) + inlineData(data, 'home-data') });
+      } catch (e) {
+        // Any failure: today's response (meta + hidden h1, no data), uncached so the next request retries the DB.
+        console.error('edge error', e?.name, e?.code);
+        return page(ctx, deps, meta, { ...h1(`${SITE}: ${SITE_TAGLINE}`, 'home-sr'), cache: 'none' });
+      }
+    }
     if (path === '/about') return page(ctx, deps, pageMeta({ title: 'About', description: `${SITE} 소개: 기술을 읽고, 생각을 적는 블로그와 운영자.`, path }, origin), h1('About'));
     if (path === '/privacy') return page(ctx, deps, pageMeta({ title: '개인정보처리방침', description: `${SITE} 개인정보처리방침.`, path }, origin), h1('개인정보처리방침'));
     if (path === '/contact') return page(ctx, deps, pageMeta({ title: '문의하기', description: `${SITE} 문의 안내.`, path }, origin), h1('문의하기'));
