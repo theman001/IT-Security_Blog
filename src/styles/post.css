@@ -58,7 +58,7 @@
 .post-lead {
   margin-top: var(--space-6);
   font-size: var(--text-lg);
-  line-height: var(--leading-body-tech);
+  line-height: var(--leading-body);
   color: var(--color-fg-muted);
   overflow-wrap: anywhere;
 }
@@ -144,7 +144,7 @@
 }
 .related-card__label {
   margin: 0;
-  font-family: var(--font-body-tech);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   letter-spacing: var(--tracking-label);

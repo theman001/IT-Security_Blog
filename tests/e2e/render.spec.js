@@ -186,8 +186,8 @@ test('copy button announces state changes politely; Prism auto-highlighting is o
 });
 
 const toc = (page, md) =>
-  page.evaluate((m) => {
-    window.__h.mount(m);
+  page.evaluate(async (m) => {
+    await window.__h.mount(m);
     const r = window.__h.buildToc(window.__h.root);
     return r;
   }, md);
@@ -269,6 +269,17 @@ test('link card styling: bordered card with tokens, whole card is the link', asy
   expect(ok).toBe(true);
 });
 
+test('link card: a title that wraps keeps readable line spacing (>= 1.3, Impeccable tight-leading)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await mount(page, '```link\nurl: https://example.org/a\ntitle: 긴 링크 카드 제목은 좁은 화면에서 두 줄 이상으로 넘어가도 줄 사이가 붙어 보이지 않아야 한다\n```');
+  const t = await page.locator('#root .link-card__title').evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { ratio: parseFloat(s.lineHeight) / parseFloat(s.fontSize), lines: Math.round(el.getBoundingClientRect().height / parseFloat(s.lineHeight)) };
+  });
+  expect(t.lines).toBeGreaterThan(1);
+  expect(t.ratio).toBeGreaterThanOrEqual(1.3);
+});
+
 test('image size hint "WxH" in the title becomes width/height (no layout shift) and is not a tooltip', async ({ page }) => {
   await mount(page, '![a](https://asset.taeuk.site/p/a.png "800x600")\n\n![b](https://asset.taeuk.site/p/b.png "진짜 제목")\n\n![c](https://asset.taeuk.site/p/c.png)\n\n![d](https://asset.taeuk.site/p/d.png "0x0")\n\n<img src="https://asset.taeuk.site/p/e.png" width="300" height="100" title="1x1">');
   const img = page.locator('#root img');
@@ -311,4 +322,32 @@ test('tildes are literal text: no strikethrough for ranges, ~, ~~ or pairs (tabl
   // explicit html strikethrough is still the author's choice
   await mount(page, 'a <del>b</del> c');
   await expect(page.locator('#root del')).toHaveText('b');
+});
+
+// Lighthouse TBT on long posts: marked, DOMPurify, the insert and Prism ran as one long task (~220ms at 4x CPU on a real post).
+// Rendering now hands the main thread back between its steps, so no single task holds the whole render.
+test('a long document renders in steps: no single task holds the whole render (TBT)', async ({ page }) => {
+  const para = '긴 글의 본문 문단은 **강조**와 `코드`, [링크](https://example.org)를 섞어 쓴다. '.repeat(10);
+  const code = '```js\n' + 'const total = items.reduce((sum, x) => sum + x.price * x.qty, 0); // 합계\n'.repeat(8) + '```';
+  const md = Array.from({ length: 30 }, (_, i) => `## 절 ${i}\n\n${para}\n\n- 항목 **하나**\n- 항목 _둘_\n\n${code}`).join('\n\n');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  const r = await page.evaluate(async (src) => {
+    const long = [];
+    const po = new PerformanceObserver((l) => long.push(...l.getEntries()));
+    po.observe({ type: 'longtask' });
+    const t0 = performance.now();
+    await window.__h.mount(src);
+    const codes = [...document.querySelectorAll('#root pre > code')];
+    while (codes.some((c) => !c.querySelector('.token'))) await new Promise((res) => setTimeout(res, 5)); // every block highlighted
+    const elapsed = performance.now() - t0;
+    await new Promise((res) => setTimeout(res, 200)); // let the observer deliver
+    po.disconnect();
+    const mine = long.filter((e) => e.startTime + e.duration >= t0).map((e) => e.duration);
+    return { elapsed: Math.round(elapsed), tasks: mine.map(Math.round), blocks: codes.length };
+  }, md);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  console.log('render', JSON.stringify(r));
+  expect(r.blocks).toBe(30);
+  expect(Math.max(0, ...r.tasks) / r.elapsed).toBeLessThan(0.8);
 });

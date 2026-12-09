@@ -42,6 +42,7 @@ try {
   }
   const nf = await get('/nope');
   check('/nope is the SPA shell with noindex', nf.t.includes('id="main"') && nf.t.includes('name="robots" content="noindex"'));
+  check('/nope still has the prerendered site header', nf.t.includes('<nav class="site-header__nav" aria-label="주요 메뉴">'));
 
   const list = await get('/api/posts?limit=1');
   const post = JSON.parse(list.t).items?.[0];
@@ -61,6 +62,9 @@ try {
     const main = t.slice(t.indexOf('<main'), t.indexOf('</main>'));
     check('post <main> has the prerendered <h1> with the title', main.includes(`<h1 class="post-title">${escHtml(post.title)}</h1>`), main.slice(0, 200));
     check('post <main> has the empty article container', /<article class="article( essay)?"><\/article>/.test(main));
+    const section = post.slug.split('/')[0];
+    check('site header prerendered (no shift when the SPA mounts it), its section marked current',
+      t.includes('<header class="site-header"><div class="site-header__inner">') && t.includes(`<a href="/${section}" data-link data-accent="${section}" aria-current="page">`) && (t.match(/aria-current="page"/g) ?? []).length === 1);
     check('post has canonical', /<link rel="canonical" href="[^"]+"/.test(t));
     check('post title escaped in <title>', t.includes(`<title>${escText(post.title)}</title>`));
     const lds = (t.match(/application\/ld\+json/g) ?? []).length; // BlogPosting, + BreadcrumbList when the post has a category path

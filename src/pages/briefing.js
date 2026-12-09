@@ -6,10 +6,10 @@ import { BRIEFING_EMPTY, BRIEFING_LABEL, briefingHref, briefingLayoutHtml, brief
 import { buildToc, observeToc } from '../components/toc.js';
 import { briefingNavHtml } from '../components/briefing-nav.js';
 import { mountNotFound, notFoundView } from './not-found.js';
+import { yieldToMain } from '../lib/yield.js';
 
 const TOC_MIN = 3;
 const TOC_LABEL = '이 브리핑의 목차';
-const SIDENAV_LABEL = '브리핑 날짜';
 let cleanups = [];
 
 // Date list (left column >= 1280px / collapsible list below), filled after first render; the body never waits for it.
@@ -21,12 +21,12 @@ function mountSideNav(root, current) {
       if (dead || !side?.isConnected) return;
       const html = briefingNavHtml(items.map((i) => i.date), current);
       side.innerHTML = html;
-      root.querySelector('.post-body')?.insertAdjacentHTML('beforebegin', `<details class="post-sidenav-mobile"><summary>${SIDENAV_LABEL}</summary>${html}</details>`);
+      root.querySelector('.post-sidenav-mobile')?.insertAdjacentHTML('beforeend', html); // reserved by briefingLayoutHtml: no shift
       const nav = side.querySelector('.sidenav');
       const cur = nav?.querySelector('[aria-current="page"]');
       if (cur) nav.scrollTop = Math.max(0, cur.offsetTop - nav.clientHeight / 2);
     })
-    .catch(() => {}); // optional
+    .catch(() => root.querySelector('.post-sidenav-mobile')?.remove()); // optional
   return () => {
     dead = true;
   };
@@ -49,7 +49,9 @@ export default {
     if (params.date != null && !isBriefingDate(params.date)) return { notFound: true };
     try {
       const [data, { renderMarkdown }, { enhanceCodeBlocks }] = await Promise.all([getBriefing(params.date ?? null), import('../render/markdown.js'), import('../render/code-blocks.js')]);
-      return { ...data, bodyHtml: renderMarkdown(data.content, { images: false }), enhanceCodeBlocks };
+      const bodyHtml = await renderMarkdown(data.content, { images: false });
+      await yieldToMain(); // the router inserts and mounts in a fresh task
+      return { ...data, bodyHtml, enhanceCodeBlocks };
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) return params.date != null ? { notFound: true } : { empty: true };
       throw err;

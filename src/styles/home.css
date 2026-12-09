@@ -9,7 +9,7 @@
 }
 .home-label {
   margin: 0;
-  font-family: var(--font-body-tech);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   letter-spacing: var(--tracking-label);
@@ -85,9 +85,8 @@
 .home-lead__excerpt {
   margin-top: var(--space-4);
   max-width: var(--measure-essay);
-  font-family: var(--font-body-essay);
   font-size: var(--text-lg);
-  line-height: var(--leading-body-essay);
+  line-height: var(--leading-body);
   overflow-wrap: anywhere;
 }
 .home-lead .post-meta {
@@ -182,5 +181,26 @@
   }
   .home-section--essays .pull-quote + .pull-quote {
     margin-top: 0;
+  }
+  /* Tech and Trends share the grid's rows (subgrid): the head and the i-th card of both columns sit on one row,
+     so their rules line up and each pair is as tall as the taller card (usually Trends, the narrower column). */
+  @supports (grid-template-rows: subgrid) {
+    .home-sections {
+      row-gap: 0;
+    }
+    .home-section--tech,
+    .home-section--trends {
+      grid-row: span 4; /* head + 3 cards */
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: subgrid;
+    }
+    .home-section--tech .home-section__items,
+    .home-section--trends .home-section__items {
+      display: contents;
+    }
+    .home-section--essays {
+      margin-top: var(--space-12); /* the row gap above it */
+    }
   }
 }

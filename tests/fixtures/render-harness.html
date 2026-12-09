@@ -23,7 +23,7 @@
     buildToc,
     observeToc,
     // render + insert + enhance, the same order the post page uses
-    mount(md) { root.innerHTML = renderMarkdown(md); enhanceCodeBlocks(root); },
+    async mount(md) { root.innerHTML = await renderMarkdown(md); enhanceCodeBlocks(root); },
   };
   window.__ready = true;
 </script>

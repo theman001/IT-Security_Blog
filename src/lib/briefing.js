@@ -1,5 +1,6 @@
 // Daily briefing helpers shared by the SPA and the edge (functions/). Pure: no DOM, no CSS, no browser globals.
 import { escapeHtml as e } from './escape.js';
+import { sidenavMobileSlot } from './post-header.js';
 
 export const BRIEFING_EMPTY = '아직 브리핑이 없습니다.';
 export const BRIEFING_LABEL = 'Briefing';
@@ -21,6 +22,8 @@ export const briefingTitle = (date) => {
 
 export const briefingHref = (date) => (date ? `/briefing/${date}` : '/briefing');
 
+export const BRIEFING_SIDENAV_LABEL = '브리핑 날짜';
+
 /** Same 3-column grid as a tech post: empty sidenav, header, body, then the caller's tail. */
 export function briefingLayoutHtml(b, { bodyHtml = '', tailHtml = '' } = {}) {
   return `<div class="post post--tech post--briefing">
@@ -31,6 +34,7 @@ export function briefingLayoutHtml(b, { bodyHtml = '', tailHtml = '' } = {}) {
   <p class="post-meta"><time datetime="${e(b.date)}">${e(b.date)}</time></p>
   <p class="post-lead">${BRIEFING_NOTE}</p>
 </header>
+${sidenavMobileSlot(BRIEFING_SIDENAV_LABEL)}
 <div class="post-body">
   <article class="article">${bodyHtml}</article>
 </div>

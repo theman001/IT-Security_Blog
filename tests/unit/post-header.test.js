@@ -24,10 +24,10 @@ test('every field is escaped (title, tags, categoryPath, date, updated, readingM
 });
 test('layout: wrapper classes, empty article, tail; same header as the standalone header', () => {
   const t = postLayoutHtml(post(), { tailHtml: '<nav></nav>' });
-  assert.ok(t.startsWith('<div class="post post--tech">') && t.includes('<article class="article"></article>') && t.includes('<nav></nav>'));
+  assert.ok(t.startsWith('<div class="post post--tech" data-section="tech" data-accent="tech">') && t.includes('<article class="article"></article>') && t.includes('<nav></nav>'));
   assert.ok(t.includes(postHeaderHtml(post(), { section: 'tech' })) && !t.includes('reading-progress'));
   const e = postLayoutHtml(post({ slug: 'essays/y' }), { bodyHtml: '<p>b</p>' });
-  assert.ok(e.includes('post--essay') && e.includes('<article class="article essay"><p>b</p></article>') && e.includes('reading-progress'));
+  assert.ok(e.startsWith('<div class="post post--essay" data-section="essays" data-accent="essays">') && e.includes('<article class="article essay"><p>b</p></article>') && e.includes('reading-progress'));
 });
 test('sectionOfSlug', () => {
   assert.equal(sectionOfSlug('essays/a/b'), 'essays');
@@ -38,4 +38,8 @@ test('meta line: revision date between the publish date and reading time, only w
   assert.ok(postHeaderHtml(post({ updated: '2026-02-03' }), { section: 'tech' })
     .includes('<time datetime="2026-01-02">2026-01-02</time><span>수정 <time datetime="2026-02-03">2026-02-03</time></span><span>4분</span>'));
   for (const updated of [undefined, null, '']) assert.ok(!postHeaderHtml(post({ updated }), { section: 'tech' }).includes('수정'));
+});
+test('mobile sidebar <details> is reserved before the body (filled after /api/nav, so the body does not move)', () => {
+  const t = postLayoutHtml(post());
+  assert.ok(t.includes('</header>\n<details class="post-sidenav-mobile"><summary>카테고리와 글 둘러보기</summary></details>\n<div class="post-body">'), t);
 });

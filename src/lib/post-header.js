@@ -29,6 +29,10 @@ export function postHeaderHtml(post, { section }) {
 </header>`;
 }
 
+// Collapsed sidebar copy below 1280px. Reserved in the first HTML (edge and SPA) and filled after /api/nav, so the body never moves down.
+export const SIDENAV_MOBILE_LABEL = '카테고리와 글 둘러보기';
+export const sidenavMobileSlot = (label) => `<details class="post-sidenav-mobile"><summary>${label}</summary></details>`;
+
 /**
  * The whole post layout. The client passes the rendered body and the trailing sections;
  * the edge passes neither (empty article) so the header is in the first HTML.
@@ -36,11 +40,13 @@ export function postHeaderHtml(post, { section }) {
 export function postLayoutHtml(post, { related, bodyHtml = '', tailHtml = '' } = {}) {
   const section = sectionOfSlug(post.slug);
   const essay = section === 'essays';
-  return `<div class="post post--${essay ? 'essay' : 'tech'}">
+  // the section scopes the accent (links, crumb, TOC, buttons) and, for essays, the title font (tokens.css)
+  return `<div class="post post--${essay ? 'essay' : 'tech'}" data-section="${e(section)}" data-accent="${e(section)}">
 ${essay ? '<div class="reading-progress" aria-hidden="true"></div>' : ''}
 <div class="post-sidenav"></div>
 ${essay && related ? relatedCardHtml(related, '이 생각의 계기가 된 글') : ''}
 ${postHeaderHtml(post, { section })}
+${sidenavMobileSlot(SIDENAV_MOBILE_LABEL)}
 <div class="post-body">
   <article class="article${essay ? ' essay' : ''}">${bodyHtml}</article>
 </div>

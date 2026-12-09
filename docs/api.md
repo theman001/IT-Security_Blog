@@ -125,7 +125,7 @@ Cloudflare는 Pages Function이 만든 응답을 `Cache-Control: s-maxage`만으
 글이 DB에 반영된 뒤 최대 10분 안에 보인다. 즉시 갱신은 Cloudflare Purge Cache(Cache API 항목도 존재와 URL 단위로 지워진다; 커스텀 도메인/Zone 기준, `*.pages.dev`는 확인 필요). 절차: [seo.md](seo.md#2-캐시-퍼지).
 
 ## 엣지 라우트 (비API)
-`public/_routes.json`이 `/assets/*`, `/favicon.ico`를 Functions에서 제외하고(정적 파일 직접 서빙; `/assets/*`는 `_headers`로 `immutable` 1년), 나머지는 Functions가 처리한다. HTML 응답은 모두 `index.html` 셸에 `HTMLRewriter`로 head를 바꿔 넣은 것이다. `NAVER_SITE_VERIFICATION`이 있으면 모든 HTML에 `naver-site-verification` meta가 들어간다. origin은 `SITE_URL`(없으면 요청 host).
+`public/_routes.json`이 `/assets/*`, `/favicon.ico`를 Functions에서 제외하고(정적 파일 직접 서빙; `/assets/*`는 `_headers`로 `immutable` 1년), 나머지는 Functions가 처리한다. HTML 응답은 모두 `index.html` 셸에 `HTMLRewriter`로 head를 바꿔 넣은 것이다. 모든 HTML 응답(404 포함)의 `<header>`에는 사이트 헤더(`src/lib/site-header.js`, SPA와 공유, 현재 섹션 메뉴에 `aria-current="page"`)가 들어 있어, SPA가 헤더를 붙일 때 본문이 밀리지 않는다. 테마 버튼의 `aria-pressed`는 브라우저가 붙인다(그 전에는 아이콘을 숨김). `NAVER_SITE_VERIFICATION`이 있으면 모든 HTML에 `naver-site-verification` meta가 들어간다. origin은 `SITE_URL`(없으면 요청 host).
 
 | 경로 | 응답 |
 |---|---|

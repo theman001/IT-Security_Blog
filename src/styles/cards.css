@@ -18,6 +18,17 @@
 .post-cat {
   overflow-wrap: anywhere;
 }
+/* Category chip: the post's section in Korean, in that section's accent (data-accent). Text always names it. */
+.post-chip {
+  align-self: center;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-accent) var(--chip-tint), transparent);
+  color: color-mix(in oklab, var(--color-accent) var(--chip-ink), var(--color-fg));
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-body);
+}
 .post-card__title,
 .post-row__title {
   margin-top: var(--space-1);
@@ -64,9 +75,8 @@
 }
 .pull-quote__text {
   margin: 0;
-  font-family: var(--font-display);
   font-size: var(--text-xl);
-  line-height: var(--leading-body-essay);
+  line-height: var(--leading-body);
   overflow-wrap: anywhere;
 }
 .pull-quote__by {

@@ -14,6 +14,7 @@ import 'prismjs/components/prism-json.js';
 import 'prismjs/components/prism-sql.js';
 import 'prismjs/components/prism-yaml.js';
 import 'prismjs/components/prism-powershell.js';
+import { yieldToMain } from '../lib/yield.js';
 
 // Highlight only on request. Prism's load-time auto-highlight (rAF / DOMContentLoaded) reads `manual` when it
 // fires, and the whole module graph below evaluates synchronously before that, so this is early enough.
@@ -41,14 +42,18 @@ function copyText(text) {
   return ok ? Promise.resolve() : Promise.reject(new Error('copy failed'));
 }
 
-/** Wrap each `pre > code` in `.code-block` (language label + copy button) and Prism-highlight it. Idempotent. */
+/**
+ * Wrap each `pre > code` in `.code-block` (language label + copy button) now, then Prism-highlight the blocks one task
+ * each, so a post with many code blocks never blocks input in one piece (TBT). Idempotent.
+ */
 export function enhanceCodeBlocks(root) {
+  const todo = [];
   root.querySelectorAll('pre > code').forEach((code) => {
     const pre = code.parentElement;
     if (pre.parentElement?.classList.contains('code-block')) return;
 
     const lang = /(?:^|\s)language-([\w-]+)/.exec(code.className)?.[1] ?? '';
-    if (lang && Object.hasOwn(Prism.languages, lang)) Prism.highlightElement(code); // unknown -> plain text
+    if (lang && Object.hasOwn(Prism.languages, lang)) todo.push(code); // unknown -> plain text
 
     const wrap = document.createElement('div');
     wrap.className = 'code-block';
@@ -79,4 +84,12 @@ export function enhanceCodeBlocks(root) {
     pre.replaceWith(wrap);
     wrap.append(bar, pre);
   });
+  highlight(todo);
+}
+
+async function highlight(codes) {
+  for (const code of codes) {
+    await yieldToMain();
+    if (code.isConnected) Prism.highlightElement(code); // skipped once the page is gone
+  }
 }

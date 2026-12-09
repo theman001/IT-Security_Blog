@@ -51,14 +51,16 @@ test('reports line numbers', () => {
   assert.equal(v[0].line, 2);
 });
 
-test('tokens.css: light and dark define the same color keys', () => {
+test('tokens.css: light and dark define the same color keys (theme-independent ones live in their own block)', () => {
   const css = readFileSync(new URL('../../src/styles/tokens.css', import.meta.url), 'utf8');
-  const keys = (block) => new Set([...block.matchAll(/(--(?:color|code)-[\w-]+)\s*:/g)].map((m) => m[1]));
+  const keys = (block) => new Set([...block.matchAll(/(--(?:color|code|accent|chip)-[\w-]+)\s*:/g)].map((m) => m[1]));
   const grab = (re) => css.match(re)[1];
   const light = keys(grab(/:root\s*\{([^}]*)\}/));
   const dark = keys(grab(/:root\[data-theme="dark"\]\s*\{([^}]*)\}/));
   const media = keys(grab(/prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)\s*\{([^}]*)\}/));
-  assert.ok(light.size >= 18);
+  assert.ok(light.size >= 14);
+  const shared = keys(grab(/Theme-independent[^\n]*\n:root\s*\{([^}]*)\}/));
+  assert.ok(shared.has('--code-keyword') && [...shared].every((k) => !light.has(k)));
   assert.deepEqual([...dark].sort(), [...light].sort());
   assert.deepEqual([...media].sort(), [...light].sort());
 });

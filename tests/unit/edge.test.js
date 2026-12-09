@@ -3,15 +3,21 @@ import assert from 'node:assert/strict';
 import { isAssetPath, handleBriefing, handlePost, handleCatchAll, handleSitemap, handleRss, handleRobots } from '../../functions/_lib/edge-handlers.js';
 import { renderShell } from '../../functions/_lib/shell.js';
 import { BRIEFING_EMPTY } from '../../src/lib/briefing.js';
+import { siteHeaderHtml } from '../../src/lib/site-header.js';
 
-// Fake HTMLRewriter: records handlers and applies them to a tiny fake <head>/<main>.
+// Fake HTMLRewriter: records handlers and applies them to tiny fake elements (head, main#main, body > header).
 class FakeHR {
   constructor() { this.on_ = []; }
   on(sel, h) { this.on_.push([sel, h]); return this; }
   transform(res) {
-    const out = { removed: [], head: '', main: null };
+    const out = { removed: [], head: '', main: null, inner: {}, attrs: {} };
     for (const [sel, h] of this.on_) {
-      h.element({ remove: () => out.removed.push(sel), onEndTag: (cb) => cb({ before: (s) => (out.head += s) }), setInnerContent: (s) => (out.main = s) });
+      h.element({
+        remove: () => out.removed.push(sel),
+        onEndTag: (cb) => cb({ before: (s) => (out.head += s) }),
+        setInnerContent: (s) => { out.inner[sel] = s; if (sel === 'main#main') out.main = s; },
+        setAttribute: (k, v) => ((out.attrs[sel] ??= {})[k] = v),
+      });
     }
     res.rewrite = out;
     return res;
@@ -37,6 +43,15 @@ test('shell fetched from "/" (not /index.html); status/headers set', async () =>
   assert.equal(r.headers.get('content-type'), 'text/html; charset=utf-8');
   assert.equal(r.headers.get('cache-control'), 'public, max-age=0, s-maxage=60');
   assert.deepEqual(r.rewrite.removed, []); // nothing replaced on a 404 shell
+});
+test('every shell response prerenders the site header for its path (no layout shift when the SPA mounts it)', async () => {
+  const r = await renderShell(mkEnv(), new Request('http://x/posts/tech/a'), {}, FakeHR);
+  assert.deepEqual(r.rewrite.attrs['body > header'], { class: 'site-header' });
+  assert.equal(r.rewrite.inner['body > header'], siteHeaderHtml('/posts/tech/a'));
+  const nf = await handleCatchAll(mk('/nope'), deps(fakeDb()));
+  assert.equal(nf.rewrite.inner['body > header'], siteHeaderHtml('/nope'));
+  const home = await handleCatchAll(mk('/'), deps(fakeDb()));
+  assert.equal(home.rewrite.inner['body > header'], siteHeaderHtml('/'));
 });
 test('200 shell cache header and default tags replaced', async () => {
   const r = await renderShell(mkEnv(), new Request('http://x/'), { headTags: '<title>t</title>' }, FakeHR);
@@ -202,7 +217,7 @@ test('posts: essay prerender has the related card, progress bar and no lead; esc
     rel_slug: 'tech/r', rel_title: '<u>R</u>', rel_description: 'rd', rel_date: '2025-01-01' };
   const r = await handlePost(mk('/posts/essays/x', { params: { slug: ['essays', 'x'] } }), deps(fakeDb([row], [])));
   const m = r.rewrite.main;
-  assert.ok(m.startsWith('<div class="post post--essay">') && m.includes('class="reading-progress"') && m.includes('class="related-card"'));
+  assert.ok(m.startsWith('<div class="post post--essay" data-section="essays" data-accent="essays">') && m.includes('class="reading-progress"') && m.includes('class="related-card"'));
   assert.ok(m.includes('<article class="article essay"></article>') && !m.includes('post-lead'));
   assert.ok(!/<(i|s|u)>/.test(m), m);
 });

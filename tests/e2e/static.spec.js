@@ -333,7 +333,7 @@ test('brand: header shows "TheMan의 Patch Notes" with "IT Blog" as the sub-line
 test('compact header: the nav row spans the full width as five equal cells; desktop keeps the inline nav', async ({ page }) => {
   await mockPosts(page, normal);
   await page.goto('/about');
-  for (const width of [360, 390, 640, 859]) {
+  for (const width of [320, 360, 390, 640, 859]) {
     await page.setViewportSize({ width, height: 800 });
     const g = await page.locator('.site-header__nav').evaluate((nav) => {
       const n = nav.getBoundingClientRect();
@@ -354,4 +354,29 @@ test('compact header: the nav row spans the full width as five equal cells; desk
   await page.setViewportSize({ width: 1100, height: 800 });
   const d = await page.locator('.site-header__nav').evaluate((nav) => ({ w: nav.getBoundingClientRect().width, left: nav.getBoundingClientRect().left }));
   expect(d.w).toBeLessThan(1100 - 100); // desktop: inline, not full-bleed
+});
+
+test('narrow phones (320px): the theme toggle stays on the name row and nav labels keep apart', async ({ page }) => {
+  await mockPosts(page, normal);
+  await page.goto('/about');
+  await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.status === 'loaded' && f.family.includes('JetBrains Mono')))).toBe(true);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 340, 359, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    const g = await page.evaluate(() => {
+      const name = document.querySelector('.site-header__name').getBoundingClientRect();
+      const toggle = document.querySelector('.theme-toggle').getBoundingClientRect();
+      const text = [...document.querySelectorAll('.site-header__nav a')].map((a) => {
+        const r = document.createRange();
+        r.selectNodeContents(a);
+        const t = r.getBoundingClientRect();
+        const c = a.getBoundingClientRect();
+        return { l: t.left, r: t.right, inCell: t.left >= c.left && t.right <= c.right };
+      });
+      return { sameRow: toggle.top < name.bottom, gaps: text.slice(1).map((t, i) => t.l - text[i].r), inCell: text.every((t) => t.inCell) };
+    });
+    expect(g.sameRow, `toggle on the name row @${width}`).toBe(true);
+    expect(Math.min(...g.gaps), `nav label gap @${width}`).toBeGreaterThanOrEqual(6);
+    expect(g.inCell, `nav labels inside their cells @${width}`).toBe(true);
+  }
 });

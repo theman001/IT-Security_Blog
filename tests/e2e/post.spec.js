@@ -32,7 +32,7 @@ test('tech layout: measure, fonts, TOC column, no progress line', async ({ page 
   const m = await measureOf(page, '--measure-tech');
   expect(m.article).toBe(m.probe);
   const f = await art.evaluate((el) => ({ fs: getComputedStyle(el).fontSize, lh: getComputedStyle(el).lineHeight, ff: getComputedStyle(el).fontFamily }));
-  expect(f).toMatchObject({ fs: '16px', lh: '28px' });
+  expect(f).toMatchObject({ fs: '16px', lh: '28.8px' });
   expect(f.ff).toContain('Pretendard');
   // 3 h2 + 1 h3 -> TOC; the 1280px viewport shows the sticky column, not the <details>
   const toc = page.locator(`.post-toc ${TOC}`);
@@ -69,7 +69,7 @@ test('fewer than 3 headings: no TOC, single column', async ({ page }) => {
   await expect(page.locator('details.post-toc-mobile')).toHaveCount(0);
 });
 
-test('essay layout: measure, serif 18px/1.9, no TOC, progress line, pull quote', async ({ page }) => {
+test('essay layout: measure, Pretendard 18px/1.8, no TOC, progress line, pull quote', async ({ page }) => {
   await mockPost(page, [essay]);
   await page.goto(href(essay.post.slug));
   const art = page.locator('.article.essay');
@@ -77,8 +77,8 @@ test('essay layout: measure, serif 18px/1.9, no TOC, progress line, pull quote',
   const m = await measureOf(page, '--measure-essay');
   expect(m.article).toBe(m.probe);
   const f = await art.evaluate((el) => ({ fs: getComputedStyle(el).fontSize, lh: getComputedStyle(el).lineHeight, ff: getComputedStyle(el).fontFamily }));
-  expect(f).toMatchObject({ fs: '18px', lh: '34.2px' });
-  expect(f.ff).toContain('Noto Serif KR');
+  expect(f).toMatchObject({ fs: '18px', lh: '32.4px' });
+  expect(f.ff).toMatch(/^"Pretendard Variable"/);
   await expect(page.locator(TOC)).toHaveCount(0);
   await expect(page.locator('details.post-toc-mobile')).toHaveCount(0);
   await expect(page.locator('.post-lead')).toHaveCount(0);
@@ -534,6 +534,25 @@ test('sidebar: the article column keeps its x position whether or not the sideba
   expect(await left()).toBe(before);
 });
 
+test('sidebar (390px): the collapsed <details> is there before /api/nav answers, so the article does not move down', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockPost(page, [tech]);
+  let release;
+  const gate = new Promise((r) => (release = r));
+  await page.route('**/api/nav', async (route) => { await gate; await route.fallback(); });
+  await page.goto(href(tech.post.slug));
+  await expect(page.locator('.article h2').first()).toBeVisible();
+  // the webfont swap rewraps the title; let it settle first so only the sidebar is measured
+  await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.status === 'loaded' && f.family.includes('Pretendard')))).toBe(true);
+  await page.evaluate(() => document.fonts.ready);
+  const top = () => page.locator('.article').evaluate((el) => el.getBoundingClientRect().top + scrollY);
+  const before = await top();
+  await expect(page.locator('details.post-sidenav-mobile > summary')).toHaveText('카테고리와 글 둘러보기');
+  release();
+  await expect(page.locator('details.post-sidenav-mobile .sidenav')).toBeAttached();
+  expect(await top()).toBe(before);
+});
+
 test('sidebar: below 1280px it is a collapsed <details> above the body; API failure leaves the page working', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 900 });
   await mockPost(page, [tech]);
@@ -611,4 +630,62 @@ test('revision date: shown in the meta line (edge prerender and SPA) only when t
   await mockPost(page, [tech]);
   await page.goto(href(tech.post.slug));
   await expect(page.locator('.post-head .post-meta')).not.toContainText('수정');
+});
+
+test('long tech article: off-screen blocks skip layout (content-visibility) with room for focus rings; code blocks and essays keep normal rendering', async ({ page }) => {
+  await mockPost(page, [tech, essay]);
+  await page.goto(href(tech.post.slug));
+  const cv = (sel) => page.locator(sel).first().evaluate((el) => [getComputedStyle(el).contentVisibility, getComputedStyle(el).overflowClipMargin]);
+  expect(await cv('.article > p')).toEqual(['auto', '8px']); // 2px ring + 4px offset fit inside the 8px clip margin
+  // code blocks render normally: their dark background must be there for contrast checkers (axe saw the page color behind them)
+  expect((await cv('.article > .code-block'))[0]).toBe('visible');
+  await page.goto(href(essay.post.slug));
+  await expect(page.locator('.article.essay')).toBeVisible();
+  expect((await cv('.article.essay > p'))[0]).toBe('visible'); // the reading-progress bar reads scrollHeight
+});
+
+// Long Korean paragraphs, as in real posts, and webfonts that arrive after the jump, as on a real network: the swap
+// rewraps the text above the target, so it changes height.
+async function deepLinkBeforeFonts(page) {
+  const long = Array.from({ length: 10 }, () => '글꼴이 바뀌면 줄바꿈 위치가 달라지고 문단의 높이도 함께 달라지는 긴 한국어 문장이다. '.repeat(6)).join('\n\n');
+  await mockPost(page, [clone(tech, { contentMd: ['하나', '둘', '셋', '넷'].map((h) => `## ${h}\n\n${long}`).join('\n\n') })]);
+  await page.route(/\.woff2(\?|$)/, async (r) => { await new Promise((res) => setTimeout(res, 800)); await r.continue(); });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const top = () => page.evaluate(() => Math.round(document.getElementById('toc-heading-3').getBoundingClientRect().top));
+  await page.goto(`${href(tech.post.slug)}#toc-heading-3`);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+  const margin = await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('toc-heading-3')).scrollMarginTop));
+  await expect.poll(top).toBe(margin);
+  const fontsIn = () => expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.status === 'loaded' && f.family.includes('Pretendard'))), { timeout: 10000 }).toBe(true);
+  return { top, margin, fontsIn };
+}
+
+test('deep link to the last heading lands on it and stays there while the blocks around it render and the webfonts swap in', async ({ page }) => {
+  const { top, margin, fontsIn } = await deepLinkBeforeFonts(page);
+  await fontsIn();
+  await page.waitForTimeout(500);
+  expect(await top()).toBe(margin);
+});
+
+test('deep link: once the reader scrolls, the webfont swap does not pull the page back to the heading', async ({ page }) => {
+  const { top, margin, fontsIn } = await deepLinkBeforeFonts(page);
+  await page.mouse.move(200, 400);
+  await page.mouse.wheel(0, -600);
+  await expect.poll(top).toBeGreaterThan(margin + 300);
+  await fontsIn();
+  await page.waitForTimeout(500);
+  expect(Math.abs((await top()) - margin)).toBeGreaterThan(100);
+});
+
+test('TOC click to the last heading (blocks in between never rendered) lands on it and stays there', async ({ page }) => {
+  await mockPost(page, [tech]);
+  await page.goto(href(tech.post.slug));
+  await expect(page.locator('h1')).toBeVisible();
+  const top = () => page.evaluate(() => Math.round(document.getElementById('toc-heading-3').getBoundingClientRect().top));
+  await page.locator(`.post-toc ${TOC} a`).last().click();
+  await expect(page).toHaveURL(/#toc-heading-3$/);
+  const margin = await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('toc-heading-3')).scrollMarginTop));
+  await expect.poll(top).toBe(margin);
+  await page.waitForTimeout(500);
+  expect(await top()).toBe(margin);
 });

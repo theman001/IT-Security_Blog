@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <style>
-    .bg { fill: #a05000 }
-    .fg { fill: #fbf8f4 }
-    .cut { stroke: #a05000 }
-    .dot { fill: #a05000 }
+    .bg { fill: #2D784D }
+    .fg { fill: #F4F6F1 }
+    .cut { stroke: #2D784D }
+    .dot { fill: #2D784D }
     @media (prefers-color-scheme: dark) {
-      .bg { fill: #eca760 }
-      .fg { fill: #171310 }
-      .cut { stroke: #eca760 }
-      .dot { fill: #eca760 }
+      .bg { fill: #7FD3A0 }
+      .fg { fill: #0F1512 }
+      .cut { stroke: #7FD3A0 }
+      .dot { fill: #7FD3A0 }
     }
   </style>
   <circle class="bg" cx="16" cy="16" r="16"/>
