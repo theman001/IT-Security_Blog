@@ -22,7 +22,7 @@
 ## 2. 캐시 퍼지
 HTML, API, sitemap/rss는 Workers Cache API 래퍼(`functions/_lib/cache.js`)가 엣지에 10분(404/301 일부는 60초) 보관한다(`s-maxage`만으로는 Function 응답이 캐시되지 않는다). 그래서 글을 sync한 뒤 최대 10분 동안 옛 내용이 보일 수 있다. 브라우저에는 `stale-while-revalidate=60`만 나간다. 동작 규칙은 [api.md](api.md#엣지-캐시). 정적 `/assets/*`는 해시 파일명 + `immutable`이라 퍼지할 필요가 없다.
 
-대시보드(메뉴 이름은 확인 필요): Cloudflare -> 해당 도메인(Zone) -> Caching -> Configuration -> Purge Cache -> **Custom Purge**(URL 목록) 또는 **Purge Everything**. 글 하나를 고쳤다면 `/posts/<slug>`(퍼센트 인코딩된 전체 URL), `/`, 해당 섹션(`/tech` 등), `/sitemap.xml`, `/rss.xml`, `/api/posts?...`가 대상이다. 다 모르겠으면 Purge Everything.
+대시보드(메뉴 이름은 확인 필요): Cloudflare -> 해당 도메인(Zone) -> Caching -> Configuration -> Purge Cache -> **Custom Purge**(URL 목록) 또는 **Purge Everything**. 글 하나를 고쳤다면 `/posts/<slug>`(퍼센트 인코딩된 전체 URL), `/`, 해당 섹션(`/tech` 등), 글이 속한 카테고리(`/categories/<경로>`, 첫 HTML에 목록이 들어 있다)와 `?cursor=` 페이지(글을 지우거나 이름을 바꿨다면 해당 목록의 `?cursor=` URL도 대상이라 Purge Everything이 낫다), `/sitemap.xml`, `/rss.xml`, `/api/posts?...`가 대상이다. 다 모르겠으면 Purge Everything.
 
 API (placeholder를 직접 채운다. 토큰은 Zone > Cache Purge 권한만, 저장소·로그에 남기지 않는다):
 ```bash
