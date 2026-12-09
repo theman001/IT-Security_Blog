@@ -15,10 +15,11 @@ export function makeListPage(fixed) {
     async load(params, searchParams) {
       const path = fixed ?? params['*'];
       if (!Object.hasOwn(SECTIONS, path.split('/')[0])) return { notFound: true }; // before any fetch
-      const cursor = searchParams?.get('cursor') || undefined;
+      const cursor = searchParams?.get('cursor') ?? undefined;
+      if (cursor === '') return { notFound: true }; // empty cursor: the edge 404s it too
       try {
         const { categories, posts } = await getListData(path, cursor);
-        return listModel(path, categories, posts);
+        return listModel(path, categories, posts, cursor);
       } catch (err) {
         if (err instanceof ApiError && err.status === 400) return { notFound: true }; // malformed cursor
         throw err;
@@ -54,7 +55,7 @@ export function makeListPage(fixed) {
           async (ev) => {
             if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return; // new tab/window: let the href work
             ev.preventDefault(); // no JS (crawlers): the href loads the next page
-            if (btn.ariaDisabled === 'true') return;
+            if (btn.getAttribute('aria-disabled') === 'true') return;
             box.querySelector('.list-error')?.remove();
             btn.setAttribute('aria-disabled', 'true');
             btn.setAttribute('aria-busy', 'true');

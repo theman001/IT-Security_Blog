@@ -207,6 +207,22 @@ test('a malformed ?cursor= (API 400) shows the not-found view', async ({ page })
   await expect(page.locator('.list-rows')).toHaveCount(0);
 });
 
+test('a cursor page with no rows (past the end) shows the not-found view', async ({ page }) => {
+  await page.route('**/api/categories', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: deep }) }));
+  await page.route('**/api/posts?*', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) }));
+  await page.goto('/categories/tech/security/reversing?cursor=999');
+  await expect(page.locator('#main')).toContainText('페이지를 찾을 수 없습니다');
+  await expect(page.locator('.list-rows')).toHaveCount(0);
+});
+
+test('an empty ?cursor= shows the not-found view without fetching', async ({ page }) => {
+  const calls = await mockList(page, deep, deepPosts);
+  await page.goto('/tech?cursor=');
+  await expect(page.locator('#main')).toContainText('페이지를 찾을 수 없습니다');
+  await expect(page.locator('.list-rows')).toHaveCount(0);
+  expect(calls.filter((c) => c.category)).toEqual([]); // no list fetch (other calls are the shell's)
+});
+
 test('더 보기 failure shows an inline error and retries', async ({ page }) => {
   await mockList(page, deep, deepPosts, { failMoreOnce: true });
   await page.goto('/categories/tech/security/reversing');

@@ -38,6 +38,16 @@ test('listModel: section with no DB row is synthesized', async () => {
   assert.deepEqual(listModel('tech/x', [{ id: 1, name: 'T', path: 'tech', depth: 1, totalPostCount: 0 }], posts), { notFound: true });
 });
 
+test('listModel: a cursor page with no rows is not found; an empty first page is not', async () => {
+  const { listModel } = await import('../../src/lib/list-view.js');
+  const empty = { items: [], nextCursor: null };
+  assert.deepEqual(listModel('essays', [], empty, 'abc'), { notFound: true });
+  assert.deepEqual(listModel('essays', [], empty, ''), { notFound: true });
+  assert.ok(!listModel('essays', [], empty).notFound);
+  assert.ok(!listModel('essays', [], empty, null).notFound);
+  assert.ok(!listModel('essays', [], { items: [post('essays/a')], nextCursor: null }, 'abc').notFound);
+});
+
 test('listView escapes category names and titles', async () => {
   const { listModel, listView } = await import('../../src/lib/list-view.js');
   const cats = [

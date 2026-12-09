@@ -42,9 +42,11 @@ function treeNode(c, kidsOf, cur) {
   return `<li><details${open ? ' open' : ''}><summary>${a}</summary><ul>${kids.map((k) => treeNode(k, kidsOf, cur)).join('')}</ul></details></li>`;
 }
 
-/** `categories` = API items, `posts` = { items, nextCursor }. Returns { notFound: true } or what listView needs. */
-export function listModel(path, categories, posts) {
+/** `categories` = API items, `posts` = { items, nextCursor }, `cursor` = raw `?cursor=` (null/undefined on the first page).
+ * Returns { notFound: true } or what listView needs. A cursor page with no rows (past the end) is not found; an empty first page is not. */
+export function listModel(path, categories, posts, cursor) {
   if (!Object.hasOwn(SECTIONS, path.split('/')[0])) return { notFound: true };
+  if (cursor != null && !posts.items.length) return { notFound: true };
   const list = [...categories];
   const key = path.split('/')[0];
   // A section with no DB row (no folder yet) still exists: synthesize its root so header, crumb, tree and empty state work.

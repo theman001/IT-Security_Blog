@@ -62,8 +62,8 @@ const withCursor = (meta, raw) => {
 };
 // Section and category list: same markup as the SPA page (src/lib/list-view.js) + the payload the SPA reuses once.
 function listPage(ctx, deps, meta, listPath, raw, categories, posts) {
-  const model = listModel(listPath, categories, posts);
-  if (model.notFound || (raw !== null && !posts.items.length)) return notFound(ctx, deps); // unknown path, or a cursor past the end
+  const model = listModel(listPath, categories, posts, raw);
+  if (model.notFound) return notFound(ctx, deps); // unknown path, or a cursor past the end
   const { html } = listView(model);
   const tree = html.includes('class="cat-nav"') ? TREE_SCRIPT : '';
   return page(ctx, deps, withCursor(meta, raw), { noindex: raw !== null, mainHtml: html + tree + inlineData({ path: listPath, cursor: raw, categories, posts }, 'list-data') });
