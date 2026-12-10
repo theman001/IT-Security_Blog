@@ -94,6 +94,8 @@ function vendorList(vendors) {
     li.append(head, cves);
     ul.append(li);
   }
+  // rows (vendor heads + CVE lines) size the list's estimate while it is skipped off screen (article.css)
+  ul.style.setProperty('--rows', String(vendors.length + vendors.reduce((n, v) => n + v.cves.length, 0)));
   return ul;
 }
 

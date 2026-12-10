@@ -100,6 +100,12 @@ test('daily format: one section per area, chips, news lists, AI boxes, vulnerabi
   await expect(vendors.nth(1).locator('.b-cve')).toHaveCount(1); // vendor and CVE on one line
   await expect(vendors.nth(1).locator('.b-vendor__n')).toHaveCount(0);
   await expect(vendors.nth(1).locator('.b-cve__desc')).toHaveText('종료 경로의 use-after-free');
+  // a skipped vendor list is estimated from its rows (vendor heads + CVE lines), not one small block: links in a long list
+  // would otherwise overflow onto the blocks below (Lighthouse target-size flagged the footer links)
+  const list = vul.locator('.b-vendors').first();
+  const rows = (await list.locator('.b-vendor').count()) + (await list.locator('.b-cve').count());
+  expect(await list.evaluate((el) => el.style.getPropertyValue('--rows'))).toBe(String(rows));
+  expect(await list.evaluate((el) => getComputedStyle(el).containIntrinsicBlockSize)).toBe(`auto ${rows * 40}px`);
   await expect(vul.locator('.b-ai summary')).toHaveText('AI 요약 · 인사이트');
 
   // ransomware

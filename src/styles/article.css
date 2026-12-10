@@ -49,6 +49,16 @@
   .article:not(.essay) > .b-sec {
     content-visibility: visible;
   }
+  /* a briefing vendor list runs to thousands of px: its estimate follows its row count (--rows, briefing-layout.js) and
+     errs on the long side, or the rows of a skipped list overflow its small box onto the blocks and links below */
+  .article:not(.essay) > .b-sec > .b-vendors {
+    contain-intrinsic-block-size: auto calc(var(--rows) * var(--space-10));
+  }
+  @media (max-width: 640px) {
+    .article:not(.essay) > .b-sec > .b-vendors {
+      contain-intrinsic-block-size: auto calc(var(--rows) * var(--space-14));
+    }
+  }
 }
 .article h2,
 .article h3,
