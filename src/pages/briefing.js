@@ -39,7 +39,6 @@ const navHtml = ({ prev, next }) => {
       : '<span></span>';
   return `<nav class="post-nav" aria-label="이전·다음 브리핑">
   ${link(prev, 'prev', '이전 브리핑')}
-  <span></span>
   ${link(next, 'next', '다음 브리핑')}
 </nav>`;
 };
@@ -77,7 +76,7 @@ export default {
     if (toc.count < TOC_MIN) return;
     // two copies, as on posts: <details> below 1200px, sticky column at >= 1200px
     article.insertAdjacentHTML('beforebegin', `<details class="post-toc-mobile"><summary>${TOC_LABEL}</summary>${toc.html}</details>`);
-    article.parentElement.insertAdjacentHTML('afterend', `<aside class="post-toc">${toc.html}</aside>`);
+    article.parentElement.insertAdjacentHTML('afterend', `<aside class="post-toc"><div class="post-toc__box">${toc.html}</div></aside>`);
     for (const nav of root.querySelectorAll('.post-toc-mobile nav, .post-toc nav')) cleanups.push(observeToc(article, nav));
   },
 

@@ -1,54 +1,58 @@
 import '../styles/article.css';
 import '../styles/post.css';
-import { ApiError, getPost, getNav } from '../lib/api.js';
+import { ApiError, getPost } from '../lib/api.js';
 import { escapeHtml as e } from '../lib/escape.js';
 import { categoryHref, postHref } from '../lib/urls.js';
-import { TOC_MIN, postLayoutHtml, sectionOfSlug } from '../lib/post-header.js';
+import { TOC_LABEL, TOC_MIN, postLayoutHtml, sectionOfSlug } from '../lib/post-header.js';
 import { buildToc, observeToc } from '../components/toc.js';
 import { relatedByHtml } from '../components/related-card.js';
 import { SECTIONS } from '../content/sections.js';
-import { sidenavHtml } from '../components/sidenav.js';
+import { supportBoxHtml } from '../components/support-box.js';
+import { enterHead } from '../lib/motion.js';
 import { mountNotFound, notFoundView } from './not-found.js';
 import { yieldToMain } from '../lib/yield.js';
 import { takeServerBody } from '../lib/server-body.js';
 
 let cleanups = [];
 
-// Left column (>= 1280px) / collapsible list (below): all sections' categories and posts, the current section open. Filled after first render;
-// both are reserved in the first HTML (empty .post-sidenav column, collapsed .post-sidenav-mobile) so the body never shifts.
-function mountSideNav(root, slug) {
-  const side = root.querySelector('.post-sidenav');
-  if (!side) return () => {};
-  let dead = false;
-  getNav()
-    .then((data) => {
-      if (dead || !side.isConnected) return;
-      const html = sidenavHtml(data, slug);
-      side.innerHTML = html;
-      root.querySelector('.post-sidenav-mobile')?.insertAdjacentHTML('beforeend', html);
-      const nav = side.querySelector('.sidenav');
-      const cur = nav?.querySelector('[aria-current="page"]');
-      if (cur) nav.scrollTop = Math.max(0, cur.offsetTop - nav.clientHeight / 2); // keep the current post in view inside the sticky list
-    })
-    .catch(() => root.querySelector('.post-sidenav-mobile')?.remove()); // the sidebar is optional: the page works without it
-  return () => {
-    dead = true;
-  };
-}
-
-const navHtml = ({ prev, next }, slug, essay) => {
+// End of the post: prev/next cards side by side, a link to the whole category, the support box
+const navHtml = ({ prev, next }, post, essay) => {
   const word = essay ? '사유' : '글';
-  const link = (p, rel, label) =>
+  const card = (p, rel, label) =>
     p
       ? `<a class="post-nav__${rel}" rel="${rel}" data-link href="${e(postHref(p.slug))}"><span class="post-nav__label">${label}</span><span class="post-nav__title">${e(p.title)}</span></a>`
       : '<span></span>';
-  const up = slug.split('/').slice(0, -1).join('/');
+  const path = post.categoryPath || sectionOfSlug(post.slug);
+  const name = path.includes('/') ? post.categoryName ?? path.split('/').pop() : SECTIONS[path]?.title ?? path;
   return `<nav class="post-nav" aria-label="이전·다음 ${word}">
-  ${link(prev, 'prev', `이전 ${word}`)}
-  <a class="post-nav__list" data-link href="${e(up ? categoryHref(up) : '/')}">목록</a>
-  ${link(next, 'next', `다음 ${word}`)}
-</nav>`;
+  ${card(prev, 'prev', `<span aria-hidden="true">← </span>이전 ${word}`)}
+  ${card(next, 'next', `다음 ${word}<span aria-hidden="true"> →</span>`)}
+</nav>
+<p class="post-all"><a data-link href="${e(categoryHref(path))}">${e(name)} 글 모두 보기</a></p>
+${supportBoxHtml()}`;
 };
+
+// Reading progress: a fixed line at the top, scaled to how far the page is read
+function mountProgress(bar) {
+  let raf = 0;
+  const update = () => {
+    raf = 0;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.transform = `scaleX(${max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0})`;
+  };
+  const onScroll = () => {
+    raf ||= requestAnimationFrame(update);
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+  update();
+  return () => {
+    removeEventListener('scroll', onScroll);
+    removeEventListener('resize', onScroll);
+    cancelAnimationFrame(raf);
+    bar.remove();
+  };
+}
 
 export default {
   async load(params) {
@@ -82,7 +86,7 @@ export default {
       html: postLayoutHtml(post, {
         related,
         bodyHtml: data.bodyHtml,
-        tailHtml: `${essay ? '' : relatedByHtml(relatedBy, (sec) => SECTIONS[sec]?.title)}\n${navHtml(data, post.slug, essay)}`,
+        tailHtml: `${essay ? '' : relatedByHtml(relatedBy, (sec) => SECTIONS[sec]?.title)}\n${navHtml(data, post, essay)}`,
       }),
     };
   },
@@ -93,42 +97,30 @@ export default {
       return;
     }
     const article = root.querySelector('.article');
+    enterHead(root.querySelector('.post-head'));
     data.enhanceCodeBlocks(article);
     cleanups.push(data.hydrateLinkCards(article), data.enableVideoEmbeds(article), data.enableImageZoom(article));
-    cleanups.push(mountSideNav(root, data.post.slug));
-
     const bar = root.querySelector('.reading-progress');
-    if (bar) {
-      let raf = 0;
-      const update = () => {
-        raf = 0;
-        const max = document.documentElement.scrollHeight - innerHeight;
-        bar.style.width = `${max > 0 ? Math.min(100, Math.max(0, (scrollY / max) * 100)) : 0}%`;
-      };
-      const onScroll = () => { raf ||= requestAnimationFrame(update); };
-      addEventListener('scroll', onScroll, { passive: true });
-      addEventListener('resize', onScroll);
-      update();
-      cleanups.push(() => {
-        removeEventListener('scroll', onScroll);
-        removeEventListener('resize', onScroll);
-        cancelAnimationFrame(raf);
-        bar.remove();
-      });
-      return; // essays have no table of contents
-    }
+    if (bar) cleanups.push(mountProgress(bar));
+    if (sectionOfSlug(data.post.slug) === 'essays') return; // essays have no table of contents
 
     const toc = buildToc(article);
+    // "#" link on each heading, shown on hover/focus (after buildToc, which reads the heading text)
+    for (const h of article.querySelectorAll('h2[id], h3[id]')) {
+      h.insertAdjacentHTML('beforeend', `<a class="heading-anchor" href="#${e(h.id)}" aria-label="이 절 링크">#</a>`);
+    }
     const slot = root.querySelector('.post-toc-mobile'); // reserved by postLayoutHtml for the same headings, so the body does not move
     if (toc.count < TOC_MIN) {
       slot?.remove();
       return;
     }
-    const body = article.parentElement;
-    // two copies: the <details> shows below 1200px, the sticky column at >= 1200px (CSS hides the other)
+    // two copies: the <details> up to 1040px, the sticky column above (CSS hides the other)
     slot?.insertAdjacentHTML('beforeend', toc.html);
-    // the sticky column is a child of .post (grid column spanning from the breadcrumb down), not of the body
-    body.insertAdjacentHTML('afterend', `<aside class="post-toc">${toc.html}</aside>`);
+    // the column is a child of .post (grid column 2, spanning from the crumb down), not of the body
+    article.parentElement.insertAdjacentHTML(
+      'afterend',
+      `<aside class="post-toc"><div class="post-toc__box"><p class="post-toc__label" aria-hidden="true">${TOC_LABEL}</p>${toc.html}<a class="post-toc__top" href="#top">↑ 맨 위로</a></div></aside>`,
+    );
     for (const nav of root.querySelectorAll('.post-toc-mobile nav, .post-toc nav')) cleanups.push(observeToc(article, nav));
   },
 

@@ -2,16 +2,26 @@
 
 .article {
   max-width: var(--measure-tech);
+  font-size: var(--text-17-5);
   line-height: var(--leading-body);
+  color: var(--color-body);
+}
+.post-body > .article {
+  max-width: none; /* the post grid sets the column */
 }
 .article.essay {
   max-width: var(--measure-essay);
   font-size: var(--text-lg);
   line-height: var(--leading-body);
 }
+@media (max-width: 640px) {
+  .article {
+    font-size: var(--text-16-5);
+  }
+}
 
 .article > * + * {
-  margin-top: var(--space-4);
+  margin-top: var(--space-4-5);
 }
 /* Long tech posts and briefings: blocks off screen skip layout and paint, so the first layout and the webfont relayout
    cost the visible part, not the whole page (TBT). Paint containment clips at the block edge: the clip margin keeps the
@@ -25,11 +35,25 @@
     overflow-clip-margin: var(--space-2);
   }
 }
+.article h2,
+.article h3,
+.article h4,
+.article h5,
+.article h6 {
+  color: var(--color-fg);
+}
 .article h2 {
-  margin-top: var(--space-12);
+  margin-top: var(--space-14);
+  font-size: var(--text-25);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-heading);
 }
 .article h3 {
-  margin-top: var(--space-8);
+  margin-top: var(--space-9);
+  font-size: var(--text-19);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-snug);
 }
 .article h4,
 .article h5,
@@ -40,25 +64,82 @@
 .article h2,
 .article h3,
 .article h4 {
-  scroll-margin-top: var(--space-16);
+  scroll-margin-top: calc(var(--header-height) + var(--space-6));
+}
+/* Tech/trends posts and briefings (not essays, not the static pages): two-digit h2 numbers (01, 02, ...) in the margin of a hanging indent; the number is
+   decoration, kept out of the accessible name ("/ ''"). */
+.post-body > .article:not(.essay) {
+  counter-reset: h2;
+}
+.post-body > .article:not(.essay) h2 {
+  counter-increment: h2;
+  padding-left: var(--space-8);
+  text-indent: calc(-1 * var(--space-8));
+}
+.post-body > .article:not(.essay) h2::before {
+  content: counter(h2, decimal-leading-zero);
+  content: counter(h2, decimal-leading-zero) / "";
+  display: inline-block;
+  width: var(--space-8);
+  text-indent: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  color: var(--color-fg-muted);
+}
+/* "#" link (post.js), shown on hover/focus. It takes no width (headings keep the room it needs on the right), so adding it
+   after the server-painted body does not rewrap a heading. */
+.article h2:has(.heading-anchor),
+.article h3:has(.heading-anchor) {
+  padding-right: var(--space-6);
+}
+.article .heading-anchor {
+  display: inline-block;
+  width: 0;
+  text-indent: 0;
+  position: relative;
+  left: var(--space-2);
+  color: var(--color-fg-muted);
+  font-weight: var(--weight-regular);
+  text-decoration: none;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease);
+}
+.article h2:hover .heading-anchor,
+.article h3:hover .heading-anchor,
+.article .heading-anchor:focus-visible {
+  opacity: 1;
 }
 
 .article ul,
 .article ol {
-  padding-left: var(--space-6);
+  padding-left: var(--space-5);
 }
 .article li + li {
-  margin-top: var(--space-1);
+  margin-top: var(--space-1-5);
 }
 .article li > ul,
 .article li > ol {
-  margin-top: var(--space-1);
+  margin-top: var(--space-1-5);
+}
+.article li::marker {
+  color: var(--color-fg-muted);
+}
+.article strong {
+  color: var(--color-fg);
+  font-weight: var(--weight-title);
 }
 
 .article a {
   color: var(--color-accent);
   text-decoration: underline;
+  text-decoration-thickness: var(--hairline);
   text-underline-offset: var(--space-1);
+}
+.article a:hover {
+  text-decoration-thickness: calc(2 * var(--hairline));
 }
 
 .article hr {
@@ -75,14 +156,15 @@
   border-radius: var(--radius-sm);
 }
 
-/* blockquote: quiet callout (tech/trends) */
+/* blockquote: memo box (tech/trends, briefings) */
 .article blockquote {
   margin-left: 0;
   margin-right: 0;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-5);
   background: var(--color-surface);
-  color: var(--color-fg-muted);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-16);
+  line-height: var(--leading-base);
 }
 .article blockquote > * + * {
   margin-top: var(--space-2);
@@ -99,37 +181,44 @@
   line-height: var(--leading-tight);
 }
 
-/* tables: horizontal rules only, wrapper scrolls on narrow screens */
+/* tables: outer border with round corners, the wrapper scrolls on narrow screens */
 .table-wrap {
   overflow-x: auto;
+  border: var(--border);
+  border-radius: var(--radius-lg);
 }
 .article table {
   border-collapse: collapse;
   width: 100%;
-  font-size: var(--text-sm);
+  font-size: var(--text-15);
+  line-height: var(--leading-normal);
 }
 .article th,
 .article td {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2-5) var(--space-3-5);
   text-align: left;
   vertical-align: top;
   border: 0;
 }
-.article thead th {
-  border-bottom: var(--border);
-  font-weight: var(--weight-bold);
+.article thead {
+  background: var(--color-surface);
 }
-.article table {
+.article thead th {
+  font-weight: var(--weight-semibold);
+  color: var(--color-fg);
+}
+.article tr + tr,
+.article tbody tr {
   border-top: var(--border);
-  border-bottom: var(--border);
 }
 
 /* inline code */
 .article :not(pre) > code {
-  padding: 0 var(--space-1);
+  padding: var(--hairline) var(--space-1-5);
   background: var(--color-surface);
   border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
 }
 
 /* code block chrome */
@@ -138,23 +227,17 @@
   background: var(--code-bg);
   color: var(--code-fg);
   border: var(--code-border);
-  border-radius: var(--radius-md);
-}
-@media (min-width: 1024px) {
-  .article .code-block {
-    width: calc(100% + var(--space-12));
-    max-width: calc(100vw - var(--space-8));
-  }
+  border-radius: var(--radius-lg);
 }
 .code-block__bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  padding: var(--space-1-5) var(--space-2) var(--space-1-5) var(--space-4);
   border-bottom: var(--code-border);
-  font-family: var(--font-body);
-  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+  font-size: var(--text-12-5);
   color: var(--code-comment);
 }
 .code-block__lang {
@@ -163,17 +246,15 @@
   display: flex;
   align-items: center;
   min-height: var(--space-8);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
 }
 .code-block__copy {
   min-width: var(--space-12);
   min-height: var(--space-8);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-2-5);
   background: transparent;
   color: var(--code-fg);
-  border: var(--code-border);
-  border-radius: var(--radius-sm);
+  border: 0;
+  border-radius: var(--radius-md);
   font: inherit;
   cursor: pointer;
   transition: background var(--duration-fast) var(--ease),
@@ -188,7 +269,7 @@
 }
 .code-block pre {
   margin: 0;
-  padding: var(--space-4);
+  padding: var(--space-4) var(--space-4-5);
   overflow-x: auto;
   white-space: pre;
   word-wrap: normal;
@@ -253,41 +334,40 @@
   font-style: italic;
 }
 
-/* TOC */
+/* TOC (post.js: sticky column and collapsed box; briefing.js) */
 nav[aria-label="이 글의 목차"] ol {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-sm);
-}
-nav[aria-label="이 글의 목차"] li {
+  font-size: var(--text-14);
+  line-height: var(--leading-normal);
   border-left: var(--border);
-}
-nav[aria-label="이 글의 목차"] li.toc-h3 {
-  padding-left: var(--space-4);
 }
 nav[aria-label="이 글의 목차"] a {
   display: block;
-  padding: var(--space-1) var(--space-3);
+  margin-left: calc(-1 * var(--hairline));
+  padding: var(--space-1) 0 var(--space-1) var(--space-3-5);
+  border-left: calc(2 * var(--hairline)) solid transparent;
   color: var(--color-fg-muted);
   text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
+}
+nav[aria-label="이 글의 목차"] li.toc-h3 a {
+  padding-left: var(--space-7);
 }
 nav[aria-label="이 글의 목차"] a:hover {
   color: var(--color-fg);
 }
 nav[aria-label="이 글의 목차"] a[aria-current="true"] {
   color: var(--color-fg);
-  font-weight: var(--weight-medium);
-  box-shadow: calc(-1 * var(--space-1)) 0 0 var(--color-accent);
+  font-weight: var(--weight-semibold);
+  border-left-color: var(--color-accent);
 }
-@media (min-width: 1200px) {
-  nav[aria-label="이 글의 목차"] {
-    margin-top: var(--space-2); /* first line level with the sidebar's first row */
-    position: sticky;
-    top: var(--space-8);
-    width: var(--toc-width);
-    max-height: calc(100vh - var(--space-16));
-    overflow-y: auto;
+@media (prefers-reduced-motion: reduce) {
+  nav[aria-label="이 글의 목차"] a,
+  .article .heading-anchor {
+    transition: none;
   }
 }
 

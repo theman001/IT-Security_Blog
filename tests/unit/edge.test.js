@@ -282,7 +282,7 @@ test('posts: raw HTML body -> empty article without the marker, payload kept', a
 test('posts: the body comes with the code-block chrome and, with >= 3 h2/h3, the reserved mobile TOC', async () => {
   const row = { id: 1, title: 'T', slug: 'tech/a', date: '2026-01-02', description: 'd', body_head: null, reading_minutes: 1, category_id: null, tags: [], content_md: '## a\n\n## b\n\n### c\n\n```js\nx\n```', category_name: null, category_path: null };
   const m = (await handlePost(mk('/posts/tech/a', { params: { slug: ['tech', 'a'] } }), deps(fakeDb([row], [])))).rewrite.main;
-  assert.ok(m.includes('<details class="post-toc-mobile"><summary>이 글의 목차</summary></details><article class="article" data-prerendered><h2 id="toc-heading-0">a</h2>'), m.slice(0, 200));
+  assert.ok(m.includes('<details class="post-toc-mobile"><summary>목차</summary></details><article class="article" data-prerendered><h2 id="toc-heading-0">a</h2>'), m.slice(0, 200));
   assert.ok(m.includes('<div class="code-block"><div class="code-block__bar"><span class="code-block__lang">js</span></div><pre><code class="language-js">x\n</code></pre></div>'));
 });
 

@@ -119,7 +119,7 @@ for (const [width, height] of [[390, 844], [820, 1180], [1280, 720]]) {
       expect(await page.locator('.article .code-block__copy').count()).toBe(0); // still the server page
       release();
       await expect(page.locator('.article .code-block__copy')).toHaveCount(2);
-      await expect(page.locator('.post-sidenav-mobile .sidenav')).toHaveCount(1);
+      expect(await page.locator('.article h2 .heading-anchor').count()).toBe(await page.locator('.article h2').count()); // mount ran in full
       await settled(page);
       const after = await tops(page, Object.keys(before.view).map(Number));
       near(after, before, `${width}x${height}`, scrolled);

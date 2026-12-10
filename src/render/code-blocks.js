@@ -20,7 +20,7 @@ import { yieldToMain } from '../lib/yield.js';
 // fires, and the whole module graph below evaluates synchronously before that, so this is early enough.
 Prism.manual = true;
 
-const COPIED_MS = 1800;
+const COPIED_MS = 1600;
 
 function copyText(text) {
   if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
@@ -74,8 +74,8 @@ export function enhanceCodeBlocks(root) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'code-block__copy';
-    btn.textContent = 'Copy';
-    btn.setAttribute('aria-live', 'polite'); // screen readers announce "Copied!" without a layout change
+    btn.textContent = '복사';
+    btn.setAttribute('aria-live', 'polite'); // screen readers announce "복사됨" without a layout change
 
     let timer;
     btn.addEventListener('click', async () => {
@@ -84,9 +84,9 @@ export function enhanceCodeBlocks(root) {
       } catch {
         return; // permission denied etc.: keep the label as-is
       }
-      btn.textContent = 'Copied!';
+      btn.textContent = '복사됨';
       clearTimeout(timer);
-      timer = setTimeout(() => (btn.textContent = 'Copy'), COPIED_MS);
+      timer = setTimeout(() => (btn.textContent = '복사'), COPIED_MS);
     });
     bar.append(btn);
   });

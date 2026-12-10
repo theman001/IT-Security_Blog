@@ -34,6 +34,7 @@
   --text-12: 0.75rem;
   --text-12-5: 0.78125rem; /* 12.5px counts */
   --text-13: 0.8125rem;
+  --text-13-5: 0.84375rem; /* tags */
   --text-14: 0.875rem;
   --text-14-5: 0.90625rem; /* 14.5px chips */
   --text-15: 0.9375rem;
@@ -117,7 +118,9 @@
   --hairline: 1px;
   --measure-tech: 72ch;
   --measure-essay: 60ch;
-  --toc-width: 14rem;
+  --toc-width: 13.75rem; /* 220px post table of contents */
+  --post-width: 43.75rem; /* 700px post column */
+  --progress: 0.1875rem; /* 3px reading progress line */
   --home-hero: 44.25rem; /* 708px home title block */
   --home-aside: 18.75rem; /* 300px home sidebar */
   --day-col: 5.25rem; /* 84px home date column */
