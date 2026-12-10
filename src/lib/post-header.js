@@ -36,10 +36,7 @@ export function postHeaderHtml(post, { section }) {
 const tagsHtml = (tags) =>
   tags?.length ? `<p class="post-tags">${tags.map((t) => `<span class="post-tag">${e(t)}</span>`).join(' ')}</p>` : '';
 
-// Collapsed date list of the briefing page (src/lib/briefing.js), reserved in the first HTML and filled after the API call.
-export const sidenavMobileSlot = (label) => `<details class="post-sidenav-mobile"><summary>${label}</summary></details>`;
-
-// Collapsed table of contents up to 1040px, reserved the same way (post.mount fills it) when the body has TOC_MIN headings
+// Collapsed table of contents up to 1040px, reserved in the first HTML (post.mount fills it) when the body has TOC_MIN headings
 // for buildToc (src/components/toc.js counts h2[id], h3[id]). Every rendered heading carries its toc-heading-N id: the edge
 // writes it first; the browser pipeline adds it last, after any attribute a raw-HTML heading kept.
 export const TOC_MIN = 3;

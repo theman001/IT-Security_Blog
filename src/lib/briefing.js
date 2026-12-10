@@ -1,6 +1,6 @@
 // Daily briefing helpers shared by the SPA and the edge (functions/). Pure: no DOM, no CSS, no browser globals.
 import { escapeHtml as e } from './escape.js';
-import { sidenavMobileSlot } from './post-header.js';
+import { longDate, weekday } from './dates.js';
 
 export const BRIEFING_EMPTY = '아직 브리핑이 없습니다.';
 export const BRIEFING_LABEL = 'Briefing';
@@ -23,22 +23,30 @@ export const briefingTitle = (date) => {
 
 export const briefingHref = (date) => (date ? `/briefing/${date}` : '/briefing');
 
-export const BRIEFING_SIDENAV_LABEL = '브리핑 날짜';
+export const BRIEFING_DAYS_LABEL = '브리핑 날짜';
+export const BRIEFING_DAYS_MOBILE = '다른 날짜 보기';
 
-/** Same 3-column grid as a tech post: empty sidenav, header, body, then the caller's tail. */
+const INFO_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
+
+/**
+ * Date column (filled after /api/briefings) + header, the collapsed date list for narrow screens (reserved here, so the
+ * body never moves when the dates arrive), the body, then the caller's tail. The edge sends it with an empty body.
+ */
 export function briefingLayoutHtml(b, { bodyHtml = '', tailHtml = '' } = {}) {
-  return `<div class="post post--tech post--briefing">
-<div class="post-sidenav"></div>
-<header class="post-head">
-  <p class="post-crumb"><a data-link href="/briefing">${BRIEFING_LABEL}</a></p>
-  <h1 class="post-title">${e(briefingTitle(b.date))}</h1>
-  <p class="post-meta"><time datetime="${e(b.date)}">${e(b.date)}</time></p>
-  <p class="post-lead">${BRIEFING_NOTE}</p>
+  return `<div class="briefing">
+<div class="b-days"></div>
+<div class="b-main">
+<header class="b-head">
+  <p class="b-crumb"><a data-link href="/briefing">${BRIEFING_NAME}</a></p>
+  <h1 class="b-title">${e(briefingTitle(b.date))}</h1>
+  <p class="b-date"><time datetime="${e(b.date)}">${e(longDate(b.date))} ${e(weekday(b.date))}</time></p>
+  <p class="b-note">${INFO_ICON}<span>${BRIEFING_NOTE}</span></p>
 </header>
-${sidenavMobileSlot(BRIEFING_SIDENAV_LABEL)}
+<details class="b-days-mobile"><summary>${BRIEFING_DAYS_MOBILE}</summary></details>
 <div class="post-body">
   <article class="article">${bodyHtml}</article>
 </div>
 ${tailHtml}
+</div>
 </div>`;
 }

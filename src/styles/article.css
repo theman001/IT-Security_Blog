@@ -67,12 +67,16 @@
   scroll-margin-top: calc(var(--header-height) + var(--space-6));
 }
 /* Tech/trends posts and briefings (not essays, not the static pages): two-digit h2 numbers (01, 02, ...) in the margin of a hanging indent; the number is
-   decoration, kept out of the accessible name ("/ ''"). */
+   decoration, kept out of the accessible name ("/ ''"). A briefing h2 sits in its own <section> (briefing-layout.js), and
+   the section is the one that counts: content-visibility's style containment would restart a counter set inside it. */
 .post-body > .article:not(.essay) {
   counter-reset: h2;
 }
-.post-body > .article:not(.essay) h2 {
+.post-body > .article:not(.essay) > h2,
+.post-body > .article:not(.essay) > .b-sec {
   counter-increment: h2;
+}
+.post-body > .article:not(.essay) h2 {
   padding-left: var(--space-8);
   text-indent: calc(-1 * var(--space-8));
 }

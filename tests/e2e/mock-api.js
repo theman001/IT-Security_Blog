@@ -62,8 +62,8 @@ const NOT_FOUND = '{"error":{"code":"not_found","message":"Not found"}}';
  * prev = the next older date in the list, next = the next newer one. A date outside the list -> 404 (so is latest when `empty`); `fail` -> 500.
  * `content` overrides the fixture body markdown. Returns the request pathnames of the detail calls.
  */
-export async function mockBriefings(page, { fail = false, empty = false, content } = {}) {
-  const dates = empty ? [] : fixture('briefings').map((d) => d.date);
+export async function mockBriefings(page, { fail = false, empty = false, content, dates: list } = {}) {
+  const dates = empty ? [] : list ?? fixture('briefings').map((d) => d.date);
   const body = content ?? readJson('briefing-detail').content;
   const calls = [];
   const json = (route, status, data) => route.fulfill({ status, contentType: 'application/json', body: typeof data === 'string' ? data : JSON.stringify(data) });

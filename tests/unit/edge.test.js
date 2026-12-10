@@ -345,7 +345,7 @@ test('briefing: dated (also with trailing slash) -> 200 noindex, canonical /brie
     assert.ok(noindex(r), p);
     assert.ok(r.rewrite.head.includes('href="http://x/briefing/2026-12-02"'), p);
     assert.ok(r.rewrite.main.includes('id="briefing-data"'), p);
-    assert.ok(r.rewrite.main.includes('post--briefing'), p);
+    assert.ok(r.rewrite.main.includes('<div class="briefing">'), p);
     assert.equal(r.rewrite.main.split('</script>').length, 2); // only the closing tag of the data script
     assert.ok(r.rewrite.main.includes('\\u003c/script>\\u003cx>'));
   }
