@@ -52,8 +52,8 @@
   }
 }
 
-/* About: the section list (links /tech …) and the contact list (link /rss.xml) are row lists. about.md only adds the
-   links; each row is one link stretched over the row, with an arrow (↗ for links that open a new tab). */
+/* About: the section list (links /tech …) and the contact list (link /rss.xml) are row lists, picked by their links;
+   each row is one link stretched over the row, with an arrow (↗ for links that open a new tab). */
 .static-page ul:has(a[href="/tech"]),
 .static-page ul:has(a[href="/rss.xml"]) {
   margin-top: var(--space-3);
@@ -76,7 +76,6 @@
 .static-page ul:has(a[href="/tech"]) > li a,
 .static-page ul:has(a[href="/rss.xml"]) > li a {
   color: var(--color-fg);
-  font-weight: var(--weight-medium);
   text-decoration: none;
 }
 .static-page ul:has(a[href="/tech"]) > li:hover a,
@@ -116,11 +115,17 @@
   -webkit-mask-image: var(--icon-external);
   mask-image: var(--icon-external);
 }
-/* sections: a dot in the section color (essays: a ring), the name on its own line, the description below */
+/* sections: a dot in the section color (essays: a ring); "기술 Tech" (English name muted), the description below */
 .static-page ul:has(a[href="/tech"]) > li {
   padding-left: calc(var(--space-1) + var(--dot) + var(--space-3-5));
-  font-size: var(--text-15);
   color: var(--color-fg-muted);
+}
+.static-page ul:has(a[href="/tech"]) > li > p {
+  margin: 0;
+}
+.static-page ul:has(a[href="/tech"]) > li > p + p {
+  margin-top: var(--space-0-5);
+  font-size: var(--text-15);
 }
 .static-page ul:has(a[href="/tech"]) > li::before {
   content: "";
@@ -133,28 +138,18 @@
   border-radius: 50%;
   background: var(--section-color);
 }
-.static-page li:has(> strong > a[href="/tech"]) {
+.static-page li:has(> p > strong > a[href="/tech"]) {
   --section-color: var(--accent-tech);
 }
-.static-page li:has(> strong > a[href="/trends"]) {
+.static-page li:has(> p > strong > a[href="/trends"]) {
   --section-color: var(--accent-trends);
 }
-.static-page li:has(> strong > a[href="/essays"]) {
+.static-page li:has(> p > strong > a[href="/essays"]) {
   --section-color: var(--accent-essays);
 }
-.static-page li:has(> strong > a[href="/essays"])::before {
+.static-page li:has(> p > strong > a[href="/essays"])::before {
   background: transparent;
   box-shadow: inset 0 0 0 calc(1.5 * var(--hairline)) var(--section-color);
-}
-.static-page ul:has(a[href="/tech"]) > li > strong:first-child {
-  display: block;
-  margin-bottom: var(--space-0-5);
-  font-size: var(--text-17);
-  font-weight: var(--weight-title);
-  color: var(--color-fg);
-}
-.static-page ul:has(a[href="/tech"]) > li > strong:first-child a {
-  font-weight: inherit;
 }
 /* contacts: the bold label in a narrow column on the left */
 .static-page ul:has(a[href="/rss.xml"]) > li {
@@ -169,6 +164,11 @@
   font-size: var(--text-14);
   font-weight: var(--weight-regular);
   line-height: calc(var(--text-17) * var(--leading-normal)); /* one content line tall: the label sits on the first line */
+  color: var(--color-fg-muted);
+}
+/* the line under the contact rows */
+.static-page ul:has(a[href="/rss.xml"]) + p {
+  font-size: var(--text-14-5);
   color: var(--color-fg-muted);
 }
 

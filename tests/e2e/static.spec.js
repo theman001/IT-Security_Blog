@@ -25,6 +25,11 @@ test('/about renders the markdown inside .article with title About', async ({ pa
   await expect(ext).toHaveCount(2);
   for (const a of await ext.all()) { await expect(a).toHaveAttribute('target', '_blank'); await expect(a).toHaveAttribute('rel', /noopener/); }
   await expect(page.locator('#main .article')).not.toContainText('TODO');
+  // design copy (owner decision 2026-12-10): "기술 Tech" rows, short contact values, the support note under the list
+  await expect(page.locator('#main .article a[href="/tech"]')).toHaveText('기술');
+  await expect(page.locator('#main .article a[href="https://litt.ly/theman"]')).toHaveText('커피 한 잔으로 응원하기');
+  await expect(page.locator('#main .article a[href="/briefing"]')).toHaveText('브리핑');
+  await expect(page.locator('#main .article ul:has(a[href="/rss.xml"]) + p')).toHaveText('후원은 전적으로 자유이며, 글을 읽는 데 아무 조건도 없습니다.');
   expect(dialog).toBe(false);
 });
 
@@ -331,7 +336,7 @@ test('About v2: 640px column, section and contact lists are rows; a click anywhe
   const art = page.locator('#main .article.static-page');
   expect(await art.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(640);
   expect(await art.locator('h1').evaluate((el) => getComputedStyle(el).fontSize)).toBe('36px');
-  const dot = (path) => art.locator(`li:has(> strong > a[href="${path}"])`).evaluate((li) => {
+  const dot = (path) => art.locator(`li:has(> p > strong > a[href="${path}"])`).evaluate((li) => {
     const s = getComputedStyle(li, '::before');
     return { bg: s.backgroundColor, ring: s.boxShadow };
   });
@@ -354,7 +359,7 @@ test('About v2: 640px column, section and contact lists are rows; a click anywhe
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await art.locator('h1').evaluate((el) => getComputedStyle(el).fontSize)).toBe('28px');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await art.locator('li:has(> strong > a[href="/trends"])').click({ position: { x: 200, y: 30 } });
+  await art.locator('li:has(> p > strong > a[href="/trends"])').click({ position: { x: 200, y: 30 } });
   await expect(page).toHaveURL('/trends');
 });
 
