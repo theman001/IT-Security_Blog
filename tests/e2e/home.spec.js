@@ -73,6 +73,8 @@ test('feed: every recent post (the featured essay too), grouped by date with MM.
   await expect(e.locator('.post-entry__mins')).toHaveText(`${posts[0].readingMinutes}분`);
   await expect(e.locator('h3 a')).toHaveText('글 0');
   await expect(entries(page).nth(2)).toHaveAttribute('data-section', 'essays');
+  // date groups off screen skip layout (TBT: the feed is most of the first layout)
+  expect(await first.evaluate((el) => getComputedStyle(el).contentVisibility)).toBe('auto');
 });
 
 test('a section-root category is not shown as a sub-category', async ({ page }) => {

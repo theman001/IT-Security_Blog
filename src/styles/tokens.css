@@ -30,7 +30,6 @@
   --font-logo: "JetBrains Mono", var(--font-body); /* Hangul in the brand name falls back to Pretendard */
 
   /* type scale v2: named after the px size in the spec (root 16px) */
-  --text-12: 0.75rem;
   --text-12-5: 0.78125rem; /* 12.5px counts */
   --text-13: 0.8125rem;
   --text-13-5: 0.84375rem; /* tags */

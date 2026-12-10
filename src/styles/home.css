@@ -196,6 +196,15 @@ a.home-brief:hover {
   grid-template-columns: var(--day-col) minmax(0, 1fr);
   column-gap: var(--space-6);
 }
+/* The feed is most of the home's first layout (TBT): date groups off screen skip layout and paint until they come near,
+   like the blocks of a long article (article.css; the clip margin keeps focus rings whole). Estimate: about 2.5 entries. */
+@supports (overflow-clip-margin: var(--space-2)) {
+  .home-day {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc(6 * var(--space-16));
+    overflow-clip-margin: var(--space-2);
+  }
+}
 .home-day__date {
   margin: 0;
   padding-top: calc(var(--space-5) + var(--space-0-5));

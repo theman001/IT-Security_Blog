@@ -39,10 +39,15 @@
    Not on essays: their reading-progress bar reads scrollHeight, which settles only as the blocks render.
    Not on code blocks: contrast checkers (axe, Lighthouse) read a skipped block's dark background as the page color. */
 @supports (overflow-clip-margin: var(--space-2)) {
-  .article:not(.essay) > :not(.code-block) {
+  .article:not(.essay) > :not(.code-block),
+  .article:not(.essay) > .b-sec > :not(.code-block) {
     content-visibility: auto;
     contain-intrinsic-block-size: auto calc(2 * var(--space-16)); /* ~ the median block (142px at 390px): far estimates shift content as blocks render during fast scrolling */
     overflow-clip-margin: var(--space-2);
+  }
+  /* a briefing area (briefing-layout.js) is only a wrapper: its blocks skip, not the area (the first area is long) */
+  .article:not(.essay) > .b-sec {
+    content-visibility: visible;
   }
 }
 .article h2,
@@ -78,7 +83,8 @@
 }
 /* Tech/trends posts and briefings (not essays, not the static pages): two-digit h2 numbers (01, 02, ...) in the margin of a hanging indent; the number is
    decoration, kept out of the accessible name ("/ ''"). A briefing h2 sits in its own <section> (briefing-layout.js), and
-   the section is the one that counts: content-visibility's style containment would restart a counter set inside it. */
+   the section is the one that counts: the h2's content-visibility (style containment) would restart a counter set inside
+   the section. */
 .post-body > .article:not(.essay) {
   counter-reset: h2;
 }

@@ -109,10 +109,16 @@ test('daily format: one section per area, chips, news lists, AI boxes, vulnerabi
   // emoji only leave headings and box labels
   for (const t of await page.locator('.article h2, .article h3, .b-ai summary').allTextContents()) expect(t).not.toMatch(EMOJI);
 
+  // off-screen blocks skip layout block by block inside each area, not area by area (the first area is long: TBT)
+  const cv = (sel) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).contentVisibility);
+  expect(await cv('.article > .b-sec')).toBe('visible');
+  expect(await cv('.b-sec > .b-items')).toBe('auto');
+
   // chip -> section heading below the sticky header (blocks skipped by content-visibility are revealed first)
-  await chips.nth(1).click();
+  await chips.nth(3).click();
   await expect(page).toHaveURL(/#/);
-  await expect.poll(() => page.locator('.b-sec > h2').nth(1).evaluate((h) => Math.round(h.getBoundingClientRect().top))).toBe(84);
+  await expect.poll(() => page.locator('.b-sec > h2').nth(3).evaluate((h) => Math.round(h.getBoundingClientRect().top))).toBe(84);
+  expect(await page.locator('.b-sec').first().locator('.b-items').evaluate((el) => el.style.contentVisibility)).toBe('visible');
 });
 
 test('another shape stays as rendered: unknown h3 parts, lists without links, bodies without h2', async ({ page }) => {

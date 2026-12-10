@@ -119,7 +119,13 @@ const byHash = (hash) => {
 // content-visibility (article.css) keeps blocks that were never on screen at an estimated height. Render the blocks
 // above an anchor target before jumping to it, or they settle after the jump and pull the target off screen.
 function revealAbove(el) {
-  for (let b = el?.closest('.article > *'); b; b = b.previousElementSibling) b.style.contentVisibility = 'visible';
+  const art = el?.closest('.article');
+  if (!art) return;
+  // the skipped blocks (article.css): the article's children, and in a briefing the blocks of each area
+  for (const b of art.querySelectorAll(':scope > *, :scope > .b-sec > *')) {
+    if (el.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) break; // past the target (an ancestor precedes it)
+    b.style.contentVisibility = 'visible';
+  }
 }
 
 // A reload in the middle of a server-rendered post: the browser restored the scroll before the SPA took over, and the swap
