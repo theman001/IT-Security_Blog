@@ -27,7 +27,7 @@ test('tech post: body and headings Pretendard, code and logo JetBrains Mono, UI 
   await expect(page.locator('h1')).toHaveText(tech.post.title);
   expect(await ff(page.locator('.article'))).toMatch(/^"Pretendard Variable"/);
   expect(await ff(page.locator('h1'))).toMatch(/^"Pretendard Variable"/);
-  expect(await ff(page.locator('.site-header__title'))).toMatch(/^"JetBrains Mono"/);
+  expect(await ff(page.locator('.site-header__name'))).toMatch(/^"JetBrains Mono"/);
   expect(await ff(page.locator('pre code').first())).toMatch(/^"JetBrains Mono"/);
   expect(await ff(page.locator('body'))).toMatch(/^"Pretendard Variable"/);
 });

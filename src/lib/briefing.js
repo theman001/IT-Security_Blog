@@ -4,6 +4,7 @@ import { sidenavMobileSlot } from './post-header.js';
 
 export const BRIEFING_EMPTY = '아직 브리핑이 없습니다.';
 export const BRIEFING_LABEL = 'Briefing';
+export const BRIEFING_NAME = '브리핑'; // shown in the menu and the crumb (BRIEFING_LABEL stays the English page title)
 export const BRIEFING_DESCRIPTION = '국내외 보안 뉴스, 보안 공지, 취약점, 랜섬웨어 동향을 하루 한 번 정리한 브리핑.';
 // AI disclosure under the title (owner decision 2026-12-04); the body is an AI summary of public RSS feeds.
 export const BRIEFING_NOTE = 'AI가 공개 RSS 피드를 요약해 자동으로 올리는 브리핑입니다. 중요한 내용은 원문에서 확인해 주세요.';

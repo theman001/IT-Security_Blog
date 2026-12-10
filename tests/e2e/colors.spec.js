@@ -13,7 +13,7 @@ const tokenIn = (page, sel, token) =>
   }, token);
 const LABEL = { tech: '기술', trends: '동향', essays: '사유' };
 
-test('post pages take their section accent (links, active nav, focus ring); other pages keep the default', async ({ page }) => {
+test('post pages take their section accent (links, focus ring); the current menu item is the foreground color; other pages keep the default', async ({ page }) => {
   const { tech, essay } = await mockSite(page);
   await page.goto(postHref(tech.post.slug));
   await expect(page.locator('.post-crumb a').first()).toBeVisible();
@@ -21,7 +21,8 @@ test('post pages take their section accent (links, active nav, focus ring); othe
   const techAccent = await tokenIn(page, 'body', '--accent-tech');
   // v2 palette: the tech color is the default accent (DESIGN.md)
   await expect(page.locator('.post-crumb a').first()).toHaveCSS('color', techAccent);
-  await expect(page.locator('.site-header__nav a[aria-current="page"]')).toHaveCSS('color', techAccent);
+  const fg = await tokenIn(page, 'body', '--color-fg');
+  await expect(page.locator('.site-header__nav a[aria-current="page"]')).toHaveCSS('color', fg);
   await page.locator('.post-crumb a').first().focus();
   await expect(page.locator('.post-crumb a').first()).toHaveCSS('outline-color', techAccent);
 
@@ -29,11 +30,10 @@ test('post pages take their section accent (links, active nav, focus ring); othe
   await expect(page.locator('.article.essay')).toBeVisible();
   const essayAccent = await tokenIn(page, 'body', '--accent-essays');
   expect(await tokenIn(page, '.post', '--color-accent')).toBe(essayAccent);
-  await expect(page.locator('.site-header__nav a[aria-current="page"]')).toHaveCSS('color', essayAccent);
+  await expect(page.locator('.site-header__nav a[aria-current="page"]')).toHaveCSS('color', fg);
 
   await page.goto('/');
   await expect(page.locator('.home-lead__title')).toBeVisible();
-  await expect(page.locator('.site-header__nav a[aria-current="page"]')).toHaveCSS('color', base);
   expect(await tokenIn(page, '#main', '--color-accent')).toBe(base);
 });
 

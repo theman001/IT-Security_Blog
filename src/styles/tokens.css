@@ -28,7 +28,6 @@
   --font-display: var(--font-body); /* titles and headings; essays switch it to --font-essay-title ([data-section] below) */
   --font-essay-title: "Gowun Batang", serif;
   --font-definition: "Definition Serif", var(--font-essay-title);
-  --font-support: "Cafe24 Syongsyong", var(--font-body);
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --font-logo: "JetBrains Mono", var(--font-body); /* Hangul in the brand name falls back to Pretendard */
 
@@ -138,6 +137,8 @@
   --duration-base: 200ms;
   --duration-enter: 420ms; /* list items rising in */
   --stagger: 25ms; /* delay between list items */
+  --duration-spin: 360ms; /* theme icon turn */
+  --rise: 0.625rem; /* how far list items rise in */
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -160,6 +161,13 @@
   --code-fg: #D9D2BA;
   --code-comment: #9E987F;
   --code-rule: #2A281E;
+}
+
+/* narrow screens: 18px side padding */
+@media (max-width: 640px) {
+  :root {
+    --page-pad: var(--space-4-5);
+  }
 }
 
 /* OS dark when no explicit theme is chosen */

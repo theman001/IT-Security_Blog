@@ -85,12 +85,12 @@ test('code blocks get Prism highlighting and the copy button, as on posts', asyn
   await expect(page.locator('.article .code-block .token').first()).toBeVisible();
 });
 
-test('320px: all five header links fit the viewport', async ({ page }) => {
+test('320px: all four menu links fit the viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/briefing');
   await expect(page.locator('h1')).toBeVisible();
   const rights = await page.locator('.site-header__nav a').evaluateAll((as) => as.map((a) => a.getBoundingClientRect().right));
-  expect(rights).toHaveLength(5);
+  expect(rights).toHaveLength(4);
   for (const r of rights) expect(r).toBeLessThanOrEqual(320);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

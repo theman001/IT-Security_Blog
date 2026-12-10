@@ -9,19 +9,19 @@ test.beforeEach(async ({ page }) => {
 const activeIs = (page, sel) => page.evaluate((s) => document.activeElement?.matches(s), sel);
 const SITE = 'TheMan의 Patch Notes';
 
-test('keyboard: Tab order is skip link, site name, support widget, nav links (Home first), theme toggle; Enter on skip link focuses #main', async ({ page }) => {
+test('keyboard: Tab order is skip link, site name, menu links, theme toggle; Enter on skip link focuses #main', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.home-lead')).toBeVisible();
   const stops = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 7; i++) {
     await page.keyboard.press('Tab');
     stops.push(await page.evaluate(() => {
       const a = document.activeElement;
       return a.classList.contains('skip-link') ? 'skip' : a.classList.contains('theme-toggle') ? 'toggle' : a.getAttribute('href');
     }));
   }
-  expect(stops).toEqual(['skip', '/', 'https://litt.ly/theman', '/', '/tech', '/trends', '/essays', '/briefing', 'toggle']);
-  for (let i = 0; i < 8; i++) await page.keyboard.press('Shift+Tab'); // toggle -> nav -> support widget -> name -> skip link
+  expect(stops).toEqual(['skip', '/', '/tech', '/trends', '/essays', '/briefing', 'toggle']);
+  for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+Tab'); // toggle -> menu -> name -> skip link
   expect(await activeIs(page, '.skip-link')).toBe(true);
   await page.keyboard.press('Enter');
   expect(await activeIs(page, '#main')).toBe(true);

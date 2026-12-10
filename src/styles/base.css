@@ -107,8 +107,7 @@ a:hover {
 button {
   transition: transform var(--duration-fast) var(--ease);
 }
-button:not(:disabled):active,
-.support-widget:active {
+button:not(:disabled):active {
   transform: scale(0.97);
 }
 
