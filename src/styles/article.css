@@ -88,7 +88,7 @@
   letter-spacing: 0;
   color: var(--color-fg-muted);
 }
-/* "#" link (post.js), shown on hover/focus. It takes no width (headings keep the room it needs on the right), so adding it
+/* "#" link (post.js, mouse only), shown on hover. It takes no width (headings keep the room it needs on the right), so adding it
    after the server-painted body does not rewrap a heading. */
 .article h2:has(.heading-anchor),
 .article h3:has(.heading-anchor) {
@@ -108,8 +108,7 @@
   transition: opacity var(--duration-fast) var(--ease);
 }
 .article h2:hover .heading-anchor,
-.article h3:hover .heading-anchor,
-.article .heading-anchor:focus-visible {
+.article h3:hover .heading-anchor {
   opacity: 1;
 }
 

@@ -109,10 +109,7 @@ try {
   check('/api/link-preview: private url -> 400, url in no post -> 404 (real DB lookup, nothing fetched)',
     (await lp('http://127.0.0.1/')).r.status === 400 && (await lp(`https://example.org/not-in-any-post-${Date.now()}`)).r.status === 404);
   const nav = await get('/api/nav');
-  const navJson = nav.r.status === 200 ? JSON.parse(nav.t) : {};
-  check('/api/nav -> {categories, posts[{slug,title}]} for every section, without bodies',
-    Array.isArray(navJson.categories) && Array.isArray(navJson.posts) && navJson.posts.every((p) => Object.keys(p).sort().join() === 'slug,title'),
-    `${nav.r.status}`);
+  check('/api/nav (removed with the post sidebar) -> JSON 404', nav.r.status === 404 && nav.t.includes('"error"'), `${nav.r.status}`);
   const about = await get('/about');
   check('/about has the prerendered body', about.t.includes('<article class="article static-page" data-prerendered>') && about.t.includes('<h1 id="toc-heading-0">About</h1>'), about.t.slice(about.t.indexOf('<main'), about.t.indexOf('<main') + 200));
   const [contact, privacy] = [await get('/contact'), await get('/privacy')];

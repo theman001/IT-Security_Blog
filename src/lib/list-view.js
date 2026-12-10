@@ -5,9 +5,6 @@ import { listMetaHtml, postEntryHtml } from '../components/post-card.js';
 import { SECTIONS } from '../content/sections.js';
 
 export const LIST_LIMIT = 20;
-// The edge (functions/_lib/edge-handlers.js) still imports this for its old tree script, which it emits only when
-// the markup has a `.cat-nav` disclosure; the v2 tree has none, so nothing uses it at runtime.
-export const LIST_DESKTOP = '(min-width: 64em)';
 export const LIST_END = '<p class="list-end">이 목록의 마지막 글이에요.</p>';
 const nameOf = (c) => SECTIONS[c.path]?.title ?? c.name; // section roots in Korean
 const cur = (c, path) => (c.path === path ? ' aria-current="page"' : '');

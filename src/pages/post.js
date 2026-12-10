@@ -14,6 +14,7 @@ import { yieldToMain } from '../lib/yield.js';
 import { takeServerBody } from '../lib/server-body.js';
 
 let cleanups = [];
+const SUPPORT_TEXT = '이 글이 도움이 됐다면 커피 한 잔으로 응원해 주세요.';
 
 // End of the post: prev/next cards side by side, a link to the whole category, the support box
 const navHtml = ({ prev, next }, post, essay) => {
@@ -29,7 +30,7 @@ const navHtml = ({ prev, next }, post, essay) => {
   ${card(next, 'next', `다음 ${word}<span aria-hidden="true"> →</span>`)}
 </nav>
 <p class="post-all"><a data-link href="${e(categoryHref(path))}">${e(name)} 글 모두 보기</a></p>
-${supportBoxHtml()}`;
+${supportBoxHtml(SUPPORT_TEXT)}`;
 };
 
 // Reading progress: a fixed line at the top, scaled to how far the page is read
@@ -105,9 +106,10 @@ export default {
     if (sectionOfSlug(data.post.slug) === 'essays') return; // essays have no table of contents
 
     const toc = buildToc(article);
-    // "#" link on each heading, shown on hover/focus (after buildToc, which reads the heading text)
+    // "#" link on each heading, shown on hover, for mouse users only: hidden from screen readers and Tab, so a heading's
+    // name stays its text (keyboard users have the TOC). After buildToc, which reads the heading text.
     for (const h of article.querySelectorAll('h2[id], h3[id]')) {
-      h.insertAdjacentHTML('beforeend', `<a class="heading-anchor" href="#${e(h.id)}" aria-label="이 절 링크">#</a>`);
+      h.insertAdjacentHTML('beforeend', `<a class="heading-anchor" href="#${e(h.id)}" aria-hidden="true" tabindex="-1">#</a>`);
     }
     const slot = root.querySelector('.post-toc-mobile'); // reserved by postLayoutHtml for the same headings, so the body does not move
     if (toc.count < TOC_MIN) {

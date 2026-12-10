@@ -311,6 +311,10 @@
 .post > .support-box {
   margin-top: var(--space-8);
 }
+.post > .support-box .support-box__text {
+  color: var(--color-body);
+  font-weight: var(--weight-regular);
+}
 @media (max-width: 640px) {
   .post-nav {
     gap: var(--space-2);

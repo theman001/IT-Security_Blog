@@ -1,7 +1,7 @@
 import { json, fail } from './http.js';
 import { decodeSlug } from './slug.js';
 import { decodeCursor } from './cursor.js';
-import { listPosts, getPost, listCategories, getCategoryPosts, getNav, listBriefings, getBriefing } from './queries.js';
+import { listPosts, getPost, listCategories, getCategoryPosts, listBriefings, getBriefing } from './queries.js';
 import { isBriefingDate } from '../../src/lib/briefing.js';
 
 const SECTIONS = ['tech', 'trends', 'essays'];
@@ -48,9 +48,6 @@ export const handlePosts = (ctx, deps) =>
     }
     return json(await listPosts(db(), { section, category, limit, cursor }));
   });
-
-// GET /api/nav -> { categories, posts: [{slug,title}] } for the post-page sidebar (all sections)
-export const handleNav = (ctx, deps) => guarded(ctx, deps, async (_url, _parts, db) => json(await getNav(db())));
 
 export const handleCategories = (ctx, deps) =>
   guarded(ctx, deps, async (_url, parts, db) => {

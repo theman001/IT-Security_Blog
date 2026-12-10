@@ -1,13 +1,4 @@
 /* Post entries (home feed, lists, 404). Tokens only. */
-/* post/briefing header meta line (post-header.js, briefing.js) */
-.post-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--color-fg-muted);
-}
-
 /* Entry: the title link covers the whole entry (::after), meta line above, 2-line excerpt below */
 .post-entry {
   position: relative;

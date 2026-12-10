@@ -47,7 +47,7 @@ test('tech layout: 700px column, 17.5px body, sticky TOC column, progress line',
   await expect(page.locator('.post-lead')).toHaveText(tech.post.description);
 });
 
-test('h2 numbers (01, 02, ...) are CSS only; every h2/h3 gets a "#" link shown on hover', async ({ page }) => {
+test('h2 numbers (01, 02, ...) are CSS only; every h2/h3 gets a mouse-only "#" link shown on hover', async ({ page }) => {
   await mockPost(page, [tech]);
   await page.goto(href(tech.post.slug));
   const h2 = page.locator('.article h2');
@@ -55,6 +55,11 @@ test('h2 numbers (01, 02, ...) are CSS only; every h2/h3 gets a "#" link shown o
   expect(await page.locator('.article .heading-anchor').count()).toBe(await page.locator('.article :is(h2, h3)[id]').count());
   expect(await h2.nth(1).evaluate((h) => getComputedStyle(h, '::before').content)).toContain('counter(h2, decimal-leading-zero)');
   const anchor = h2.first().locator('.heading-anchor');
+  // hidden from screen readers and Tab: the heading's accessible name is just its text
+  await expect(anchor).toHaveAttribute('aria-hidden', 'true');
+  await expect(anchor).toHaveAttribute('tabindex', '-1');
+  const text = await h2.first().evaluate((h) => h.firstChild.textContent.trim());
+  await expect(page.getByRole('heading', { level: 2, name: text, exact: true })).toHaveCount(1);
   await expect(anchor).toHaveCSS('opacity', '0');
   await h2.first().hover();
   await expect(anchor).toHaveCSS('opacity', '1');
@@ -195,7 +200,7 @@ test('prev / next cards and "모두 보기" hrefs round-trip the encoding', asyn
   await expect(nav.locator('a[rel="next"] .post-nav__label')).toHaveText('다음 글 →');
   await expect(nav.locator('a[rel="next"]')).toHaveAttribute('href', '/posts/tech/security/next%26two');
   await expect(page.getByRole('link', { name: 'security 글 모두 보기' })).toHaveAttribute('href', '/categories/tech/security');
-  await expect(page.locator('.post > .support-box')).toBeVisible();
+  await expect(page.locator('.post > .support-box .support-box__text')).toHaveText('이 글이 도움이 됐다면 커피 한 잔으로 응원해 주세요.');
   // side by side, also on a phone
   await page.setViewportSize({ width: 390, height: 844 });
   const [p, n] = await Promise.all([nav.locator('a[rel="prev"]').boundingBox(), nav.locator('a[rel="next"]').boundingBox()]);

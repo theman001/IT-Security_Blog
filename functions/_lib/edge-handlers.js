@@ -10,7 +10,7 @@ import { SECTIONS } from './sections.js';
 import { escapeHtml } from '../../src/lib/escape.js';
 import { SITE_TAGLINE } from '../../src/lib/site.js';
 import { decodeCursor } from './cursor.js';
-import { LIST_DESKTOP, LIST_LIMIT, listModel, listView } from '../../src/lib/list-view.js';
+import { LIST_LIMIT, listModel, listView } from '../../src/lib/list-view.js';
 import { HOME_BRIEFINGS_LIMIT, HOME_QUERIES, homeHtml, homeModel } from '../../src/lib/home-view.js';
 import { DEFAULT_DESCRIPTION, SITE, buildRss, buildSitemap, headTagsHtml, metaTags, pageMeta, siteOrigin } from './seo.js';
 
@@ -68,8 +68,6 @@ const degraded = (ctx, deps, meta, e, heading, extra) => {
   return page(ctx, deps, meta, { ...heading, ...extra, cache: 'none' });
 };
 
-// Edge-only: open the category tree on desktop before first paint (the SPA does it in section.js).
-const TREE_SCRIPT = `<script>(d=>{if(d&&matchMedia('${LIST_DESKTOP}').matches)d.open=true})(document.querySelector('#main .cat-nav'))</script>`;
 // `?cursor=` raw value (null on the first page) and its decoded form (null when absent or invalid).
 const cursorOf = (url) => { const raw = url.searchParams.get('cursor'); return { raw, cursor: raw === null ? null : decodeCursor(raw) }; };
 // A cursor page is its own URL, but never indexed.
@@ -83,8 +81,7 @@ function listPage(ctx, deps, meta, listPath, raw, categories, posts) {
   const model = listModel(listPath, categories, posts, raw);
   if (model.notFound) return notFound(ctx, deps); // unknown path, or a cursor past the end
   const { html } = listView(model);
-  const tree = html.includes('class="cat-nav"') ? TREE_SCRIPT : '';
-  return page(ctx, deps, withCursor(meta, raw), { noindex: raw !== null, mainHtml: html + tree + inlineData({ path: listPath, cursor: raw, categories, posts }, 'list-data') });
+  return page(ctx, deps, withCursor(meta, raw), { noindex: raw !== null, mainHtml: html + inlineData({ path: listPath, cursor: raw, categories, posts }, 'list-data') });
 }
 
 // A post's <main>: the layout with the body (code-block chrome included), or an empty article when the body cannot be
