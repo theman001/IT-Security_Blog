@@ -68,11 +68,12 @@ export function listView({ cat, byPath, cats, posts }) {
   const root = byPath.get(cat.path.split('/')[0]);
   const tree = root && kidsOf(root).length > 0; // any section with subcategories gets the tree (same layout for tech/trends)
   const title = isSection ? sec.title : cat.name;
+  const desc = isSection ? sec.description : cat.description; // sub-categories: _category.md description (may be null)
   const html = `<div class="list-page${tree ? ' list-page--tree' : ''}">
   <header class="list-head">
     ${crumbsHtml(cat, byPath)}
     <h1 class="list-title">${e(title)}</h1>
-    ${isSection ? `<p class="list-desc">${e(sec.description)}</p>` : ''}
+    ${desc ? `<p class="list-desc">${e(desc)}</p>` : ''}
     <p class="list-count">${e(cat.totalPostCount)}개의 글</p>
   </header>
   ${tree ? `<aside class="list-side"><details class="cat-nav"><summary>카테고리</summary><nav aria-label="카테고리"><ul class="cat-tree">${treeNode(root, kidsOf, cat.path)}</ul></nav></details></aside>` : ''}
