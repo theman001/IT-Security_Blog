@@ -15,25 +15,33 @@ import { takeServerBody } from '../lib/server-body.js';
 
 let cleanups = [];
 const SUPPORT_TEXT = '이 글이 도움이 됐다면 커피 한 잔으로 응원해 주세요.';
+const ESSAY_SUPPORT_TEXT = '이 글이 생각할 거리가 됐다면 커피 한 잔으로 응원해 주세요.';
 
-// End of the post: prev/next cards side by side, a link to the whole category, the support box
-const navHtml = ({ prev, next }, post, essay) => {
-  const word = essay ? '사유' : '글';
+// End of an essay: "다음 사유" = the essay written just before this one (the API's prev, older), the essay list, support
+const essayEndHtml = ({ prev }) => `<div class="essay-end">
+${prev ? `<nav class="essay-next" aria-label="다음 사유"><a data-link href="${e(postHref(prev.slug))}"><span class="essay-next__label">다음 사유</span><span class="essay-next__title">${e(prev.title)}</span></a></nav>` : ''}
+<p class="essay-list"><a data-link href="${e(categoryHref('essays'))}">목록</a></p>
+</div>
+${supportBoxHtml(ESSAY_SUPPORT_TEXT)}`;
+
+// End of a post: prev/next cards side by side, a link to the whole category, the support box
+const navHtml = ({ prev, next }, post) => {
   const card = (p, rel, label) =>
     p
       ? `<a class="post-nav__${rel}" rel="${rel}" data-link href="${e(postHref(p.slug))}"><span class="post-nav__label">${label}</span><span class="post-nav__title">${e(p.title)}</span></a>`
       : '<span></span>';
   const path = post.categoryPath || sectionOfSlug(post.slug);
   const name = path.includes('/') ? post.categoryName ?? path.split('/').pop() : SECTIONS[path]?.title ?? path;
-  return `<nav class="post-nav" aria-label="이전·다음 ${word}">
-  ${card(prev, 'prev', `<span aria-hidden="true">← </span>이전 ${word}`)}
-  ${card(next, 'next', `다음 ${word}<span aria-hidden="true"> →</span>`)}
+  return `<nav class="post-nav" aria-label="이전·다음 글">
+  ${card(prev, 'prev', '<span aria-hidden="true">← </span>이전 글')}
+  ${card(next, 'next', '다음 글<span aria-hidden="true"> →</span>')}
 </nav>
 <p class="post-all"><a data-link href="${e(categoryHref(path))}">${e(name)} 글 모두 보기</a></p>
 ${supportBoxHtml(SUPPORT_TEXT)}`;
 };
 
-// Reading progress: a fixed line at the top, scaled to how far the page is read
+// Reading progress: a fixed line at the top, scaled to how far the page is read. The page also grows without a scroll
+// (blocks skipped by content-visibility take their real height on screen, webfonts rewrap): the post's size counts too.
 function mountProgress(bar) {
   let raf = 0;
   const update = () => {
@@ -44,10 +52,13 @@ function mountProgress(bar) {
   const onScroll = () => {
     raf ||= requestAnimationFrame(update);
   };
+  const ro = new ResizeObserver(onScroll);
+  ro.observe(bar.parentElement);
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', onScroll);
   update();
   return () => {
+    ro.disconnect();
     removeEventListener('scroll', onScroll);
     removeEventListener('resize', onScroll);
     cancelAnimationFrame(raf);
@@ -87,7 +98,7 @@ export default {
       html: postLayoutHtml(post, {
         related,
         bodyHtml: data.bodyHtml,
-        tailHtml: `${essay ? '' : relatedByHtml(relatedBy, (sec) => SECTIONS[sec]?.title)}\n${navHtml(data, post, essay)}`,
+        tailHtml: essay ? essayEndHtml(data) : `${relatedByHtml(relatedBy, (sec) => SECTIONS[sec]?.title)}\n${navHtml(data, post)}`,
       }),
     };
   },

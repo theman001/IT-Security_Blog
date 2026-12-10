@@ -10,13 +10,23 @@
   max-width: none; /* the post grid sets the column */
 }
 .article.essay {
-  max-width: var(--measure-essay);
-  font-size: var(--text-lg);
-  line-height: var(--leading-body);
+  max-width: none; /* the essay column (post.css) sets the width */
+  font-family: var(--font-essay);
+  font-size: var(--text-19);
+  line-height: var(--leading-essay);
+}
+.article.essay > * + * {
+  margin-top: var(--space-7);
 }
 @media (max-width: 640px) {
   .article {
     font-size: var(--text-16-5);
+  }
+  .article.essay {
+    font-size: var(--text-17-5);
+  }
+  .article.essay > * + * {
+    margin-top: var(--space-6);
   }
 }
 
@@ -173,15 +183,21 @@
   margin-top: var(--space-2);
 }
 
-/* essay pull quote: accent rule only here */
-.essay blockquote {
-  padding: 0 0 0 var(--space-6);
+/* essay pull quote: one centered sentence, larger, no box */
+.article.essay > blockquote {
+  margin-block: var(--space-8);
+  padding: var(--space-2) 0;
   background: none;
-  border-left: var(--space-1) solid var(--color-accent);
   border-radius: 0;
   color: var(--color-fg);
-  font-size: var(--text-xl);
-  line-height: var(--leading-tight);
+  font-size: var(--text-22);
+  line-height: var(--leading-loose);
+  text-align: center;
+}
+@media (max-width: 640px) {
+  .article.essay > blockquote {
+    font-size: var(--text-21);
+  }
 }
 
 /* tables: outer border with round corners, the wrapper scrolls on narrow screens */

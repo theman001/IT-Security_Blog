@@ -11,18 +11,6 @@ const TOC = 'nav[aria-label="이 글의 목차"]';
 const clone = (fx, post, rest = {}) => ({ ...fx, ...rest, post: { ...fx.post, ...post } });
 const nextTech = clone(tech, { slug: 'tech/security/next&two', title: '다음 글 제목' });
 
-// measure token as px, resolved with the article's own font (ch depends on it)
-const measureOf = (page, token) =>
-  page.evaluate((t) => {
-    const a = document.querySelector('.article');
-    const probe = document.createElement('div');
-    probe.style.maxWidth = `var(${t})`;
-    a.append(probe);
-    const px = getComputedStyle(probe).maxWidth;
-    probe.remove();
-    return { probe: px, article: getComputedStyle(a).maxWidth };
-  }, token);
-
 test('tech layout: 700px column, 17.5px body, sticky TOC column, progress line', async ({ page }) => {
   await mockPost(page, [tech]);
   await page.goto(href(tech.post.slug));
@@ -90,35 +78,63 @@ test('fewer than 3 headings: no TOC, single column', async ({ page }) => {
   await expect(page.locator('details.post-toc-mobile')).toHaveCount(0);
 });
 
-test('essay layout: measure, Pretendard 18px/1.8, no TOC, progress line, pull quote', async ({ page }) => {
+test('essay layout: centered 640px column, ring + 사유, serif 42px title, "날짜 · N분" + short rule, serif 19px/2.0 body, centered pull quote, no TOC', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
   await mockPost(page, [essay]);
   await page.goto(href(essay.post.slug));
   const art = page.locator('.article.essay');
   await expect(art).toBeVisible();
-  const m = await measureOf(page, '--measure-essay');
-  expect(m.article).toBe(m.probe);
+  const col = await page.locator('.post--essay').boundingBox();
+  expect(Math.round(col.width)).toBe(640);
+  expect(Math.abs(col.x + col.width / 2 - 640)).toBeLessThan(2); // centered in the viewport
+  const crumb = page.locator('.post-crumb');
+  await expect(crumb.locator('a')).toHaveText(['사유']); // section only, even with a category
+  await expect(crumb.locator('a')).toHaveAttribute('href', '/essays');
+  expect(await crumb.locator('.dot').evaluate((d) => getComputedStyle(d).backgroundColor)).toBe('rgba(0, 0, 0, 0)'); // a ring
+  const h1 = page.locator('h1.post-title');
+  expect(await h1.evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).textAlign, getComputedStyle(el).fontFamily])).toEqual(['42px', 'center', '"Gowun Batang", serif']);
+  await expect(page.locator('.post-info')).toHaveText('2026년 11월 20일 · 7분');
+  expect(await page.locator('.post-head').evaluate((el) => getComputedStyle(el, '::after').width)).toBe('32px');
   const f = await art.evaluate((el) => ({ fs: getComputedStyle(el).fontSize, lh: getComputedStyle(el).lineHeight, ff: getComputedStyle(el).fontFamily }));
-  expect(f).toMatchObject({ fs: '18px', lh: '33.3px' });
-  expect(f.ff).toMatch(/^"Pretendard Variable"/);
+  expect(f).toEqual({ fs: '19px', lh: '38px', ff: '"Gowun Batang", serif' });
   await expect(page.locator(TOC)).toHaveCount(0);
   await expect(page.locator('details.post-toc-mobile')).toHaveCount(0);
   await expect(page.locator('.post-lead')).toHaveCount(0);
-  await expect(art.locator('blockquote')).toHaveCSS('border-left-style', 'solid');
+  const quote = art.locator('blockquote');
+  expect(await quote.evaluate((el) => [getComputedStyle(el).textAlign, getComputedStyle(el).borderLeftStyle, getComputedStyle(el).fontSize])).toEqual(['center', 'none', '22px']);
   await expect(page.locator('.reading-progress')).toHaveCount(1);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await h1.evaluate((el) => getComputedStyle(el).fontSize)).toBe('32px');
+  expect(await art.evaluate((el) => getComputedStyle(el).fontSize)).toBe('17.5px');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('reading progress: a 3px line scaled with the scroll, on tech posts and essays', async ({ page }) => {
+test('reading progress: a line scaled with the scroll, 3px accent on tech posts, 2px foreground on essays', async ({ page }) => {
   await mockPost(page, [tech, essay]);
-  for (const fx of [tech, essay]) {
+  for (const [fx, h, color] of [[tech, '3px', '--color-accent'], [essay, '2px', '--color-fg']]) {
     await page.goto(href(fx.post.slug));
     const bar = page.locator('.reading-progress');
     const width = () => bar.evaluate((el) => el.getBoundingClientRect().width / innerWidth);
     await expect.poll(width).toBeLessThan(0.02);
-    expect(await bar.evaluate((el) => getComputedStyle(el).height)).toBe('3px'); // --progress
+    expect(await bar.evaluate((el) => getComputedStyle(el).height)).toBe(h);
+    expect(await bar.evaluate((el, c) => {
+      const probe = Object.assign(document.createElement('i'), { style: `color: var(${c})` });
+      el.parentElement.append(probe);
+      const want = getComputedStyle(probe).color;
+      probe.remove();
+      return getComputedStyle(el).backgroundColor === want;
+    }, color)).toBe(true);
+    await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
     await expect.poll(width).toBeGreaterThan(0.98);
+    // blocks skipped by content-visibility get their real height once on screen, so the page length can still change after
+    // the jump: compare with the page's own read ratio, not with 0.5
+    const read = () => page.evaluate(() => scrollY / (document.documentElement.scrollHeight - innerHeight));
     await page.evaluate(() => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) / 2));
-    await expect.poll(async () => Math.abs((await width()) - 0.5)).toBeLessThan(0.05);
+    await expect.poll(read).toBeGreaterThan(0.2);
+    await expect.poll(read).toBeLessThan(0.8);
+    await expect.poll(async () => Math.abs((await width()) - (await read()))).toBeLessThan(0.02);
     expect(await bar.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0s'); // follows the scroll, no easing
   }
 });
@@ -219,11 +235,25 @@ test('"모두 보기" target: the category, or the section for a post at the sec
   await expect(page.getByRole('link', { name: '기술 글 모두 보기' })).toHaveAttribute('href', '/tech');
 });
 
-test('essay shows 다음 사유 navigation when next exists', async ({ page }) => {
-  await mockPost(page, [essay]);
+test('essay end: "다음 사유" is the essay written before (prev), then 목록 and the essay support sentence', async ({ page }) => {
+  const older = clone(essay, { slug: 'essays/thoughts/older one', title: '맡기고 있다는 사실' }, { prev: null, next: { slug: essay.post.slug, title: essay.post.title } });
+  await mockPost(page, [clone(essay, {}, { prev: { slug: older.post.slug, title: older.post.title } }), older]);
   await page.goto(href(essay.post.slug));
-  await expect(page.locator('.post-nav a[rel="next"]')).toContainText('다음 사유');
-  await expect(page.locator('.post-nav a[rel="prev"]')).toHaveCount(0);
+  const next = page.locator('nav.essay-next[aria-label="다음 사유"] a');
+  await expect(next).toHaveAttribute('href', '/posts/essays/thoughts/older%20one');
+  await expect(next.locator('.essay-next__label')).toHaveText('다음 사유');
+  await expect(next.locator('.essay-next__title')).toHaveText('맡기고 있다는 사실');
+  await expect(page.locator('.post-nav, .post-all')).toHaveCount(0); // no prev/next cards, no "모두 보기"
+  await expect(page.locator('.essay-list a')).toHaveText('목록');
+  await expect(page.locator('.essay-list a')).toHaveAttribute('href', '/essays');
+  await expect(page.locator('.post > .support-box .support-box__text')).toHaveText('이 글이 생각할 거리가 됐다면 커피 한 잔으로 응원해 주세요.');
+  const [n, l, s] = await Promise.all(['.essay-next', '.essay-list', '.post > .support-box'].map((q) => page.locator(q).boundingBox()));
+  expect(n.y < l.y && l.y < s.y).toBe(true);
+  await next.click();
+  await expect(page.locator('h1')).toHaveText('맡기고 있다는 사실');
+  // the oldest essay: no "다음 사유", the list link stays
+  await expect(page.locator('.essay-next')).toHaveCount(0);
+  await expect(page.locator('.essay-list a')).toHaveText('목록');
 });
 
 test('404 from the API renders the not-found message and title', async ({ page }) => {
@@ -321,7 +351,7 @@ test('post -> post navigation leaves no stale progress line, listeners or observ
   await page.goto(href(essay.post.slug));
   await expect(page.locator('.reading-progress')).toHaveCount(1);
   expect(await live()).toEqual({ io: 0, scroll: 1, bars: 1 });
-  await page.locator('.post-nav a[rel="next"]').click(); // essay -> tech
+  await page.locator('.post--essay > .related-card a').click(); // essay -> tech (the post that prompted it)
   await expect(page.locator('h1')).toHaveText(tech.post.title);
   const t = await live();
   expect(t).toMatchObject({ scroll: 1, bars: 1 }); // the tech post's own line and listener, none left from the essay

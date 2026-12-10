@@ -24,8 +24,8 @@
 
   /* typography (families only; self-hosted via npm font packages, src/styles/fonts.css, loaded after first render) */
   --font-body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
-  --font-display: var(--font-body); /* titles and headings; essays switch it to --font-essay-title ([data-section] below) */
-  --font-essay-title: "Gowun Batang", serif;
+  --font-display: var(--font-body); /* titles and headings; essays switch it to --font-essay ([data-section] below) */
+  --font-essay: "Gowun Batang", serif; /* essay titles and the essay body */
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --font-logo: "JetBrains Mono", var(--font-body); /* Hangul in the brand name falls back to Pretendard */
 
@@ -115,6 +115,7 @@
   --measure-essay: 60ch;
   --toc-width: 13.75rem; /* 220px post table of contents */
   --post-width: 43.75rem; /* 700px post column */
+  --essay-width: 40rem; /* 640px essay column */
   --days-width: 11.25rem; /* 180px briefing date column */
   --briefing-width: 46.25rem; /* 740px briefing column */
   --progress: 0.1875rem; /* 3px reading progress line */
@@ -232,5 +233,5 @@
 /* Essay titles (post page, list rows, home lead) */
 [data-section="essays"] {
   --section-color: var(--accent-essays);
-  --font-display: var(--font-essay-title);
+  --font-display: var(--font-essay);
 }

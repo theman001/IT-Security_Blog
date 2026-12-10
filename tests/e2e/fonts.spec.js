@@ -32,11 +32,11 @@ test('tech post: body and headings Pretendard, code and logo JetBrains Mono, UI 
   expect(await ff(page.locator('body'))).toMatch(/^"Pretendard Variable"/);
 });
 
-test('essay post: body Pretendard, title Gowun Batang', async ({ page }) => {
+test('essay post: body and title Gowun Batang', async ({ page }) => {
   await mockPost(page, [essay]);
   await page.goto(href(essay.post.slug));
   await expect(page.locator('.article.essay')).toBeVisible();
-  expect(await ff(page.locator('.article.essay'))).toMatch(/^"Pretendard Variable"/);
+  expect(await ff(page.locator('.article.essay'))).toMatch(/^"Gowun Batang"/);
   expect(await ff(page.locator('h1'))).toMatch(/^"Gowun Batang"/);
 });
 

@@ -13,9 +13,17 @@ test('tech header: crumb (section name, slug segments, category name), h1, lead,
   assert.ok(h.includes('<p class="post-info"><time datetime="2026-01-02">2026년 1월 2일</time> <span>4분 분량</span></p>'), h);
   assert.ok(h.indexOf('post-lead') < h.indexOf('post-info') && !h.includes('post-tag'));
 });
-test('essay header has no lead; a post without a category path still links its section', () => {
-  const h = postHeaderHtml(post({ tags: [], categoryPath: null }), { section: 'essays' });
-  assert.ok(!h.includes('post-lead') && h.includes('<ol><li><a class="post-crumb__sec" data-link href="/essays">사유</a></li></ol>'), h);
+test('essay header: section-only crumb (even with a category), no lead, "날짜 · N분"; a tech post without a category path links its section', () => {
+  const only = '<ol><li><a class="post-crumb__sec" data-link href="/essays">사유</a></li></ol>';
+  for (const categoryPath of [null, 'essays/thoughts']) {
+    const h = postHeaderHtml(post({ slug: 'essays/x', categoryPath, categoryName: 'thoughts' }), { section: 'essays' });
+    assert.ok(!h.includes('post-lead') && h.includes(only) && !h.includes('thoughts'), h);
+    assert.ok(h.includes('<p class="post-info"><time datetime="2026-01-02">2026년 1월 2일</time> · <span>4분</span></p>'), h);
+  }
+  const upd = postHeaderHtml(post({ slug: 'essays/x', updated: '2026-02-03' }), { section: 'essays' });
+  assert.ok(upd.includes('2026년 1월 2일</time> · <span class="post-info__upd">수정 <time datetime="2026-02-03">2026년 2월 3일</time></span> · <span>4분</span></p>'), upd);
+  const t = postHeaderHtml(post({ categoryPath: null }), { section: 'tech' });
+  assert.ok(t.includes('<ol><li><a class="post-crumb__sec" data-link href="/tech">기술</a></li></ol>'), t);
 });
 test('tags come after the body as plain bordered words (no links, no #)', () => {
   const t = postLayoutHtml(post({ tags: ['x', 'y'] }), { tailHtml: '<nav></nav>' });

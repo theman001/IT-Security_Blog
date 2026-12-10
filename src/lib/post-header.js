@@ -8,9 +8,10 @@ import { SECTIONS } from '../content/sections.js';
 
 export const sectionOfSlug = (slug) => String(slug ?? '').split('/')[0];
 
-// 기술 / security / 보안: the section (its color, bold), the slug segments in between, the category name last; each links to its list
+// 기술 / security / 보안: the section (its color, bold), the slug segments in between, the category name last; each links to its list.
+// Essays show only the section (a ring and "사유").
 const crumbHtml = (post, section) => {
-  const parts = String(post.categoryPath ?? '').split('/').filter(Boolean);
+  const parts = section === 'essays' ? [] : String(post.categoryPath ?? '').split('/').filter(Boolean);
   if (!parts.length) parts.push(section);
   const last = parts.length - 1;
   const name = (p, i) => (i === 0 ? SECTIONS[section]?.title ?? p : i === last ? post.categoryName ?? p : p);
@@ -20,15 +21,17 @@ const crumbHtml = (post, section) => {
   return `<nav class="post-crumb" aria-label="경로"><span class="dot"></span><ol>${items.join('')}</ol></nav>`;
 };
 
-/** `<header class="post-head">`: crumb, h1, tech description lead, date line between two rules. */
+/** `<header class="post-head">`: crumb, h1, tech description lead, date line between two rules (essays: "날짜 · N분", centered). */
 export function postHeaderHtml(post, { section }) {
   const essay = section === 'essays';
-  const updated = post.updated ? ` <span class="post-info__upd">수정 <time datetime="${e(post.updated)}">${e(longDate(post.updated))}</time></span>` : '';
+  const sep = essay ? ' · ' : ' ';
+  const updated = post.updated ? `${sep}<span class="post-info__upd">수정 <time datetime="${e(post.updated)}">${e(longDate(post.updated))}</time></span>` : '';
+  const minutes = essay ? `${e(post.readingMinutes)}분` : `${e(post.readingMinutes)}분 분량`;
   return `<header class="post-head">
   ${crumbHtml(post, section)}
   <h1 class="post-title">${e(post.title)}</h1>
   ${!essay && post.description ? `<p class="post-lead">${e(post.description)}</p>` : ''}
-  <p class="post-info"><time datetime="${e(post.date)}">${e(longDate(post.date))}</time>${updated} <span>${e(post.readingMinutes)}분 분량</span></p>
+  <p class="post-info"><time datetime="${e(post.date)}">${e(longDate(post.date))}</time>${updated}${sep}<span>${minutes}</span></p>
 </header>`;
 }
 
