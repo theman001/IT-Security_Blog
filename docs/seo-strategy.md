@@ -179,7 +179,7 @@
 | `functions/sitemap.xml.js`, `rss.xml.js`, `public/robots.txt` | 발견용 파일 |
 | `functions/_lib/edge-handlers.js` | 위 라우트의 실제 로직(404, 301, 가드, 메타 선택) |
 | `functions/_lib/seo.js` | 메타 태그, JSON-LD, sitemap, RSS 빌더(순수 함수), `siteOrigin` |
-| `functions/_lib/shell.js` | `HTMLRewriter`로 셸 변환, noindex와 네이버 메타 주입 |
+| `functions/_lib/shell.js` | `HTMLRewriter`로 셸 변환, noindex와 네이버 메타 주입, `<main>` 내용을 `<!--email_off-->`로 감쌈(Cloudflare 이메일 난독화가 본문 코드 블록의 예시 주소를 `[email protected]`과 404 링크로 바꾸는 것을 막음, 운영 도메인에서만 생김) |
 | `functions/_lib/sections.js` | 섹션 제목/설명(`src/content/sections.js`와 동일해야 함) |
 | `functions/_lib/excerpt.js` | description이 없을 때 본문 요약 |
 | `functions/_lib/cache.js` | Workers Cache API 래퍼(10분, 404 60초) |
