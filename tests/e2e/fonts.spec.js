@@ -43,9 +43,8 @@ test('essay post: body Pretendard, title Gowun Batang', async ({ page }) => {
 test('lists: essay titles in Gowun Batang, other titles Pretendard', async ({ page }) => {
   await mockSite(page);
   await page.goto('/');
-  await expect(page.locator('.home-lead__title')).toBeVisible();
-  expect(await ff(page.locator('.home-lead__title'))).toMatch(/^"Gowun Batang"/);
-  expect(await ff(page.locator('.home-section--tech .post-card__title').first())).toMatch(/^"Pretendard Variable"/);
-  const essayRecent = page.locator('.home-recent li[data-section="essays"] .post-link').first();
-  expect(await ff(essayRecent)).toMatch(/^"Gowun Batang"/);
+  await expect(page.locator('.home-feature__title')).toBeVisible();
+  expect(await ff(page.locator('.home-feature__title'))).toMatch(/^"Gowun Batang"/);
+  expect(await ff(page.locator('.post-entry[data-section="tech"] .post-entry__link').first())).toMatch(/^"Pretendard Variable"/);
+  expect(await ff(page.locator('.post-entry[data-section="essays"] .post-entry__link').first())).toMatch(/^"Gowun Batang"/);
 });

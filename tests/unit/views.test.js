@@ -9,23 +9,46 @@ test('views: modules import under node (no DOM, no CSS)', async () => {
   await import('../../src/components/post-card.js');
 });
 
-test('homeModel: lead split, recent excludes lead (max 5), undefined vs null', async () => {
+test('homeModel: featured = newest essay, feeds per tab, undefined (failed) vs null (none)', async () => {
   const { homeModel } = await import('../../src/lib/home-view.js');
-  const [e1, e2, e3] = ['e1', 'e2', 'e3'].map((s) => post(s, { section: 'essays' }));
-  const r = [1, 2, 3, 4, 5, 6].map((n) => post(`r${n}`));
-  const m = homeModel({ essays: [e1, e2, e3], recent: [e1, ...r], tech: [], trends: [], briefings: [{ date: '2026-01-01' }] });
-  assert.equal(m.lead.slug, 'e1');
-  assert.equal(m.recent.length, 5);
-  assert.ok(!m.recent.some((p) => p.slug === 'e1'));
-  assert.deepEqual(m.sections[2], [e2, e3]);
+  const [e1, e2] = ['e1', 'e2'].map((s) => post(s, { section: 'essays' }));
+  const r = [e1, post('r1'), e2];
+  const m = homeModel({ essays: [e1, e2], recent: r, tech: [], trends: null, briefings: [{ date: '2026-01-01' }] });
+  assert.equal(m.feature.slug, 'e1');
+  assert.deepEqual(m.feeds, { all: r, tech: [], trends: null, essays: [e1, e2] }); // the featured essay stays in the feed
   assert.equal(m.briefing.date, '2026-01-01');
   const f = homeModel({ essays: null, recent: null, tech: null, trends: null, briefings: null });
-  assert.equal(f.lead, undefined);
-  assert.equal(f.sections[2], null);
+  assert.equal(f.feature, undefined);
   assert.equal(f.briefing, undefined);
-  assert.equal(f.recent, null);
-  assert.equal(homeModel({ essays: [], recent: [], tech: [], trends: [], briefings: [] }).lead, null);
-  assert.equal(homeModel({ essays: [], recent: [], tech: [], trends: [], briefings: [] }).briefing, null);
+  assert.equal(f.feeds.all, null);
+  const n = homeModel({ essays: [], recent: [], tech: [], trends: [], briefings: [] });
+  assert.equal(n.feature, null);
+  assert.equal(n.briefing, null);
+});
+
+test('feedHtml groups consecutive posts by date; moreHtml shows the button only for a full page', async () => {
+  const { feedHtml, moreHtml, HOME_LIMIT } = await import('../../src/lib/home-view.js');
+  const html = feedHtml([post('a', { date: '2026-12-09' }), post('b', { date: '2026-12-09' }), post('c', { date: '2026-12-08', title: '<x>' })]);
+  assert.equal(html.match(/class="home-day"/g).length, 2);
+  assert.ok(html.includes('<span class="home-day__md">12.09</span> <span class="home-day__dow">수요일</span>'));
+  assert.ok(html.includes('&lt;x&gt;') && !html.includes('<x>'));
+  assert.ok(feedHtml(null, 'tech').includes('기술 글을 불러오지 못했습니다.'));
+  assert.ok(feedHtml([], 'essays').includes('아직 사유 글이 없습니다.'));
+  const full = Array.from({ length: HOME_LIMIT }, (_, i) => post(`p${i}`));
+  assert.ok(moreHtml(full).includes('home-more__btn'));
+  assert.ok(moreHtml(full, true).includes('이 목록의 마지막 글이에요.'));
+  assert.ok(moreHtml(full.slice(1)).includes('home-end'));
+  assert.equal(moreHtml([]), '');
+  assert.equal(moreHtml(null), '');
+});
+
+test('dates: display forms without local-time shifts', async () => {
+  const { shortDate, dotDate, monthDay, longDate, weekday } = await import('../../src/lib/dates.js');
+  assert.equal(shortDate('2026-01-05'), '01.05');
+  assert.equal(dotDate('2026-01-05'), '2026.01.05');
+  assert.equal(monthDay('2026-01-05'), '1월 5일');
+  assert.equal(longDate('2026-12-10'), '2026년 12월 10일');
+  assert.deepEqual(['2026-12-06', '2026-12-10', '2027-01-01'].map(weekday), ['일요일', '목요일', '금요일']);
 });
 
 test('listModel: section with no DB row is synthesized', async () => {

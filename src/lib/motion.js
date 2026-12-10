@@ -24,7 +24,7 @@ const firstView = () => views <= 1;
 let anime;
 /** anime.js, loaded on first use (dynamic import: never in the first-paint bundle). Resolves null when it cannot load. */
 export function loadAnime() {
-  anime ??= import('animejs').catch(() => {
+  anime ??= import('./anime.js').catch(() => {
     anime = undefined; // retry next time
     return null;
   });
@@ -32,12 +32,12 @@ export function loadAnime() {
 }
 
 /**
- * List items rise in one after another (--duration-enter, --stagger between items). Skipped on the first view
- * and under reduced motion. The items are hidden right away, so they do not flash before anime.js has loaded.
+ * List items rise in one after another (--duration-enter, --stagger between items), e.g. after a filter tab
+ * switch. Skipped under reduced motion. The items are hidden right away, so they do not flash before anime.js has loaded.
  */
 export function riseIn(els) {
   const items = [...els];
-  if (!items.length || firstView() || reduced()) return;
+  if (!items.length || reduced()) return;
   for (const el of items) el.style.opacity = '0';
   loadAnime().then((A) => {
     if (!A) {
@@ -55,10 +55,14 @@ export function riseIn(els) {
   });
 }
 
+/** Page entry: items rise in when a page opens in the SPA, never on the first (server-painted) view. */
+export function enterIn(els) {
+  if (!firstView()) riseIn(els);
+}
+
 /** A post/essay title block fades up when a page opens in the SPA (not on the first view). */
 export function enterHead(el) {
-  if (!el) return;
-  riseIn(el.children);
+  if (el) enterIn(el.children);
 }
 
 /** The theme icon turns as the theme changes (reduced motion: no turn). */

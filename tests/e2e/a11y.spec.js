@@ -11,7 +11,7 @@ const SITE = 'TheMan의 Patch Notes';
 
 test('keyboard: Tab order is skip link, site name, menu links, theme toggle; Enter on skip link focuses #main', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.home-lead')).toBeVisible();
+  await expect(page.locator('.home-feature')).toBeVisible();
   const stops = [];
   for (let i = 0; i < 7; i++) {
     await page.keyboard.press('Tab');
@@ -29,14 +29,14 @@ test('keyboard: Tab order is skip link, site name, menu links, theme toggle; Ent
 
 test('keyboard: Enter on a post card link navigates and moves focus to #main with a new title', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.home-lead')).toBeVisible();
+  await expect(page.locator('.home-feature')).toBeVisible();
   await page.locator('.theme-toggle').focus();
-  for (let i = 0; i < 12 && !(await activeIs(page, '.home-lead__link')); i++) await page.keyboard.press('Tab');
-  expect(await activeIs(page, '.home-lead__link')).toBe(true);
+  for (let i = 0; i < 12 && !(await activeIs(page, '.home-feature__title')); i++) await page.keyboard.press('Tab');
+  expect(await activeIs(page, '.home-feature__title')).toBe(true);
   await page.keyboard.press('Shift+Tab');
-  expect(await activeIs(page, '.home-lead__link')).toBe(false);
+  expect(await activeIs(page, '.home-feature__title')).toBe(false);
   await page.keyboard.press('Tab');
-  expect(await activeIs(page, '.home-lead__link')).toBe(true);
+  expect(await activeIs(page, '.home-feature__title')).toBe(true);
   const marker = await page.evaluate(() => (window.__same = 1));
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(postHref(site.lead.slug));
@@ -52,11 +52,11 @@ for (const [label, href, title] of [
 ]) {
   test(`keyboard: nav link to ${label} moves focus to #main and updates the title`, async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.home-lead')).toBeVisible();
+    await expect(page.locator('.home-feature')).toBeVisible();
     await page.locator(`.site-header__nav a[href="${href}"]`).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(href);
-    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('h1')).toHaveText(title); // not the (visible) home h1 still on screen
     expect(await activeIs(page, '#main')).toBe(true);
     expect(await page.title()).toBe(`${title} - ${SITE}`);
     await expect(page.locator(`.site-header__nav a[href="${href}"]`)).toHaveAttribute('aria-current', 'page');
@@ -78,8 +78,8 @@ test('keyboard: focused links, buttons, chips and summaries show a visible outli
     expect(o.width, sel).toBeGreaterThan(0);
   };
   await page.goto('/');
-  await expect(page.locator('.home-lead')).toBeVisible();
-  await expectRing('.home-lead__link');
+  await expect(page.locator('.home-feature')).toBeVisible();
+  await expectRing('.home-feature__title');
   await expectRing('.site-header__nav a');
   await expectRing('.theme-toggle');
   await page.goto('/categories/tech/security');
@@ -94,7 +94,7 @@ test('keyboard: focused links, buttons, chips and summaries show a visible outli
 });
 
 const PAGES = [
-  ['home', () => '/', '.home-lead'],
+  ['home', () => '/', '.home-feature'],
   ['post tech', () => postHref(site.tech.post.slug), '.article'],
   ['post essay', () => postHref(site.essay.post.slug), '.article'],
   ['section', () => '/tech', '.list-row, .list-rows > *'],

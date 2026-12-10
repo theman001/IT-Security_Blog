@@ -33,26 +33,22 @@ test('post pages take their section accent (links, focus ring); the current menu
   await expect(page.locator('.site-header__nav a[aria-current="page"]')).toHaveCSS('color', fg);
 
   await page.goto('/');
-  await expect(page.locator('.home-lead__title')).toBeVisible();
+  await expect(page.locator('.home-feature__title')).toBeVisible();
   expect(await tokenIn(page, '#main', '--color-accent')).toBe(base);
 });
 
-test('lists name each post\'s section in a Korean chip with that section\'s accent; no slug path', async ({ page }) => {
+test('home feed names each post\'s section in Korean, in that section\'s color; no slug path', async ({ page }) => {
   await mockSite(page);
   await page.goto('/');
-  const chips = page.locator('.post-chip');
-  await expect(chips.first()).toBeVisible();
-  expect(await chips.count()).toBeGreaterThan(3);
-  for (const chip of await chips.all()) {
-    const s = await chip.getAttribute('data-accent');
-    await expect(chip).toHaveText(LABEL[s]);
-    expect(await tokenIn(page, `.post-chip[data-accent="${s}"]`, '--color-accent')).toBe(await tokenIn(page, 'body', `--accent-${s}`));
+  const names = page.locator('.post-entry__sec');
+  await expect(names.first()).toBeVisible();
+  expect(await names.count()).toBeGreaterThan(3);
+  for (const s of ['tech', 'trends', 'essays']) {
+    const name = page.locator(`.post-entry[data-section="${s}"] .post-entry__sec`).first();
+    await expect(name).toHaveText(LABEL[s]);
+    expect(await name.evaluate((el) => getComputedStyle(el).color)).toBe(await page.evaluate((v) => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, `--accent-${s}`));
   }
-  await expect(chips.first()).toHaveCSS('font-size', '11px');
-  await expect(chips.first()).toHaveCSS('font-weight', '600');
-  await expect(chips.first()).toHaveCSS('text-transform', 'none');
-  await expect(page.locator('.post-meta', { hasText: /\b(tech|trends|essays)\// })).toHaveCount(0);
-  await expect(page.locator('.home-recent .post-meta', { hasText: /\b(tech|trends|essays)\b/ })).toHaveCount(0);
+  await expect(page.locator('.post-entry__meta', { hasText: /\b(tech|trends|essays)\b/ })).toHaveCount(0);
 });
 
 test('section page: the active 전체 chip is filled with the default accent', async ({ page }) => {

@@ -77,7 +77,7 @@ try {
     const pres = (article.match(/<pre>/g) ?? []).length;
     check(`post code blocks arrive with their chrome, bar + label (${pres} blocks)`, pres === (article.match(/<div class="code-block__bar"><span class="code-block__lang">/g) ?? []).length);
     check('site header prerendered (no shift when the SPA mounts it), its section marked current',
-      t.includes('<header class="site-header"><div class="site-header__inner">') && t.includes(`<a href="/${section}" data-link data-accent="${section}" aria-current="page">`) && (t.match(/aria-current="page"/g) ?? []).length === 1);
+      t.includes('<header class="site-header"><div class="site-header__inner">') && t.includes(`<a href="/${section}" data-link aria-current="page">`) && (t.match(/aria-current="page"/g) ?? []).length === 1);
     check('post has canonical', /<link rel="canonical" href="[^"]+"/.test(t));
     check('post title escaped in <title>', t.includes(`<title>${escText(post.title)}</title>`));
     const lds = (t.match(/application\/ld\+json/g) ?? []).length; // BlogPosting, + BreadcrumbList when the post has a category path

@@ -1,10 +1,8 @@
-/* Post cards, list rows, essay pull quotes. Tokens only. */
-.post-card,
+/* Post entries (home feed), list rows. Tokens only. */
 .post-row {
   padding-top: var(--space-4);
   border-top: var(--rule);
 }
-.post-card + .post-card,
 .post-row + .post-row {
   margin-top: var(--space-6);
 }
@@ -29,7 +27,6 @@
   font-weight: var(--weight-semibold);
   line-height: var(--leading-body);
 }
-.post-card__title,
 .post-row__title {
   margin-top: var(--space-1);
   font-size: var(--text-xl);
@@ -67,43 +64,11 @@
   overflow-wrap: anywhere;
 }
 
-/* Essay pull quote: accent bar is for essays only (DESIGN.md) */
-.pull-quote {
-  margin: 0;
-  padding-left: var(--space-6);
-  border-left: var(--space-1) solid var(--color-accent);
-}
-.pull-quote__text {
-  margin: 0;
-  font-size: var(--text-xl);
-  line-height: var(--leading-body);
-  overflow-wrap: anywhere;
-}
-.pull-quote__by {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--color-fg-muted);
-}
-.pull-quote__by .post-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--space-12);
-  padding-block: 0;
-  font-size: var(--text-sm);
-  text-decoration: underline;
-  text-underline-offset: var(--space-1);
-}
-
 /* Scroll reveal for list cards: fade/rise while entering the viewport. Cards already on screen are
    fully visible from the first frame; browsers without scroll-driven animations show them static. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .post-card,
-    .post-row,
-    .pull-quote {
+    .post-row {
       animation: card-reveal linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 100%;
@@ -115,4 +80,73 @@
     opacity: 0;
     transform: translateY(var(--space-4));
   }
+}
+
+/* Entry: the title link covers the whole entry (::after), meta line above, 2-line excerpt below */
+.post-entry {
+  position: relative;
+  padding: var(--space-5) 0 calc(var(--space-5) + var(--space-0-5));
+  border-top: var(--rule);
+}
+.post-entry__meta {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-13);
+  color: var(--color-fg-muted);
+}
+.post-entry__sec {
+  color: var(--section-color);
+  font-weight: var(--weight-semibold);
+}
+.post-entry__cat {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.post-entry__mins {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.post-entry__title {
+  margin: var(--space-1-5) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-20);
+  font-weight: var(--weight-title);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-title);
+}
+.post-entry[data-section="essays"] .post-entry__title {
+  font-weight: var(--weight-bold);
+  letter-spacing: normal;
+}
+.post-entry__link {
+  color: var(--color-fg);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.post-entry__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.post-entry__link:hover {
+  color: var(--section-color);
+  text-decoration: underline;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: var(--space-1);
+}
+.post-entry__excerpt {
+  margin: var(--space-1-5) 0 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--text-15);
+  line-height: var(--leading-excerpt);
+  color: var(--color-fg-muted);
 }

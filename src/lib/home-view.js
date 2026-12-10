@@ -1,89 +1,110 @@
 // Home page markup and data shaping, pure (no DOM, CSS or fetch): the SPA page (src/pages/home.js) and the edge prerender share it.
 import { escapeHtml as e } from './escape.js';
-import { SITE, SITE_TAGLINE } from './site.js';
+import { DEFAULT_DESCRIPTION, SITE, SITE_TAGLINE } from './site.js';
 import { briefingHref, briefingTitle, BRIEFING_EMPTY } from './briefing.js';
-import { categoryHref, postHref } from './urls.js';
-import { postCardHtml, pullQuoteHtml, sectionChipHtml } from '../components/post-card.js';
+import { postHref } from './urls.js';
+import { monthDay, shortDate, weekday } from './dates.js';
+import { SECTIONS } from '../content/sections.js';
+import { homeMetaHtml, postEntryHtml } from '../components/post-card.js';
+import { supportBoxHtml } from '../components/support-box.js';
 
+export const HOME_LIMIT = 20;
 /** The home page's list requests, in one place so the SPA and the edge ask for the same rows. */
 export const HOME_QUERIES = {
-  essays: { section: 'essays', limit: 4 }, // feeds both the lead (first) and the Essays section (next 3)
-  recent: { limit: 8 },
-  tech: { section: 'tech', limit: 3 },
-  trends: { section: 'trends', limit: 3 },
+  essays: { section: 'essays', limit: HOME_LIMIT }, // the featured essay (first) and the 사유 tab
+  recent: { limit: HOME_LIMIT }, // the 전체 tab
+  tech: { section: 'tech', limit: HOME_LIMIT },
+  trends: { section: 'trends', limit: HOME_LIMIT },
 };
 export const HOME_BRIEFINGS_LIMIT = 1;
 
-const SECTIONS = [
-  ['tech', 'Tech'],
-  ['trends', 'Trends'],
-  ['essays', 'Essays'],
+/** Feed filter tabs: key (a key of `model.feeds`) and label. */
+export const HOME_TABS = [
+  ['all', '전체'],
+  ['tech', SECTIONS.tech.title],
+  ['trends', SECTIONS.trends.title],
+  ['essays', SECTIONS.essays.title],
 ];
+const tabLabel = (key) => HOME_TABS.find(([k]) => k === key)?.[1] ?? '';
 
 const notice = (text) => `<p class="home-notice">${e(text)}</p>`;
+const ARROW = '<svg class="home-brief__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>';
+const BRIEF_LABEL = '오늘의 브리핑 · AI가 공개 RSS를 요약';
 
-// lead: post | null (none yet) | undefined (request failed)
-const leadHtml = (p) =>
-  p
-    ? `<p class="home-label home-lead__kicker"><span>사유</span><span class="home-lead__def">개념, 구성, 판단, 추리 따위를 행하는 인간의 이성 작용</span></p>
-  <h2 class="home-lead__title"><a class="home-lead__link" data-link href="${e(postHref(p.slug))}">${e(p.title)}</a></h2>
-  <p class="home-lead__excerpt">${e(p.excerpt)}</p>
-  <p class="post-meta"><time datetime="${e(p.date)}">${e(p.date)}</time><span>읽는 시간 ${e(p.readingMinutes)}분</span></p>`
-    : notice(p === undefined ? '불러오지 못했습니다.' : '아직 사유 글이 없습니다.');
+// briefing: { date } | null (none yet) | undefined (request failed)
+const briefHtml = (b) =>
+  b
+    ? `<a class="home-brief" data-link href="${e(briefingHref(b.date))}"><span class="home-brief__text"><span class="home-brief__label">${BRIEF_LABEL}</span><span class="home-brief__title">${e(briefingTitle(b.date))}</span></span>${ARROW}</a>`
+    : `<div class="home-brief"><span class="home-brief__text"><span class="home-brief__label">${BRIEF_LABEL}</span><span class="home-brief__empty">${e(b === undefined ? '브리핑을 불러오지 못했습니다.' : BRIEFING_EMPTY)}</span></span></div>`;
 
-// briefing: { date } | null (none yet) | undefined (request failed). Label + one title link, nothing else.
-const briefingBlockHtml = (b) => `<section class="home-briefing" aria-labelledby="home-briefing">
-    <h2 id="home-briefing" class="home-label">브리핑</h2>
-    ${
-      b
-        ? `<a class="home-briefing__link" data-link href="${e(briefingHref(b.date))}">${e(briefingTitle(b.date))}</a>`
-        : notice(b === undefined ? '브리핑을 불러오지 못했습니다.' : BRIEFING_EMPTY)
-    }
-  </section>`;
-
-const recentHtml = (list) =>
-  list?.length
-    ? `<ul class="home-recent__list">${list
-        .map(
-          (p) => `<li data-section="${e(p.section)}"><p class="post-meta"><time datetime="${e(p.date)}">${e(p.date)}</time>${sectionChipHtml(p)}</p>
-<a class="post-link" data-link href="${e(postHref(p.slug))}">${e(p.title)}</a></li>`,
-        )
-        .join('')}</ul>`
-    : notice(list ? '아직 글이 없습니다.' : '최근 글을 불러오지 못했습니다.');
-
-const sectionHtml = ([key, label], list, empty = `아직 ${label} 글이 없습니다.`) => `<section class="home-section home-section--${key}" data-section="${key}" aria-labelledby="home-${key}">
-  <header class="home-section__head">
-    <h2 id="home-${key}" class="home-label">${label}</h2>
-    <a class="home-more" data-link aria-label="${label} 더 보기" href="${e(categoryHref(key))}">더 보기 →</a>
-  </header>
+// feature: the latest essay | null (none yet) | undefined (request failed)
+const featureHtml = (p) => `<section class="home-feature" data-section="essays" aria-labelledby="home-feature">
+  <h2 id="home-feature" class="home-label"><span class="dot"></span>대표 사유</h2>
   ${
-    list?.length
-      ? `<div class="home-section__items">${list.map(key === 'essays' ? pullQuoteHtml : postCardHtml).join('')}</div>`
-      : notice(list ? empty : `${label} 글을 불러오지 못했습니다.`)
+    p
+      ? `<a class="home-feature__title" data-link href="${e(postHref(p.slug))}">${e(p.title)}</a>
+  ${p.excerpt ? `<p class="home-feature__excerpt">${e(p.excerpt)}</p>` : ''}
+  <p class="home-feature__meta"><span><time datetime="${e(p.date)}">${e(monthDay(p.date))}</time> · ${e(p.readingMinutes)}분</span><a class="home-feature__more" data-link href="${e(postHref(p.slug))}">읽어 보기 →</a></p>`
+      : notice(p === undefined ? '불러오지 못했습니다.' : '아직 사유 글이 없습니다.')
   }
 </section>`;
 
+/** The feed of one tab: posts grouped by date (a date cell, then that day's entries). `list` null = the request failed. */
+export function feedHtml(list, key = 'all') {
+  if (!list?.length) {
+    const label = tabLabel(key);
+    if (key === 'all') return notice(list ? '아직 글이 없습니다.' : '최근 글을 불러오지 못했습니다.');
+    return notice(list ? `아직 ${label} 글이 없습니다.` : `${label} 글을 불러오지 못했습니다.`);
+  }
+  const days = [];
+  for (const p of list) {
+    if (days.at(-1)?.date !== p.date) days.push({ date: p.date, items: [] });
+    days.at(-1).items.push(p);
+  }
+  return days
+    .map(
+      (d) => `<div class="home-day">
+  <p class="home-day__date"><time datetime="${e(d.date)}"><span class="home-day__md">${e(shortDate(d.date))}</span> <span class="home-day__dow">${e(weekday(d.date))}</span></time></p>
+  <div class="home-day__posts">${d.items.map((p) => postEntryHtml(p, homeMetaHtml(p))).join('')}</div>
+</div>`,
+    )
+    .join('');
+}
+
+/** Below the feed: the 더 보기 button while more may exist (a full first page), else the end line. `done` = the API said no more. */
+export const moreHtml = (list, done = (list?.length ?? 0) < HOME_LIMIT) =>
+  !list?.length ? '' : done ? '<p class="home-end">이 목록의 마지막 글이에요.</p>' : '<button type="button" class="home-more__btn">이전 글 더 보기</button>';
+
 /** Each input is an item array, or null when that request failed (a notice, never a failed page). */
 export function homeModel({ essays, recent, tech, trends, briefings }) {
-  const first = essays ? (essays[0] ?? null) : undefined;
   return {
-    lead: first,
+    feature: essays ? (essays[0] ?? null) : undefined,
     briefing: briefings ? (briefings[0] ?? null) : undefined,
-    recent: recent?.filter((p) => p.slug !== first?.slug).slice(0, 5) ?? null,
-    sections: [tech, trends, essays && essays.slice(1)],
+    feeds: { all: recent, tech, trends, essays },
   };
 }
 
-export const homeHtml = ({ lead, briefing, recent, sections }) => `<h1 class="home-sr">${e(SITE)}: ${e(SITE_TAGLINE)}</h1>
-<div class="home-top">
-  <div class="home-main">
-    <div class="home-lead" data-section="essays">${leadHtml(lead)}</div>
-    ${briefingBlockHtml(briefing)}
-  </div>
-  <aside class="home-recent" aria-labelledby="home-recent">
-    <h2 id="home-recent" class="home-label">최근 글</h2>
-    ${recentHtml(recent)}
-  </aside>
+// The categories box is reserved here and filled by the SPA from /api/categories (src/pages/home.js).
+export const homeHtml = ({ feature, briefing, feeds }) => `<div class="home-hero">
+  <h1 class="home-hero__title"><span class="home-sr">${e(SITE)}: </span>${e(SITE_TAGLINE)}</h1>
+  <p class="home-hero__intro">${e(DEFAULT_DESCRIPTION)}</p>
+  ${briefHtml(briefing)}
 </div>
-<hr class="home-rule" />
-<div class="home-sections">${SECTIONS.map((s, i) => sectionHtml(s, sections[i], s[0] === 'essays' && lead ? '아직 다른 사유 글이 없습니다.' : undefined)).join('')}</div>`;
+<div class="home-layout">
+  <div class="home-main">
+    ${featureHtml(feature)}
+    <section class="home-feed" aria-labelledby="home-feed">
+      <h2 id="home-feed" class="home-feed__title">최근 글</h2>
+      <div class="home-tabs" role="group" aria-label="섹션으로 거르기">${HOME_TABS.map(([k, label], i) => `<button type="button" class="home-tab" data-tab="${k}" aria-pressed="${i === 0}">${label}</button>`).join('')}<span class="home-tabs__bar" aria-hidden="true"></span></div>
+      <div class="home-feed__list">${feedHtml(feeds.all)}</div>
+      <div class="home-more">${moreHtml(feeds.all)}</div>
+    </section>
+  </div>
+  <aside class="home-aside">
+    <section class="home-cats" aria-labelledby="home-cats">
+      <h2 id="home-cats" class="home-label">카테고리</h2>
+      <div class="home-cats__cols"></div>
+    </section>
+    ${supportBoxHtml()}
+  </aside>
+</div>`;

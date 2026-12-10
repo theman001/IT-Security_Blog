@@ -110,7 +110,7 @@ test('route order: other routes still win over the wildcard', async ({ page }) =
     await expect(page.locator('#main h1')).toHaveText(h1);
   }
   await page.goto('/');
-  await expect(page.locator('.home-lead, [data-section="tech"]').first()).toBeVisible();
+  await expect(page.locator('.home-feature, [data-section="tech"]').first()).toBeVisible();
   await expect(page.locator('#main h1')).not.toHaveText(NF);
   await page.goto('/posts/tech/none');
   await expect(page.locator('#main h1')).toHaveText(NF); // post's own 404, not a route miss

@@ -134,10 +134,11 @@ test('categories: a section root redirects 301 to the section list (no duplicate
 test('static-pages mirror equals src/content', () => {
   for (const k of ['about', 'privacy', 'contact']) assert.equal(STATIC_MD[k] === readFileSync(`src/content/${k}.md`, 'utf8'), true, `${k}: run: node scripts/static-pages.mjs`);
 });
-test('catch-all: about/privacy/contact prerender the body (one h1, mail placeholder, no address); home keeps its hidden h1; 404 main stays empty', async () => {
+test('catch-all: about/privacy/contact prerender the body (one h1, mail placeholder, no address); home h1 keeps its text; 404 main stays empty', async () => {
   const home = (await handleCatchAll(mk('/'), deps(fakeDb()))).rewrite.main;
   assert.equal(home.match(/<h1\b/g).length, 1);
-  assert.ok(home.startsWith('<h1 class="home-sr">TheMan의 Patch Notes: 기술을 읽고, 생각을 적는다</h1>')); // prerendered markup: the hidden h1 leads it
+  // prerendered markup: the h1 leads it; only the tagline shows, the site name is visually hidden but still its text
+  assert.ok(home.startsWith('<div class="home-hero">\n  <h1 class="home-hero__title"><span class="home-sr">TheMan의 Patch Notes: </span>기술을 읽고, 생각을 적는다</h1>'));
   const h1 = { '/about/': 'About', '/privacy': '개인정보처리방침', '/contact': '문의하기' };
   for (const [p, title] of Object.entries(h1)) {
     const main = (await handleCatchAll(mk(p), deps(fakeDb()))).rewrite.main;
@@ -394,7 +395,7 @@ test('home: main has the shared markup with post links and #home-data (escaped)'
   assert.ok(main.includes('href="/posts/essays/a"'));
   assert.ok(main.includes('T&lt;1&gt;&quot;'));
   assert.ok(main.includes('href="/briefing/2026-01-03"'));
-  assert.equal(main.match(/<h1 class="home-sr">/g).length, 1);
+  assert.equal(main.match(/<h1 class="home-hero__title">/g).length, 1);
   const json = main.match(/<script type="application\/json" id="home-data">(.*?)<\/script>/s)[1];
   assert.ok(!json.includes('<'));
   const data = JSON.parse(json);

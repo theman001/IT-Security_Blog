@@ -1,4 +1,4 @@
-/* Home: asymmetric 12-column grid above 1024px, single column below. Tokens only. */
+/* Home: title block + briefing strip, then the featured essay and the date-grouped feed beside a sidebar. Tokens only. */
 .home-sr {
   position: absolute;
   width: 0;
@@ -9,198 +9,335 @@
 }
 .home-label {
   margin: 0;
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--color-accent);
-}
-.home-lead__kicker {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--space-3);
-}
-.home-lead__def {
-  font-family: var(--font-definition);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  letter-spacing: normal;
-  text-transform: none;
-  color: var(--color-fg);
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-13);
+  font-weight: var(--weight-semibold);
+  color: var(--color-fg-muted);
 }
 .home-notice {
-  padding-block: var(--space-4);
+  margin: 0;
+  padding-block: var(--space-5);
   color: var(--color-fg-muted);
 }
 
-.home-top,
-.home-sections {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-12) var(--space-8);
+/* title block */
+.home-hero {
+  max-width: var(--home-hero);
 }
-.home-main,
-.home-lead {
-  min-width: 0;
-}
-.home-briefing {
-  margin-top: var(--space-8);
-  padding-top: var(--space-4);
-  border-top: var(--rule);
-}
-.home-briefing__link {
-  display: block;
-  padding-block: var(--space-2);
-  min-height: var(--space-12);
-  font-family: var(--font-display);
-  font-size: var(--text-3xl);
+.home-hero__title {
+  margin: 0;
+  font-size: var(--text-34);
   font-weight: var(--weight-bold);
   line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-title);
-  color: var(--color-fg);
-  text-decoration: none;
-  overflow-wrap: anywhere;
+  letter-spacing: var(--tracking-display);
 }
-.home-briefing__link:hover {
-  color: var(--color-accent);
-  text-decoration: underline;
+.home-hero__intro {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-17);
+  color: var(--color-fg-muted);
 }
-.home-lead__title {
-  margin-top: var(--space-4);
-  font-size: var(--text-3xl);
-}
-.home-lead__link {
-  display: block;
-  padding-block: var(--space-2);
-  color: var(--color-fg);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-.home-lead__link:hover {
-  color: var(--color-accent);
-  text-decoration: underline;
-}
-.home-lead__excerpt {
-  margin-top: var(--space-4);
-  max-width: var(--measure-essay);
-  font-size: var(--text-lg);
-  line-height: var(--leading-body);
-  overflow-wrap: anywhere;
-}
-.home-lead .post-meta {
-  margin-top: var(--space-6);
-}
-
-.home-recent {
-  min-width: 0;
-}
-.home-recent__list {
-  margin: var(--space-4) 0 0;
-  padding: 0;
-  list-style: none;
-}
-.home-recent__list li {
-  padding-top: var(--space-3);
-  border-top: var(--rule);
-}
-.home-recent__list li + li {
-  margin-top: var(--space-3);
-}
-.home-recent .post-link {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  line-height: var(--leading-tight);
-}
-
-.home-rule {
-  margin: var(--space-12) 0;
-  border: 0;
-  border-top: var(--rule-strong);
-}
-
-.home-section {
-  min-width: 0;
-}
-.home-section__head {
+.home-brief {
+  margin-top: var(--space-7);
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: var(--space-4);
-  margin-bottom: var(--space-4);
+  padding: var(--space-3-5) var(--space-4-5);
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--color-fg);
+  text-decoration: none;
+  transition:
+    background-color var(--duration-base) var(--ease),
+    border-color var(--duration-base) var(--ease);
 }
-.home-more {
+a.home-brief:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+}
+.home-brief__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.home-brief__label {
+  font-size: var(--text-13);
+  color: var(--color-fg-muted);
+}
+.home-brief__title {
+  font-size: var(--text-17);
+  font-weight: var(--weight-semibold);
+}
+.home-brief__empty {
+  font-size: var(--text-15);
+  color: var(--color-fg-muted);
+}
+.home-brief__arrow {
+  flex: none;
+  width: var(--space-5);
+  height: var(--space-5);
+  fill: none;
+  stroke: var(--color-fg-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* main + sidebar */
+.home-layout {
+  margin-top: var(--space-14);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--home-aside);
+  column-gap: var(--space-16);
+  align-items: start;
+}
+.home-main {
+  min-width: 0;
+}
+
+/* featured essay */
+.home-feature {
+  margin-bottom: var(--space-12);
+  padding: var(--space-7) 0 calc(var(--space-7) + var(--space-0-5));
+  border-top: var(--border-strong);
+  border-bottom: var(--rule);
+}
+.home-feature__title {
+  display: block;
+  min-height: var(--touch); /* a one-line title is a little shorter */
+  margin-top: var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--text-30);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-snug);
+  color: var(--color-fg);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.home-feature__title:hover {
+  text-decoration: underline;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: var(--space-1-5);
+}
+.home-feature__excerpt {
+  margin: var(--space-3) 0 0;
+  max-width: var(--measure-essay);
+  font-size: var(--text-17);
+  line-height: var(--leading-loose);
+}
+.home-feature__meta {
+  margin: var(--space-3-5) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3-5);
+  font-size: var(--text-14);
+  color: var(--color-fg-muted);
+}
+.home-feature__more {
   display: inline-flex;
   align-items: center;
-  min-height: var(--space-12);
-  font-size: var(--text-sm);
-}
-.home-section--essays .pull-quote + .pull-quote {
-  margin-top: var(--space-8);
+  min-height: var(--space-8);
+  color: var(--color-fg);
+  font-weight: var(--weight-semibold);
 }
 
-@media (min-width: 1024px) {
-  .home-top,
-  .home-sections {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
+/* feed: the title shows only where the tabs are hidden (narrow screens) */
+.home-feed__title {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.home-tabs {
+  position: relative;
+  display: flex;
+  gap: var(--space-1);
+  box-shadow: inset 0 calc(-1 * var(--hairline)) 0 var(--color-border);
+}
+.home-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-2-5);
+  border: 0;
+  background: transparent;
+  color: var(--color-fg-muted);
+  font: inherit;
+  font-size: var(--text-15);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.home-tab:hover,
+.home-tab[aria-pressed="true"] {
+  color: var(--color-fg);
+}
+.home-tab[aria-pressed="true"] {
+  font-weight: var(--weight-semibold);
+}
+/* before JS: the pressed tab draws its own underline; after mount the sliding bar takes over at the same place */
+.home-tabs:not(.home-tabs--bar) .home-tab[aria-pressed="true"] {
+  box-shadow: inset 0 calc(-2 * var(--hairline)) 0 var(--color-fg);
+}
+.home-tabs__bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: calc(2 * var(--hairline));
+  background: var(--color-fg);
+}
+.home-day {
+  display: grid;
+  grid-template-columns: var(--day-col) minmax(0, 1fr);
+  column-gap: var(--space-6);
+}
+.home-day__date {
+  margin: 0;
+  padding-top: calc(var(--space-5) + var(--space-0-5));
+}
+.home-day__date time {
+  display: flex;
+  flex-direction: column;
+}
+.home-day__md {
+  font-family: var(--font-mono);
+  font-size: var(--text-15);
+  font-weight: var(--weight-medium);
+  color: var(--color-fg);
+}
+.home-day__dow {
+  font-size: var(--text-13);
+  color: var(--color-fg-muted);
+}
+.home-more {
+  padding: var(--space-7) 0 0 calc(var(--day-col) + var(--space-6));
+  border-top: var(--rule);
+}
+.home-more__btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-4-5);
+  border: var(--border-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-fg);
+  font: inherit;
+  font-size: var(--text-15);
+  cursor: pointer;
+}
+.home-more__btn:hover {
+  background: var(--color-surface);
+}
+.home-more__btn[aria-busy="true"] {
+  cursor: progress;
+  color: var(--color-fg-muted);
+}
+.home-end,
+.home-error {
+  margin: 0;
+  font-size: var(--text-14);
+  color: var(--color-fg-muted);
+}
+.home-error {
+  margin-bottom: var(--space-3);
+  color: var(--color-danger);
+}
+
+/* sidebar */
+.home-aside {
+  position: sticky;
+  top: var(--sticky-top);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+.home-cats__cols {
+  margin-top: var(--space-2-5);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-5);
+  min-height: calc(6 * var(--space-8)); /* filled after the first paint: room for the usual five rows */
+}
+.home-cats__sec {
+  margin: 0 0 var(--space-1);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  color: var(--section-color);
+}
+.home-cats__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-14);
+}
+.home-cats__list a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-8);
+  color: var(--color-fg-muted);
+  text-decoration: none;
+}
+.home-cats__list a:hover {
+  color: var(--color-fg);
+  text-decoration: underline;
+}
+
+@media (max-width: 960px) {
+  .home-layout {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-14);
   }
-  .home-main {
-    grid-column: 1 / span 8;
-    display: grid;
-    grid-template-rows: 2fr 1fr;
-    row-gap: var(--space-8);
+  .home-aside {
+    position: static;
   }
-  .home-briefing {
-    margin-top: 0;
+}
+@media (max-width: 640px) {
+  .home-hero__title {
+    font-size: var(--text-28);
   }
-  .home-lead__title,
-  .home-briefing__link {
-    font-size: var(--text-4xl);
+  .home-tabs {
+    display: none;
   }
-  .home-recent {
-    grid-column: 9 / span 4;
-    padding-left: var(--space-6);
-    border-left: var(--rule);
+  .home-feed__title {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    margin: 0;
+    padding-bottom: var(--space-2-5);
+    border-bottom: var(--rule);
+    font-size: var(--text-15);
+    font-weight: var(--weight-semibold);
   }
-  .home-section--tech {
-    grid-column: 1 / span 7;
+  .home-day {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .home-section--trends {
-    grid-column: 8 / span 5;
+  .home-day__date {
+    padding-top: var(--space-7);
   }
-  .home-section--essays {
-    grid-column: 1 / -1;
-    padding-top: var(--space-8);
-    border-top: var(--rule);
+  .home-day__date time {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-2);
   }
-  .home-section--essays .home-section__items {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-8);
+  .home-more {
+    padding-left: 0;
   }
-  .home-section--essays .pull-quote + .pull-quote {
-    margin-top: 0;
-  }
-  /* Tech and Trends share the grid's rows (subgrid): the head and the i-th card of both columns sit on one row,
-     so their rules line up and each pair is as tall as the taller card (usually Trends, the narrower column). */
-  @supports (grid-template-rows: subgrid) {
-    .home-sections {
-      row-gap: 0;
-    }
-    .home-section--tech,
-    .home-section--trends {
-      grid-row: span 4; /* head + 3 cards */
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: subgrid;
-    }
-    .home-section--tech .home-section__items,
-    .home-section--trends .home-section__items {
-      display: contents;
-    }
-    .home-section--essays {
-      margin-top: var(--space-12); /* the row gap above it */
-    }
+  .home-feature__more,
+  .home-cats__list a {
+    min-height: var(--touch);
   }
 }

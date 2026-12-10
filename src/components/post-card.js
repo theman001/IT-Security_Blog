@@ -11,12 +11,23 @@ export const sectionChipHtml = (p) => {
 };
 const title = (p, cls) => `<a class="${cls}" data-link href="${e(postHref(p.slug))}">${e(p.title)}</a>`;
 
-/** Card: top rule, date + category path, title link, 2-line excerpt. */
-export const postCardHtml = (p) => `<article class="post-card" data-section="${e(p.section)}">
-  <p class="post-meta">${time(p.date)}${sectionChipHtml(p)}</p>
-  <h3 class="post-card__title">${title(p, 'post-link')}</h3>
-  <p class="post-excerpt">${e(p.excerpt)}</p>
+/** Section name in Korean ('' for an unknown section). */
+export const sectionName = (p) => SECTIONS[p.section]?.title ?? '';
+/** The category name when it is deeper than the section ('tech/ai' -> 'AI'), else ''. */
+export const subCategory = (p) => (String(p.categoryPath ?? '').includes('/') && p.categoryName ? p.categoryName : '');
+
+/** Entry (home feed, lists): meta line, title link (the whole entry is its hit area), 2-line excerpt. `meta` is trusted HTML. */
+export const postEntryHtml = (p, meta) => `<article class="post-entry" data-section="${e(p.section)}">
+  <p class="post-entry__meta">${meta}</p>
+  <h3 class="post-entry__title">${title(p, 'post-entry__link')}</h3>
+  ${p.excerpt ? `<p class="post-entry__excerpt">${e(p.excerpt)}</p>` : ''}
 </article>`;
+
+/** Home feed meta: section dot + name, sub-category, reading time on the right. */
+export const homeMetaHtml = (p) => {
+  const cat = subCategory(p);
+  return `<span class="dot"></span><span class="post-entry__sec">${sectionName(p)}</span>${cat ? `<span class="post-entry__cat">${e(cat)}</span>` : ''}<span class="post-entry__mins">${e(p.readingMinutes)}분</span>`;
+};
 
 /** List row: date · category, title link, excerpt, `#tag` spans (tags may be []). */
 export const postRowHtml = (p) => `<article class="post-row" data-section="${e(p.section)}">
@@ -25,9 +36,3 @@ export const postRowHtml = (p) => `<article class="post-row" data-section="${e(p
   <p class="post-excerpt">${e(p.excerpt)}</p>
   ${p.tags?.length ? `<p class="post-row__tags">${p.tags.map((t) => `<span class="post-row__tag">#${e(t)}</span>`).join(' ')}</p>` : ''}
 </article>`;
-
-/** Essay: the excerpt as a large serif quote, small title link and date below. */
-export const pullQuoteHtml = (p) => `<figure class="pull-quote" data-section="${e(p.section)}">
-  <blockquote class="pull-quote__text"><p>${e(p.excerpt)}</p></blockquote>
-  <figcaption class="pull-quote__by">${title(p, 'post-link')}${time(p.date)}</figcaption>
-</figure>`;

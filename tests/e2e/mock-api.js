@@ -3,19 +3,24 @@ import { readFileSync } from 'node:fs';
 export const fixture = (name) => JSON.parse(readFileSync(new URL(`../fixtures/api/${name}.json`, import.meta.url), 'utf8')).items;
 
 /**
- * Mock GET /api/posts like the real endpoint: filter by ?section, cut to ?limit, newest first as given.
+ * Mock GET /api/posts like the real endpoint: filter by ?section, cut to ?limit, newest first as given; ?cursor is an offset.
  * `fail` = sections whose request answers 500 ('all' = the unfiltered recent request).
+ * Also answers GET /api/categories with the deep fixture (the home sidebar); a later page.route overrides it.
  */
 export async function mockPosts(page, items, { fail = [] } = {}) {
   const calls = [];
+  await page.route('**/api/categories', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: fixture('categories-deep') }) }));
   await page.route('**/api/posts?*', (route) => {
     const q = new URL(route.request().url()).searchParams;
     calls.push(Object.fromEntries(q));
     if (fail.includes(q.get('section') ?? 'all')) {
       return route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":{"code":"internal","message":"x"}}' });
     }
-    const list = items.filter((p) => !q.get('section') || p.section === q.get('section')).slice(0, Number(q.get('limit') ?? 20));
-    return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: list, nextCursor: null }) });
+    const all = items.filter((p) => !q.get('section') || p.section === q.get('section'));
+    const from = Number(q.get('cursor') ?? 0);
+    const to = from + Number(q.get('limit') ?? 20);
+    const body = { items: all.slice(from, to), nextCursor: to < all.length ? String(to) : null };
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
   });
   return calls;
 }
