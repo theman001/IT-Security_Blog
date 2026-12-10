@@ -158,6 +158,11 @@
   color: var(--code-comment);
 }
 .code-block__lang {
+  /* as tall as the copy button (min-height), its text centered the same: the bar keeps its height before the SPA adds the
+     button to the edge's chrome (functions/_lib/body.js withCodeChrome), so the code below does not move */
+  display: flex;
+  align-items: center;
+  min-height: var(--space-8);
   text-transform: uppercase;
   letter-spacing: var(--tracking-label);
 }

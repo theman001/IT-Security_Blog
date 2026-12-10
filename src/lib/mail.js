@@ -3,5 +3,7 @@
 // base64 + atob: the minifier folds literals, joins and String.fromCharCode back into one string, not atob.
 const ADDRESS = atob('bm90aW9uLnBlcnNvbmFsQGdtYWlsLmNvbQ==');
 
-/** Replaces every %MAIL% token in rendered markdown with a mailto link. */
-export const withMail = (html) => html.replaceAll('%MAIL%', `<a href="mailto:${ADDRESS}">${ADDRESS}</a>`);
+const LINK = `<a href="mailto:${ADDRESS}">${ADDRESS}</a>`;
+
+/** Replaces every %MAIL% token (client render) and the edge's <span data-mail> slot (server body) with a mailto link. */
+export const withMail = (html) => html.replaceAll('%MAIL%', LINK).replace(/<span data-mail(?:="")?>[^<]*<\/span>/g, LINK);

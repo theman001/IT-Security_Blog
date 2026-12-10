@@ -45,23 +45,32 @@ function copyText(text) {
 /**
  * Wrap each `pre > code` in `.code-block` (language label + copy button) now, then Prism-highlight the blocks one task
  * each, so a post with many code blocks never blocks input in one piece (TBT). Idempotent.
+ * A block the edge already wrapped (functions/_lib/body.js withCodeChrome: wrapper, bar, label) only gets its button.
  */
 export function enhanceCodeBlocks(root) {
   const todo = [];
   root.querySelectorAll('pre > code').forEach((code) => {
     const pre = code.parentElement;
-    if (pre.parentElement?.classList.contains('code-block')) return;
+    const wrapped = pre.parentElement?.classList.contains('code-block');
+    let bar = wrapped ? pre.parentElement.querySelector(':scope > .code-block__bar') : null;
+    if (wrapped && (!bar || bar.querySelector('.code-block__copy'))) return;
 
     const lang = /(?:^|\s)language-([\w-]+)/.exec(code.className)?.[1] ?? '';
     if (lang && Object.hasOwn(Prism.languages, lang)) todo.push(code); // unknown -> plain text
 
-    const wrap = document.createElement('div');
-    wrap.className = 'code-block';
-    const bar = document.createElement('div');
-    bar.className = 'code-block__bar';
-    const label = document.createElement('span');
-    label.className = 'code-block__lang';
-    label.textContent = lang || 'text';
+    if (!wrapped) {
+      const wrap = document.createElement('div');
+      wrap.className = 'code-block';
+      bar = document.createElement('div');
+      bar.className = 'code-block__bar';
+      const label = document.createElement('span');
+      label.className = 'code-block__lang';
+      label.textContent = lang || 'text';
+      bar.append(label);
+      pre.replaceWith(wrap);
+      wrap.append(bar, pre);
+    }
+
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'code-block__copy';
@@ -79,10 +88,7 @@ export function enhanceCodeBlocks(root) {
       clearTimeout(timer);
       timer = setTimeout(() => (btn.textContent = 'Copy'), COPIED_MS);
     });
-
-    bar.append(label, btn);
-    pre.replaceWith(wrap);
-    wrap.append(bar, pre);
+    bar.append(btn);
   });
   highlight(todo);
 }

@@ -15,3 +15,11 @@ test('contact/privacy markdown and the mail module hold no plain address; %MAIL%
   assert.equal(html.match(/<a href="mailto:[^"]+@gmail\.com">[^<]+@gmail\.com<\/a>/g).length, 2);
   assert.ok(!html.includes('%MAIL%'));
 });
+
+test('withMail replaces the edge slot too', () => {
+  for (const slot of ['<strong><span data-mail="">메일 주소</span></strong>', '<span data-mail>메일 주소</span>']) {
+    const html = withMail(slot);
+    assert.equal(html.match(/<a href="mailto:[^"]+">[^<]+<\/a>/g).length, 1, slot);
+    assert.ok(!html.includes('data-mail'), slot);
+  }
+});
