@@ -61,6 +61,8 @@ export async function renderShell(env, request, { status = 200, headTags = '', n
     },
   });
   // First-paint content (LCP + crawlers); the SPA replaces #main once its data has loaded.
-  if (mainHtml) rw.on('main#main', { element: (el) => el.setInnerContent(mainHtml, { html: true }) });
+  // email_off: the zone's Email Address Obfuscation turned example addresses in post code blocks into
+  // "[email protected]" + a 404 /cdn-cgi link for no-JS crawlers. The contact address is never in server HTML.
+  if (mainHtml) rw.on('main#main', { element: (el) => el.setInnerContent(`<!--email_off-->${mainHtml}<!--email_on-->`, { html: true }) });
   return rw.transform(res);
 }

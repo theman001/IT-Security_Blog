@@ -67,6 +67,7 @@ try {
       (detail.updated === null || /^\d{4}-\d{2}-\d{2}$/.test(detail.updated)) && t.includes(`"dateModified":"${detail.updated ?? detail.date}"`), String(detail.updated));
     const main = t.slice(t.indexOf('<main'), t.indexOf('</main>'));
     check('post <main> has the prerendered <h1> with the title', main.includes(`<h1 class="post-title">${escHtml(post.title)}</h1>`), main.slice(0, 200));
+    check('post <main> is wrapped in email_off (Cloudflare Email Obfuscation)', main.includes('<!--email_off-->') && t.includes('<!--email_on--></main>'), main.slice(0, 200));
     check('post <main> has the prerendered body', /<article class="article( essay)?" data-prerendered>\s*<(p|h[1-6]|ul|ol|pre|blockquote|div)\b/.test(main), main.slice(0, 200));
     const section = post.slug.split('/')[0];
     // the boxes the SPA fills at takeover are in the first HTML, so the body does not move (src/lib/post-header.js, functions/_lib/body.js)

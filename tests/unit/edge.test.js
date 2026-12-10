@@ -18,7 +18,8 @@ class FakeHR {
       h.element({
         remove: () => out.removed.push(sel),
         onEndTag: (cb) => cb({ before: (s) => (out.head += s) }),
-        setInnerContent: (s) => { out.inner[sel] = s; if (sel === 'main#main') out.main = s; },
+        // out.main = the handler's content without the email_off wrapper (checked on its own below)
+        setInnerContent: (s) => { out.inner[sel] = s; if (sel === 'main#main') out.main = s.replace(/^<!--email_off-->|<!--email_on-->$/g, ''); },
         setAttribute: (k, v) => ((out.attrs[sel] ??= {})[k] = v),
         getAttribute: (k) => (k === 'href' ? '/favicon.svg' : null),
       });
@@ -37,6 +38,7 @@ const mk = (path, { method = 'GET', params = {}, env = mkEnv() } = {}) => ({ req
 const fakeDb = (...sets) => ({ query: async () => (sets.length > 1 ? sets.shift() : sets[0] ?? []) });
 const deps = (db) => ({ getDb: () => db, HTMLRewriter });
 const throwing = { getDb: () => { throw new Error('postgresql://secret@host/db'); }, HTMLRewriter };
+const off = (s) => `<!--email_off-->${s}<!--email_on-->`;
 const noindex = (r) => r.rewrite.head.includes('<meta name="robots" content="noindex">');
 
 test('shell fetched from "/" (not /index.html); status/headers set', async () => {
@@ -66,6 +68,10 @@ test('every shell response prerenders the site footer, hidden until the SPA show
     assert.deepEqual(x.rewrite.attrs['body > footer'], { class: 'site-footer', hidden: '' }, p);
     assert.equal(x.rewrite.inner['body > footer'], siteFooterHtml(), p);
   }
+});
+test('main content is wrapped in email_off so Cloudflare Email Obfuscation leaves example addresses alone', async () => {
+  const r = await renderShell(mkEnv(), new Request('http://x/posts/tech/a'), { mainHtml: '<pre><code>ssh-copy-id alice@server.example.com</code></pre>' }, FakeHR);
+  assert.equal(r.rewrite.inner['main#main'], off('<pre><code>ssh-copy-id alice@server.example.com</code></pre>'));
 });
 test('200 shell cache header and default tags replaced', async () => {
   const r = await renderShell(mkEnv(), new Request('http://x/'), { headTags: '<title>t</title>' }, FakeHR);
