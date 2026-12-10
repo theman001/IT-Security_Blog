@@ -51,13 +51,13 @@ test('home feed names each post\'s section in Korean, in that section\'s color; 
   await expect(page.locator('.post-entry__meta', { hasText: /\b(tech|trends|essays)\b/ })).toHaveCount(0);
 });
 
-test('section page: the active 전체 chip is filled with the default accent', async ({ page }) => {
+test('section page: the active 전체 chip is filled with the foreground color, its text the background', async ({ page }) => {
   await mockSite(page);
   await page.goto('/tech');
   const all = page.locator('.chips .chip[aria-current="page"]');
-  await expect(all).toHaveText('전체');
-  await expect(all).toHaveCSS('background-color', await tokenIn(page, 'body', '--color-accent'));
-  await expect(all).toHaveCSS('color', await tokenIn(page, 'body', '--color-on-accent'));
+  await expect(all).toHaveText(/^전체 \d+$/);
+  await expect(all).toHaveCSS('background-color', await tokenIn(page, 'body', '--color-fg'));
+  await expect(all).toHaveCSS('color', await tokenIn(page, 'body', '--color-bg'));
 });
 
 test('code blocks stay dark in the light theme too; their bar uses the code colors', async ({ page }) => {

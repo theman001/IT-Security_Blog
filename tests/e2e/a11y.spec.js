@@ -85,9 +85,8 @@ test('keyboard: focused links, buttons, chips and summaries show a visible outli
   await page.goto('/categories/tech/security');
   await expect(page.locator('.chips .chip').first()).toBeVisible();
   await expectRing('.chips .chip');
-  await expectRing('.cat-tree summary');
-  await page.setViewportSize({ width: 390, height: 844 }); // the tree becomes a collapsed disclosure
-  await expectRing('.cat-nav > summary');
+  await expectRing('.cat-tree .cat-link');
+  await page.setViewportSize({ width: 390, height: 844 }); // the post TOC is a collapsed disclosure here
   await page.goto(postHref(site.tech.post.slug));
   await expect(page.locator('h1')).toBeVisible();
   await expectRing('details.post-toc-mobile summary');

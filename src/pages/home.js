@@ -19,7 +19,7 @@ const catsHtml = (items) =>
   <p class="home-cats__sec"><span class="dot"></span>${SECTIONS[s].title}</p>
   <ul class="home-cats__list">${items
     .filter((c) => c.section === s && c.depth === 2)
-    .map((c) => `<li><a data-link href="${e(categoryHref(c.path))}"><span>${e(c.name)}</span><span class="home-cats__n">${e(c.totalPostCount)}</span></a></li>`)
+    .map((c) => `<li><a data-link href="${e(categoryHref(c.path))}"><span>${e(c.name)}</span> <span class="home-cats__n">${e(c.totalPostCount)}</span></a></li>`)
     .join('')}</ul>
 </div>`,
     )

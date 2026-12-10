@@ -497,10 +497,10 @@ test('section: DB failure -> hidden h1, 200, no-store (also on a cursor page, st
   assert.equal(c.rewrite.main, '<h1 class="list-sr">동향</h1>');
   assert.ok(noindex(c));
 });
-test('tree script only when the page has a category tree', async () => {
+test('no tree script: the v2 category tree is a plain sidebar (no disclosure to open before paint)', async () => {
   const withTree = await handleCatchAll(mk('/tech'), deps(listDb([catRow('tech', '기술'), catRow('tech/web', 'Web')], [postRow()])));
-  assert.equal(treeScripts(withTree.rewrite.main), 1);
-  assert.ok(withTree.rewrite.main.indexOf('matchMedia') < withTree.rewrite.main.indexOf('id="list-data"'));
+  assert.ok(withTree.rewrite.main.includes('<nav class="cat-side" aria-label="카테고리"'));
+  assert.equal(treeScripts(withTree.rewrite.main), 0);
   const without = await handleCatchAll(mk('/essays'), deps(listDb([catRow('essays', '사유')], [postRow({ slug: 'essays/a' })])));
   assert.equal(treeScripts(without.rewrite.main), 0);
 });

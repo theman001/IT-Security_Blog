@@ -52,12 +52,12 @@ test('section page: header, description, count, rows', async ({ page }) => {
   await expect(page.locator('h1')).toHaveText('기술');
   await expect(page.locator('.list-desc')).not.toBeEmpty();
   await expect(page.locator('.list-count')).toHaveText('27개의 글');
-  await expect(page.locator('.post-row')).toHaveCount(20);
+  await expect(page.locator('.post-entry')).toHaveCount(20);
   expect(await page.title()).toBe('기술 - TheMan의 Patch Notes');
   expect(calls[0]).toEqual({ category: 'tech', limit: '20' });
   await page.goto('/trends');
   await expect(page.locator('h1')).toHaveText('동향');
-  await expect(page.locator('.post-row')).toHaveCount(2);
+  await expect(page.locator('.post-entry')).toHaveCount(2);
   await page.goto('/essays');
   await expect(page.locator('h1')).toHaveText('사유');
   await expect(page.locator('.list-empty')).toHaveText('아직 글이 없습니다. 홈으로');
@@ -69,7 +69,7 @@ test('chips: direct children with counts, 전체 active; click navigates and loa
   const calls = await mockList(page, deep, deepPosts);
   await page.goto('/tech');
   const chips = page.locator('.chips .chip');
-  await expect(chips).toHaveText(['전체', '보안(27)', '인프라(0)']);
+  await expect(chips).toHaveText(['전체 27', '보안 27', '인프라 0']); // name + count
   await expect(chips.first()).toHaveAttribute('aria-current', 'page');
   await expect(chips.nth(1)).not.toHaveAttribute('aria-current', 'page');
   await expect(chips.nth(1)).toHaveAttribute('href', '/categories/tech/security');
@@ -78,15 +78,15 @@ test('chips: direct children with counts, 전체 active; click navigates and loa
   await expect(page.locator('h1')).toHaveText('보안');
   await expect(page.locator('.list-count')).toHaveText('27개의 글');
   expect(calls.at(-1)).toEqual({ category: 'tech/security', limit: '20' });
-  await expect(page.locator('.crumbs a')).toHaveText(['Tech']);
-  await expect(page.locator('.crumbs [aria-current="page"]')).toHaveText('보안');
+  await expect(page.locator('.crumbs a')).toHaveText(['기술']); // the section; the category itself is the h1
+  await expect(page.locator('.crumbs [aria-current]')).toHaveCount(0);
   expect(await page.title()).toBe('보안 (기술) - TheMan의 Patch Notes'); // same as the edge <title>
   await expect(page.locator('.list-desc')).toHaveText('보안 분석과 실습 기록'); // _category.md description
-  await expect(page.locator('.chips .chip')).toHaveText(['전체', '리버싱(25)', '웹(1)']);
+  await expect(page.locator('.chips .chip')).toHaveText(['전체 27', '리버싱 25', '웹 1']);
   // leaf category: no chips
   await page.locator('.chips .chip').nth(1).click();
   await expect(page.locator('h1')).toHaveText('리버싱');
-  await expect(page.locator('.crumbs li')).toHaveText(['Tech', '보안', '리버싱']);
+  await expect(page.locator('.crumbs li')).toHaveText(['기술', '보안']);
   expect(await page.title()).toBe('리버싱 (기술 › 보안) - TheMan의 Patch Notes');
   await expect(page.locator('.crumbs a').nth(1)).toHaveAttribute('href', '/categories/tech/security');
   await expect(page.locator('.chips')).toHaveCount(0);
@@ -100,13 +100,15 @@ test('tree: shown for a 3-level section with ancestors open and current marked; 
   await expect(tree).toBeVisible();
   await expect(tree.locator('a[aria-current="page"]')).toHaveText(/리버싱/);
   await expect(tree.locator('a[aria-current="page"]')).toBeVisible();
-  await expect(tree.locator('details[open]')).toHaveCount(2); // tech, tech/security
+  await expect(tree.locator('ul ul')).toHaveCount(1); // tech's children, and inside them tech/security's (reversing is a leaf)
   await expect(tree.getByRole('link', { name: /^웹/ })).toBeVisible(); // sibling shown inside open ancestor
+  await expect(tree.locator('a[aria-current="page"]')).toHaveCSS('font-weight', '600');
   await page.goto('/trends');
   await expect(page.locator('.cat-tree')).toHaveCount(0); // trends has no subcategory in this fixture
   // navigate via tree
   await page.goto('/tech');
-  await page.locator('.cat-tree summary a', { hasText: '보안' }).click();
+  await expect(page.locator('.cat-tree ul ul')).toHaveCount(0); // nothing below the top level is open on the section page
+  await page.locator('.cat-link', { hasText: '보안' }).click();
   await expect(page.locator('h1')).toHaveText('보안');
 });
 
@@ -117,7 +119,7 @@ test('tree also shows for a 2-level section (like trends) so all sections with s
   await expect(page.locator('.list-page--tree .cat-tree')).toBeVisible();
   await expect(page.locator('.cat-tree a', { hasText: '보안' })).toBeVisible();
   await page.goto('/categories/tech/security');
-  await expect(page.locator('.post-row')).toHaveCount(3);
+  await expect(page.locator('.post-entry')).toHaveCount(3);
   await expect(page.locator('.cat-tree a[aria-current="page"]')).toHaveText(/보안/);
   await page.goto('/essays'); // no subcategory: no tree, single column
   await expect(page.locator('h1')).toHaveText('사유');
@@ -125,48 +127,47 @@ test('tree also shows for a 2-level section (like trends) so all sections with s
   await expect(page.locator('.list-page--tree')).toHaveCount(0);
 });
 
-test('tree is a collapsed "카테고리" disclosure below 1024px and a sidebar above', async ({ page }) => {
+test('tree is a sidebar above 860px and hidden at 860px and below (the chips stay)', async ({ page }) => {
   await mockList(page, deep, deepPosts);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/tech');
-  await expect(page.locator('.cat-nav > summary')).toHaveText('카테고리');
-  await expect(page.locator('.cat-tree')).toBeHidden();
-  await page.locator('.cat-nav > summary').click();
-  await expect(page.locator('.cat-tree')).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.locator('.cat-nav > summary')).toBeHidden();
-  await expect(page.locator('.cat-tree')).toBeVisible();
-  const [side, main] = await Promise.all([page.locator('.list-side').boundingBox(), page.locator('.list-main').boundingBox()]);
+  await page.goto('/tech');
+  await expect(page.locator('.cat-side')).toBeVisible();
+  await expect(page.locator('.cat-side__label')).toHaveText('카테고리');
+  const [side, main] = await Promise.all([page.locator('.cat-side').boundingBox(), page.locator('.list-main').boundingBox()]);
+  expect(Math.round(side.width)).toBe(220);
   expect(side.x + side.width).toBeLessThanOrEqual(main.x);
+  expect(main.width).toBeLessThanOrEqual(760);
+  await page.setViewportSize({ width: 860, height: 800 });
+  await expect(page.locator('.cat-side')).toBeHidden();
+  await expect(page.locator('.chips .chip').first()).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.cat-side')).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 
-test('JS breakpoint and CSS breakpoint agree (tree open + sidebar at 1100px; em-based media query)', async ({ page }) => {
-  await mockList(page, deep, deepPosts);
-  await page.setViewportSize({ width: 1100, height: 800 });
+test('list entries: category, YYYY.MM.DD and minutes; the section color on the category', async ({ page }) => {
+  await mockList(page, deep, [post(1, 'tech/security/reversing', { date: '2026-01-05', categoryName: '리버싱', readingMinutes: 7 })]);
   await page.goto('/tech');
-  const state = () =>
-    page.evaluate(() => ({
-      open: document.querySelector('.cat-nav').open,
-      sidebar: getComputedStyle(document.querySelector('.list-page--tree')).gridTemplateColumns.split(' ').length === 2,
-    }));
-  await expect.poll(state).toEqual({ open: true, sidebar: true });
-  // JS uses (min-width: 64em); a px breakpoint in CSS would drift from it when the browser default font size is not 16px
-  const css = await page.evaluate(() => [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules]; } catch { return []; } }).filter((r) => r.media && r.cssText.includes('.list-page--tree')).map((r) => r.conditionText));
-  expect(css.length).toBeGreaterThan(0);
-  expect(css.some((c) => c.includes('1024px'))).toBe(false);
-  expect(css.some((c) => c.includes('64em'))).toBe(true);
+  const meta = page.locator('.post-entry__meta');
+  await expect(meta).toHaveText('리버싱 2026.01.05 7분');
+  await expect(meta.locator('time')).toHaveAttribute('datetime', '2026-01-05');
+  await expect(page.locator('.crumbs .dot')).toBeVisible();
+  const color = (sel) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).color);
+  expect(await color('.post-entry__sec')).toBe(await color('.crumbs a'));
+  await expect(page.locator('.list-end')).toHaveText('이 목록의 마지막 글이에요.');
 });
 
 test('더 보기 loads the next page with nextCursor, then disappears; focus moves to first new row', async ({ page }) => {
   const calls = await mockList(page, deep, deepPosts);
   await page.goto('/categories/tech/security/reversing');
-  await expect(page.locator('.post-row')).toHaveCount(20);
+  await expect(page.locator('.post-entry')).toHaveCount(20);
   const more = page.getByRole('link', { name: '더 보기' });
   await more.click();
-  await expect(page.locator('.post-row')).toHaveCount(25);
+  await expect(page.locator('.post-entry')).toHaveCount(25);
   expect(calls.at(-1)).toEqual({ category: 'tech/security/reversing', limit: '20', cursor: '20' });
   await expect(page.locator('.list-more__btn')).toHaveCount(0);
-  await expect(page.locator('.post-row').nth(20).locator('a')).toBeFocused();
+  await expect(page.locator('.list-end')).toHaveText('이 목록의 마지막 글이에요.');
+  await expect(page.locator('.post-entry').nth(20).locator('a')).toBeFocused();
 });
 
 test('더 보기 is a crawlable link to ?cursor= of the current list', async ({ page }) => {
@@ -180,13 +181,13 @@ test('더 보기 is a crawlable link to ?cursor= of the current list', async ({ 
 test('landing on ?cursor= lists the posts after it and keeps paging', async ({ page }) => {
   const calls = await mockList(page, deep, many(45, 'tech/security/reversing'));
   await page.goto('/categories/tech/security/reversing?cursor=20');
-  await expect(page.locator('.post-row')).toHaveCount(20);
-  await expect(page.locator('.post-row').first()).toContainText('글 21');
+  await expect(page.locator('.post-entry')).toHaveCount(20);
+  await expect(page.locator('.post-entry').first()).toContainText('글 21');
   expect(calls[0]).toEqual({ category: 'tech/security/reversing', limit: '20', cursor: '20' });
   const more = page.getByRole('link', { name: '더 보기' });
   await expect(more).toHaveAttribute('href', '/categories/tech/security/reversing?cursor=40');
   await more.click();
-  await expect(page.locator('.post-row')).toHaveCount(25);
+  await expect(page.locator('.post-entry')).toHaveCount(25);
   expect(calls.at(-1)).toEqual({ category: 'tech/security/reversing', limit: '20', cursor: '40' });
   await expect(page.locator('.list-more__btn')).toHaveCount(0);
 });
@@ -194,10 +195,10 @@ test('landing on ?cursor= lists the posts after it and keeps paging', async ({ p
 test('a modified click on 더 보기 is left to the browser (no in-page load)', async ({ page }) => {
   const calls = await mockList(page, deep, deepPosts);
   await page.goto('/categories/tech/security/reversing');
-  await expect(page.locator('.post-row')).toHaveCount(20);
+  await expect(page.locator('.post-entry')).toHaveCount(20);
   await page.getByRole('link', { name: '더 보기' }).click({ modifiers: ['Control'] });
   await page.waitForTimeout(300);
-  await expect(page.locator('.post-row')).toHaveCount(20);
+  await expect(page.locator('.post-entry')).toHaveCount(20);
   expect(calls.some((c) => c.cursor)).toBe(false);
 });
 
@@ -230,12 +231,12 @@ test('더 보기 failure shows an inline error and retries', async ({ page }) =>
   await page.goto('/categories/tech/security/reversing');
   await page.getByRole('link', { name: '더 보기' }).click();
   await expect(page.locator('.list-error')).toBeVisible();
-  await expect(page.locator('.post-row')).toHaveCount(20);
+  await expect(page.locator('.post-entry')).toHaveCount(20);
   const retry = page.getByRole('link', { name: '다시 시도' });
   await expect(retry).not.toHaveAttribute('aria-disabled', 'true');
   await expect(retry).not.toHaveAttribute('aria-busy', 'true');
   await retry.click();
-  await expect(page.locator('.post-row')).toHaveCount(25);
+  await expect(page.locator('.post-entry')).toHaveCount(25);
   await expect(page.locator('.list-error')).toHaveCount(0);
 });
 
@@ -246,7 +247,7 @@ test('더 보기 retry that succeeds with more pages left restores the "더 보�
   await page.getByRole('link', { name: '더 보기' }).click();
   await expect(page.getByRole('link', { name: '다시 시도' })).toBeVisible();
   await page.getByRole('link', { name: '다시 시도' }).click();
-  await expect(page.locator('.post-row')).toHaveCount(40);
+  await expect(page.locator('.post-entry')).toHaveCount(40);
   await expect(page.getByRole('link', { name: '더 보기' })).toBeVisible();
   await expect(page.getByRole('link', { name: '다시 시도' })).toHaveCount(0);
 });
@@ -254,7 +255,7 @@ test('더 보기 retry that succeeds with more pages left restores the "더 보�
 test('empty category: one sentence with a home link', async ({ page }) => {
   await mockList(page, deep, deepPosts);
   await page.goto('/categories/tech/infra');
-  await expect(page.locator('.post-row')).toHaveCount(0);
+  await expect(page.locator('.post-entry')).toHaveCount(0);
   await expect(page.locator('.list-empty')).toHaveText('아직 글이 없습니다. 홈으로');
 });
 
@@ -273,13 +274,13 @@ test('section root row missing but deeper categories exist: header, crumb, chips
   await page.goto('/tech');
   await expect(page.locator('h1')).toHaveText('기술');
   await expect(page.locator('.list-count')).toHaveText('27개의 글');
-  await expect(page.locator('.chips .chip')).toHaveText(['전체', '보안(27)', '인프라(0)']);
-  await expect(page.locator('.post-row')).toHaveCount(20);
+  await expect(page.locator('.chips .chip')).toHaveText(['전체 27', '보안 27', '인프라 0']);
+  await expect(page.locator('.post-entry')).toHaveCount(20);
   await page.goto('/categories/tech/security/reversing');
-  await expect(page.locator('.crumbs li')).toHaveText(['Tech', '보안', '리버싱']);
+  await expect(page.locator('.crumbs li')).toHaveText(['기술', '보안']);
   await expect(page.locator('.crumbs a').first()).toHaveAttribute('href', '/tech');
   await expect(page.locator('.cat-tree')).toBeVisible();
-  await expect(page.locator('.cat-tree > li > details > summary a')).toContainText('Tech');
+  await expect(page.locator('.cat-tree > .cat-link')).toContainText('기술');
   await expect(page.locator('.cat-tree a[aria-current="page"]')).toHaveText(/리버싱/);
   await page.goto('/categories/tech/nope');
   await expect(page.locator('#main')).toContainText('페이지를 찾을 수 없습니다');
@@ -303,13 +304,14 @@ test('XSS strings render as text only', async ({ page }) => {
   ];
   await mockList(page, xssCats, bad);
   await page.goto('/tech');
-  await expect(page.locator('.chips .chip').nth(1)).toHaveText('<img src=x onerror=alert(1)>(1)');
+  await expect(page.locator('.chips .chip').nth(1)).toHaveText('<img src=x onerror=alert(1)> 1');
   await page.locator('.chips .chip').nth(1).click();
   await expect(page.locator('h1')).toHaveText('<img src=x onerror=alert(1)>');
-  await expect(page.locator('.post-row .post-link')).toHaveText('<script>alert(1)</script>');
-  await expect(page.locator('.post-row__tag')).toHaveText('#"><svg onload=alert(1)>');
+  await expect(page.locator('.post-entry__link')).toHaveText('<script>alert(1)</script>');
+  await expect(page.locator('.post-entry__sec')).toHaveText('<i>c</i>');
+  await expect(page.locator('.post-entry')).not.toContainText('#'); // no tags on list entries
   await expect(page.locator('#main img, #main svg, #main b, #main script')).toHaveCount(0);
-  await expect(page.locator('.crumbs li').last()).toHaveText('<img src=x onerror=alert(1)>');
+  await expect(page.locator('.crumbs li')).toHaveText(['기술']);
   expect(dialogs).toBe(0);
 });
 
@@ -321,7 +323,7 @@ test('a path with spaces, &, : and Korean round-trips href -> request', async ({
   await expect(chip).toHaveAttribute('href', '/categories/tech/%EC%9D%B8%ED%94%84%EB%9D%BC%20%26%20ops%3Aaws');
   await chip.click();
   await expect(page.locator('h1')).toHaveText('인프라 & ops:aws');
-  await expect(page.locator('.post-row')).toHaveCount(1);
+  await expect(page.locator('.post-entry')).toHaveCount(1);
   expect(calls.at(-1).category).toBe(path);
   await page.reload();
   await expect(page.locator('h1')).toHaveText('인프라 & ops:aws');

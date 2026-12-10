@@ -32,8 +32,10 @@
 
   /* type scale v2: named after the px size in the spec (root 16px) */
   --text-12: 0.75rem;
+  --text-12-5: 0.78125rem; /* 12.5px counts */
   --text-13: 0.8125rem;
   --text-14: 0.875rem;
+  --text-14-5: 0.90625rem; /* 14.5px chips */
   --text-15: 0.9375rem;
   --text-16: 1rem;
   --text-16-5: 1.03125rem;
@@ -119,6 +121,8 @@
   --home-hero: 44.25rem; /* 708px home title block */
   --home-aside: 18.75rem; /* 300px home sidebar */
   --day-col: 5.25rem; /* 84px home date column */
+  --tree-width: 13.75rem; /* 220px list category tree */
+  --list-width: 47.5rem; /* 760px list column and header */
   --main-min-height: 60vh; /* reserve space so the footer does not jump when content renders */
 
   --radius-sm: 0.25rem;

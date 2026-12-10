@@ -6,7 +6,8 @@ import '../styles/list.css';
 import '../styles/cards.css';
 import { ApiError, getListData, getPosts } from '../lib/api.js';
 import { SECTIONS } from '../content/sections.js';
-import { LIST_LIMIT, LIST_DESKTOP, listModel, listView, moreHref, rowsHtml } from '../lib/list-view.js';
+import { LIST_END, LIST_LIMIT, listModel, listView, moreHref, rowsHtml } from '../lib/list-view.js';
+import { enterIn, riseIn } from '../lib/motion.js';
 import { mountNotFound, notFoundView } from './not-found.js';
 
 export function makeListPage(fixed) {
@@ -35,19 +36,10 @@ export function makeListPage(fixed) {
       }
       const ac = new AbortController();
       const { signal } = ac;
-      // desktop: the tree is a permanent sidebar (open); below that it is a collapsed disclosure
-      const nav = root.querySelector('.cat-nav');
-      if (nav) {
-        const mq = matchMedia(LIST_DESKTOP);
-        const sync = () => {
-          nav.open = mq.matches;
-        };
-        sync();
-        mq.addEventListener('change', sync, { signal });
-      }
+      const rows = root.querySelector('.list-rows');
+      enterIn(rows.children);
       const box = root.querySelector('.list-more');
       if (box) {
-        const rows = root.querySelector('.list-rows');
         const btn = box.querySelector('a');
         let cursor = data.posts.nextCursor;
         btn.addEventListener(
@@ -65,10 +57,11 @@ export function makeListPage(fixed) {
               const before = rows.children.length;
               rows.insertAdjacentHTML('beforeend', rowsHtml(next.items));
               rows.children[before]?.querySelector('a')?.focus();
+              riseIn([...rows.children].slice(before));
               btn.textContent = '더 보기';
               cursor = next.nextCursor;
               if (cursor) btn.href = moreHref(data.cat.path, cursor);
-              else box.remove();
+              else box.outerHTML = LIST_END;
             } catch {
               if (signal.aborted) return;
               btn.textContent = '다시 시도';

@@ -1,85 +1,11 @@
-/* Post entries (home feed), list rows. Tokens only. */
-.post-row {
-  padding-top: var(--space-4);
-  border-top: var(--rule);
-}
-.post-row + .post-row {
-  margin-top: var(--space-6);
-}
+/* Post entries (home feed, lists, 404). Tokens only. */
+/* post/briefing header meta line (post-header.js, briefing.js) */
 .post-meta {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
   font-size: var(--text-sm);
   color: var(--color-fg-muted);
-}
-.post-cat {
-  overflow-wrap: anywhere;
-}
-/* Category chip: the post's section in Korean, in that section's accent (data-accent). Text always names it. */
-.post-chip {
-  align-self: center;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--color-accent) var(--chip-tint), transparent);
-  color: color-mix(in oklab, var(--color-accent) var(--chip-ink), var(--color-fg));
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-body);
-}
-.post-row__title {
-  margin-top: var(--space-1);
-  font-size: var(--text-xl);
-}
-.post-link {
-  display: block;
-  padding-block: var(--space-3);
-  color: var(--color-fg);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-.post-link:hover {
-  color: var(--color-accent);
-  text-decoration: underline;
-}
-.post-excerpt {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  color: var(--color-fg-muted);
-  font-size: var(--text-base);
-}
-.post-row__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  margin-top: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--color-fg-muted);
-}
-.post-row__tag {
-  overflow-wrap: anywhere;
-}
-
-/* Scroll reveal for list cards: fade/rise while entering the viewport. Cards already on screen are
-   fully visible from the first frame; browsers without scroll-driven animations show them static. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .post-row {
-      animation: card-reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 100%;
-    }
-  }
-}
-@keyframes card-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(var(--space-4));
-  }
 }
 
 /* Entry: the title link covers the whole entry (::after), meta line above, 2-line excerpt below */

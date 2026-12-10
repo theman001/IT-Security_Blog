@@ -24,6 +24,8 @@ test('aria-current marks the section of the path, nothing elsewhere', () => {
     ['/tech', ['/tech']],
     ['/posts/tech/security/x', ['/tech']],
     ['/posts/essays/y', ['/essays']],
+    ['/categories/tech/security', ['/tech']],
+    ['/categories/trends/ai', ['/trends']],
     ['/briefing', ['/briefing']],
     ['/briefing/2026-12-08', ['/briefing']],
     ['/about', []],

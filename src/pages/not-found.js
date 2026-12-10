@@ -3,7 +3,7 @@
 import '../styles/static.css';
 import '../styles/cards.css';
 import { getPosts } from '../lib/api.js';
-import { postRowHtml } from '../components/post-card.js';
+import { homeMetaHtml, postEntryHtml } from '../components/post-card.js';
 
 const TITLE = '페이지를 찾을 수 없습니다';
 
@@ -17,7 +17,7 @@ export function mountNotFound(root) {
   getPosts({ limit: 3 })
     .then(({ items }) => {
       if (dead || !items.length) return;
-      root.querySelector('.nf')?.insertAdjacentHTML('beforeend', `<section class="nf-recent"><h2>최근 글</h2>${items.map(postRowHtml).join('')}</section>`);
+      root.querySelector('.nf')?.insertAdjacentHTML('beforeend', `<section class="nf-recent"><h2>최근 글</h2>${items.map((p) => postEntryHtml(p, homeMetaHtml(p))).join('')}</section>`);
     })
     .catch(() => {}); // the extra list is optional
   return () => {

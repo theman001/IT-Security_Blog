@@ -40,7 +40,7 @@ test('unknown path -> not-found page with title, sentence, home link, 3 recent p
   await expect(page.locator('#main h1')).toHaveText(NF);
   expect(await page.title()).toBe(`${NF} - ${SITE}`);
   await expect(page.locator('#main')).toContainText('주소가 바뀌었거나 삭제된 글일 수 있습니다.');
-  await expect(page.locator('#main .nf-recent .post-row')).toHaveCount(3);
+  await expect(page.locator('#main .nf-recent .post-entry')).toHaveCount(3);
   await expect(page.locator('#main .nf-recent h2')).toHaveText('최근 글');
   expect(calls).toEqual([{ limit: '3' }]);
   // home link navigates via pushState (no reload)
@@ -65,7 +65,7 @@ test('XSS: recent post titles are escaped', async ({ page }) => {
   page.on('dialog', (d) => { dialog = true; d.dismiss(); });
   await mockPosts(page, xss);
   await page.goto('/nope');
-  await expect(page.locator('.nf-recent .post-row')).not.toHaveCount(0);
+  await expect(page.locator('.nf-recent .post-entry')).not.toHaveCount(0);
   await expect(page.locator('.nf-recent')).toContainText('<script>alert(1)</script>');
   expect(await page.locator('.nf-recent script').count()).toBe(0);
   expect(dialog).toBe(false);
@@ -92,13 +92,13 @@ test('post 404 and section-not-found use the shared view', async ({ page }) => {
   await page.goto('/posts/tech/none');
   await expect(page.locator('#main h1')).toHaveText(NF);
   await expect(page.locator('#main a[data-link][href="/"]')).toBeVisible();
-  await expect(page.locator('.nf-recent .post-row')).toHaveCount(3);
+  await expect(page.locator('.nf-recent .post-entry')).toHaveCount(3);
   await page.route('**/api/categories', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: [] }) }));
   await page.goto('/categories/other/x');
   await expect(page.locator('#main h1')).toHaveText(NF);
   await expect(page.locator('#main a[data-link][href="/"]')).toBeVisible();
   expect(await page.title()).toBe(`${NF} - ${SITE}`);
-  await expect(page.locator('.nf-recent .post-row')).toHaveCount(3);
+  await expect(page.locator('.nf-recent .post-entry')).toHaveCount(3);
 });
 
 test('route order: other routes still win over the wildcard', async ({ page }) => {
@@ -122,7 +122,7 @@ test('screenshots for review', async ({ page }) => {
   test.skip(!process.env.SCREENSHOTS, 'set SCREENSHOTS=1 to write .superpowers/screens/*.png');
   mkdirSync('.superpowers/screens', { recursive: true });
   await mockPosts(page, normal);
-  for (const [name, path, sel] of [['about', '/about', '.article h1'], ['not-found', '/nope', '.nf-recent .post-row']]) {
+  for (const [name, path, sel] of [['about', '/about', '.article h1'], ['not-found', '/nope', '.nf-recent .post-entry']]) {
     for (const [w, h] of [[1440, 1000], [390, 900]]) {
       await page.setViewportSize({ width: w, height: h });
       await page.goto(path);

@@ -1,9 +1,4 @@
-/* Section / category list pages. Tokens only. */
-.list-page {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-8);
-}
+/* Section and category lists: crumb, title block, category tree (wide screens), chips, entries. Tokens only. */
 .list-sr {
   position: absolute;
   width: 0;
@@ -13,29 +8,21 @@
   white-space: nowrap;
 }
 .list-head {
-  padding-bottom: var(--space-2);
+  max-width: var(--list-width);
 }
-.list-title {
-  font-size: var(--text-3xl);
-  overflow-wrap: anywhere;
-}
-.list-desc {
-  margin-top: var(--space-2);
-  max-width: var(--measure-essay);
-  color: var(--color-fg-muted);
-}
-.list-count {
-  margin-top: var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--color-fg-muted);
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-14);
 }
 .crumbs ol {
   display: flex;
   flex-wrap: wrap;
-  margin: 0 0 var(--space-2);
+  align-items: center;
+  margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-sm);
 }
 .crumbs li {
   display: inline-flex;
@@ -51,137 +38,217 @@
 .crumbs a {
   display: inline-flex;
   align-items: center;
-  min-height: var(--space-12);
+  min-height: var(--touch);
+  color: var(--section-color);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
 }
-.crumbs [aria-current] {
+.crumbs a:hover {
+  text-decoration: underline;
+}
+.list-title {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-34);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-display);
+  overflow-wrap: anywhere;
+}
+.list-desc {
+  margin: var(--space-2-5) 0 0;
+  font-size: var(--text-17);
+  color: var(--color-fg-muted);
+}
+.list-count {
+  margin: var(--space-2-5) 0 0;
+  font-size: var(--text-14);
   color: var(--color-fg-muted);
 }
 
-/* chips */
+.list-grid {
+  margin-top: var(--space-9);
+  display: grid;
+  grid-template-columns: minmax(0, var(--list-width));
+  column-gap: var(--space-14);
+  align-items: start;
+}
+.list-page--tree .list-grid {
+  grid-template-columns: var(--tree-width) minmax(0, var(--list-width));
+}
+.list-main {
+  min-width: 0;
+}
+
+/* category tree: flat links, the current one on the surface with the section bar */
+.cat-side {
+  position: sticky;
+  top: var(--sticky-top);
+}
+.cat-side__label {
+  margin: 0 0 var(--space-1-5) var(--space-3);
+  font-size: var(--text-13);
+  font-weight: var(--weight-semibold);
+  color: var(--color-fg-muted);
+}
+.cat-tree ul {
+  margin: var(--space-0-5) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+}
+.cat-tree li > ul {
+  margin: var(--space-0-5) 0 var(--space-1) var(--space-3);
+  padding-left: var(--space-2);
+  border-left: var(--rule);
+}
+.cat-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--space-10);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-fg-muted);
+  font-size: var(--text-15);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.cat-tree li > ul .cat-link {
+  min-height: var(--space-9);
+  font-size: var(--text-14);
+}
+.cat-link:hover {
+  background: var(--color-surface);
+  color: var(--color-fg);
+}
+.cat-link[aria-current="page"] {
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font-weight: var(--weight-semibold);
+  box-shadow: inset calc(3 * var(--hairline)) 0 0 var(--section-color);
+}
+.cat-count {
+  flex: none;
+  font-size: var(--text-12-5);
+  font-weight: var(--weight-regular);
+  color: var(--color-fg-muted);
+}
+
+/* chips: 전체 (this page, filled) + child categories */
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-6);
+  gap: var(--space-1-5);
+  margin-bottom: var(--space-5);
 }
 .chip {
   display: inline-flex;
   align-items: center;
-  min-height: var(--space-12);
-  padding-inline: var(--space-4);
+  gap: var(--space-1-5);
+  min-height: var(--space-10);
+  padding: 0 var(--space-3-5);
   border: var(--border);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-sm);
+  border-radius: var(--radius-md);
   color: var(--color-fg);
+  font-size: var(--text-14-5);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 .chip:hover {
-  border-color: var(--color-fg);
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
 }
-.chip[aria-current="page"] {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  border-color: var(--color-accent);
-}
-
-/* tree */
-.cat-nav > summary {
-  display: flex;
-  align-items: center;
-  min-height: var(--space-12);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
-.cat-tree,
-.cat-tree ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cat-tree ul {
-  padding-left: var(--space-4);
-  border-left: var(--rule);
-}
-.cat-tree a {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--space-12);
-  color: var(--color-fg);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-.cat-tree a:hover {
-  text-decoration: underline;
-}
-.cat-tree a[aria-current="page"] {
-  color: var(--color-accent);
-  font-weight: var(--weight-bold);
-}
-.cat-tree summary {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-}
-.cat-count {
-  font-size: var(--text-xs);
+.chip__n {
+  font-size: var(--text-12-5);
   color: var(--color-fg-muted);
 }
+.chip[aria-current="page"] {
+  background: var(--color-fg);
+  border-color: var(--color-fg);
+  color: var(--color-bg);
+}
+.chip[aria-current="page"] .chip__n {
+  color: inherit;
+  opacity: 0.75;
+}
 
-/* rows, more, states */
+/* entries: one rule above the list, one below each entry */
+.list-rows {
+  border-top: var(--rule);
+}
+.list-rows:empty {
+  border-top: 0;
+}
+.list-rows .post-entry {
+  border-top: 0;
+  border-bottom: var(--rule);
+}
+.list-rows .post-entry__meta {
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2-5);
+}
+
+/* more, end, empty, error */
 .list-more {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-3);
-  margin-top: var(--space-8);
+  margin-top: var(--space-7);
 }
 .list-more__btn {
   display: inline-flex;
   align-items: center;
-  text-decoration: none;
-  min-height: var(--space-12);
-  padding-inline: var(--space-6);
-  border: var(--border);
-  border-radius: var(--radius-sm);
-  background: transparent;
+  min-height: var(--touch);
+  padding: 0 var(--space-4-5);
+  border: var(--border-strong);
+  border-radius: var(--radius-md);
   color: var(--color-fg);
-  font: inherit;
-  cursor: pointer;
+  font-size: var(--text-15);
+  text-decoration: none;
 }
 .list-more__btn:hover:not([aria-disabled="true"]) {
-  border-color: var(--color-fg);
+  background: var(--color-surface);
 }
 .list-more__btn[aria-disabled="true"] {
   color: var(--color-fg-muted);
   cursor: progress;
 }
+.list-end {
+  margin: var(--space-6) 0 0;
+  font-size: var(--text-14);
+  color: var(--color-fg-muted);
+}
 .list-error {
+  margin: 0;
+  font-size: var(--text-14);
   color: var(--color-danger);
 }
 .list-empty {
-  padding-block: var(--space-8);
+  margin: 0;
+  padding: var(--space-8) var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   color: var(--color-fg-muted);
 }
+.list-empty a {
+  color: var(--color-fg);
+  font-weight: var(--weight-semibold);
+}
 
-@media (min-width: 64em) {
-  .list-page--tree {
-    grid-template-columns: var(--toc-width) minmax(0, 1fr);
-    column-gap: var(--space-12);
+@media (max-width: 860px) {
+  .list-page--tree .list-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .list-page--tree .list-head {
-    grid-column: 1 / -1;
-  }
-  .list-side {
-    position: sticky;
-    top: var(--space-6);
-    align-self: start;
-    max-height: calc(100dvh - var(--space-12));
-    overflow-y: auto;
-  }
-  .cat-nav > summary {
+  .cat-side {
     display: none;
+  }
+}
+@media (max-width: 640px) {
+  .list-title {
+    font-size: var(--text-28);
   }
 }

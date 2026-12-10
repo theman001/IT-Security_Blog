@@ -129,12 +129,12 @@ try {
   check('/ first HTML: >= 1 /posts/ link, one #home-data', hv.t.includes('href="/posts/') && count(hv.t, 'id="home-data"') === 1);
   check('/ has the hidden prerendered footer with /about, /privacy, /contact links', footerOpen(hv.t) && ['/about', '/privacy', '/contact'].every((h) => hv.t.includes(`href="${h}"`)), footerTag(hv.t));
   const tr = await get('/trends');
-  check('/trends first HTML: >= 1 post-row, one #list-data, one <h1 class="list-title">', tr.t.includes('class="post-row"') && count(tr.t, 'id="list-data"') === 1 && count(tr.t, '<h1 class="list-title">') === 1);
+  check('/trends first HTML: >= 1 post entry, one #list-data, one <h1 class="list-title">', tr.t.includes('class="post-entry"') && count(tr.t, 'id="list-data"') === 1 && count(tr.t, '<h1 class="list-title">') === 1);
   const tech = await get('/tech');
   const more = [tech, tr].map((x) => /href="([^"]*\?cursor=[^"]*)"/.exec(x.t)?.[1]).find(Boolean);
   if (more) {
     const cp2 = await get(more.replace(/&amp;/g, '&'));
-    check(`first-page ?cursor= link -> 200 + noindex + post-row (${more.split('?')[0]})`, cp2.r.status === 200 && cp2.t.includes('<meta name="robots" content="noindex">') && cp2.t.includes('class="post-row"'), String(cp2.r.status));
+    check(`first-page ?cursor= link -> 200 + noindex + post entry (${more.split('?')[0]})`, cp2.r.status === 200 && cp2.t.includes('<meta name="robots" content="noindex">') && cp2.t.includes('class="post-entry"'), String(cp2.r.status));
   } else console.log('skip ?cursor= link check: /tech and /trends have no 더 보기 link (<= 20 posts)');
   check('/tech?cursor=zzz -> 404', (await get('/tech?cursor=zzz')).r.status === 404);
 
