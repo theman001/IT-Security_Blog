@@ -227,17 +227,6 @@
   font-size: var(--text-14);
   color: var(--color-danger);
 }
-.list-empty {
-  margin: 0;
-  padding: var(--space-8) var(--space-6);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  color: var(--color-fg-muted);
-}
-.list-empty a {
-  color: var(--color-fg);
-  font-weight: var(--weight-semibold);
-}
 
 @media (max-width: 860px) {
   .list-page--tree .list-grid {

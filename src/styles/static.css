@@ -1,20 +1,219 @@
-/* About and not-found pages. Tokens only. */
-.static-page h1 {
-  font-size: var(--text-3xl);
+/* About, privacy, contact; the not-found and error states. One centered 640px column. Tokens only. */
+.article.static-page,
+.nf,
+.page-error {
+  max-width: var(--essay-width);
+  margin-inline: auto;
+  padding-top: var(--space-6);
 }
-.static-page h2 {
-  font-size: var(--text-xl);
+.article.static-page {
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");
+  --icon-external: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17L17 7M9 7h8v8'/%3E%3C/svg%3E");
+  font-size: var(--text-17);
 }
-.nf {
-  max-width: var(--measure-tech);
+.article.static-page > * + * {
+  margin-top: var(--space-3-5);
 }
-.nf > p {
+.static-page h1,
+.nf h1 {
+  font-size: var(--text-36);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-display);
+  color: var(--color-fg);
+}
+/* the first sentence under the title (About: the brand name in the logo font) */
+.article.static-page > h1 + p {
   margin-top: var(--space-4);
+  font-size: var(--text-19);
+  line-height: var(--leading-base);
+  color: var(--color-fg);
+}
+.static-page h1 + p strong {
+  font-family: var(--font-logo);
+  font-weight: var(--weight-medium);
+}
+.article.static-page h2 {
+  margin-top: var(--space-14);
+  font-size: var(--text-21);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+}
+@media (max-width: 640px) {
+  .article.static-page {
+    font-size: var(--text-16-5);
+  }
+  .static-page h1,
+  .nf h1 {
+    font-size: var(--text-28);
+  }
+  .article.static-page > h1 + p {
+    font-size: var(--text-18);
+  }
+}
+
+/* About: the section list (links /tech …) and the contact list (link /rss.xml) are row lists. about.md only adds the
+   links; each row is one link stretched over the row, with an arrow (↗ for links that open a new tab). */
+.static-page ul:has(a[href="/tech"]),
+.static-page ul:has(a[href="/rss.xml"]) {
+  margin-top: var(--space-3);
+  padding: 0;
+  border-top: var(--rule);
+  list-style: none;
+}
+.static-page ul:has(a[href="/tech"]) > li,
+.static-page ul:has(a[href="/rss.xml"]) > li {
+  position: relative;
+  margin: 0;
+  padding: var(--space-4) var(--space-10) var(--space-4) var(--space-1);
+  border-bottom: var(--rule);
+  line-height: var(--leading-normal);
+}
+.static-page ul:has(a[href="/tech"]) > li:hover,
+.static-page ul:has(a[href="/rss.xml"]) > li:hover {
+  background: var(--color-surface);
+}
+.static-page ul:has(a[href="/tech"]) > li a,
+.static-page ul:has(a[href="/rss.xml"]) > li a {
+  color: var(--color-fg);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+.static-page ul:has(a[href="/tech"]) > li:hover a,
+.static-page ul:has(a[href="/rss.xml"]) > li:hover a {
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+.static-page ul:has(a[href="/tech"]) > li a::after,
+.static-page ul:has(a[href="/rss.xml"]) > li a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.static-page ul:has(a[href="/tech"]) > li a:focus-visible,
+.static-page ul:has(a[href="/rss.xml"]) > li a:focus-visible {
+  outline: none;
+}
+.static-page ul:has(a[href="/tech"]) > li:has(a:focus-visible),
+.static-page ul:has(a[href="/rss.xml"]) > li:has(a:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: calc(-1 * var(--space-0-5)); /* inside the row: the ring is not cut by the next row */
+}
+.static-page ul:has(a[href="/tech"]) > li::after,
+.static-page ul:has(a[href="/rss.xml"]) > li::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  width: var(--space-4-5);
+  height: var(--space-4-5);
+  margin-top: calc(-1 * var(--space-4-5) / 2);
+  background: var(--color-fg-muted);
+  -webkit-mask: var(--icon-chevron) center / contain no-repeat;
+  mask: var(--icon-chevron) center / contain no-repeat;
+}
+.static-page ul:has(a[href="/rss.xml"]) > li:has(a[target="_blank"])::after {
+  -webkit-mask-image: var(--icon-external);
+  mask-image: var(--icon-external);
+}
+/* sections: a dot in the section color (essays: a ring), the name on its own line, the description below */
+.static-page ul:has(a[href="/tech"]) > li {
+  padding-left: calc(var(--space-1) + var(--dot) + var(--space-3-5));
+  font-size: var(--text-15);
+  color: var(--color-fg-muted);
+}
+.static-page ul:has(a[href="/tech"]) > li::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: var(--space-1);
+  width: var(--dot);
+  height: var(--dot);
+  margin-top: calc(-1 * var(--dot) / 2);
+  border-radius: 50%;
+  background: var(--section-color);
+}
+.static-page li:has(> strong > a[href="/tech"]) {
+  --section-color: var(--accent-tech);
+}
+.static-page li:has(> strong > a[href="/trends"]) {
+  --section-color: var(--accent-trends);
+}
+.static-page li:has(> strong > a[href="/essays"]) {
+  --section-color: var(--accent-essays);
+}
+.static-page li:has(> strong > a[href="/essays"])::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 calc(1.5 * var(--hairline)) var(--section-color);
+}
+.static-page ul:has(a[href="/tech"]) > li > strong:first-child {
+  display: block;
+  margin-bottom: var(--space-0-5);
+  font-size: var(--text-17);
+  font-weight: var(--weight-title);
+  color: var(--color-fg);
+}
+.static-page ul:has(a[href="/tech"]) > li > strong:first-child a {
+  font-weight: inherit;
+}
+/* contacts: the bold label in a narrow column on the left */
+.static-page ul:has(a[href="/rss.xml"]) > li {
+  padding-left: calc(var(--space-1) + var(--space-18) + var(--space-3-5));
+  color: var(--color-body);
+}
+.static-page ul:has(a[href="/rss.xml"]) > li > strong:first-child {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-1);
+  width: var(--space-18);
+  font-size: var(--text-14);
+  font-weight: var(--weight-regular);
+  line-height: calc(var(--text-17) * var(--leading-normal)); /* one content line tall: the label sits on the first line */
+  color: var(--color-fg-muted);
+}
+
+/* not found and errors: the title or message, a line, a way home, then (404) the latest posts */
+.nf > p,
+.page-error > p {
+  margin-top: var(--space-4);
+  font-size: var(--text-17);
+  line-height: var(--leading-base);
+  color: var(--color-fg-muted);
+}
+.page-error > p[role="alert"] {
+  margin-top: 0;
+  font-size: var(--text-21);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+.nf > p:has(> a:only-child),
+.page-error > p:has(> a:only-child) {
+  margin-top: var(--space-6);
+}
+.nf > p > a:only-child,
+.page-error > p > a:only-child {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-5);
+  border: var(--border-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--text-15);
+  color: var(--color-fg);
+  text-decoration: none;
+}
+.nf > p > a:only-child:hover,
+.page-error > p > a:only-child:hover {
+  background: var(--color-surface);
 }
 .nf-recent {
-  margin-top: var(--space-12);
+  margin-top: var(--space-14);
 }
 .nf-recent h2 {
-  margin-bottom: var(--space-4);
-  font-size: var(--text-xl);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-21);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-snug);
 }

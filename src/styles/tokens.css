@@ -144,6 +144,7 @@
   --duration-enter: 420ms; /* list items rising in */
   --stagger: 25ms; /* delay between list items */
   --duration-spin: 360ms; /* theme icon turn */
+  --duration-loading: 1.2s; /* one turn of the loading line and spinners */
   --rise: 0.625rem; /* how far list items rise in */
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }

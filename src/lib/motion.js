@@ -6,7 +6,9 @@ export function withTransition(update) {
   if (!document.startViewTransition || reduced()) {
     return Promise.resolve(update());
   }
-  return document.startViewTransition(update).updateCallbackDone;
+  const t = document.startViewTransition(update);
+  t.ready.catch(() => {}); // a quick second switch skips this one: `ready` rejects, the update still runs
+  return t.updateCallbackDone;
 }
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

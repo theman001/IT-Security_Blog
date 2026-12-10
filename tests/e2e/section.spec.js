@@ -162,7 +162,13 @@ test('더 보기 loads the next page with nextCursor, then disappears; focus mov
   await page.goto('/categories/tech/security/reversing');
   await expect(page.locator('.post-entry')).toHaveCount(20);
   const more = page.getByRole('link', { name: '더 보기' });
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  await page.route('**/api/posts?*', async (r) => { await gate; await r.fallback(); });
   await more.click();
+  await expect(more).toHaveAttribute('aria-busy', 'true'); // while it loads: a turning ring after the label
+  expect(await more.evaluate((el) => getComputedStyle(el, '::after').animationName)).toBe('spin');
+  release();
   await expect(page.locator('.post-entry')).toHaveCount(25);
   expect(calls.at(-1)).toEqual({ category: 'tech/security/reversing', limit: '20', cursor: '20' });
   await expect(page.locator('.list-more__btn')).toHaveCount(0);

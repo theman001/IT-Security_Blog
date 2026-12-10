@@ -324,3 +324,70 @@ test('narrow phones (320px): the theme toggle stays on the name row and nav labe
     expect(g.inCell, `nav labels inside their cells @${width}`).toBe(true);
   }
 });
+
+test('About v2: 640px column, section and contact lists are rows; a click anywhere on a row follows its link', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/about');
+  const art = page.locator('#main .article.static-page');
+  expect(await art.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(640);
+  expect(await art.locator('h1').evaluate((el) => getComputedStyle(el).fontSize)).toBe('36px');
+  const dot = (path) => art.locator(`li:has(> strong > a[href="${path}"])`).evaluate((li) => {
+    const s = getComputedStyle(li, '::before');
+    return { bg: s.backgroundColor, ring: s.boxShadow };
+  });
+  const tech = await dot('/tech');
+  expect(tech.bg).not.toBe('rgba(0, 0, 0, 0)');
+  expect((await dot('/trends')).bg).not.toBe(tech.bg); // each section in its own color
+  expect((await dot('/essays')).ring).not.toBe('none'); // essays: a ring
+  // the row's whole box is the link: the point at the row's right edge hits the anchor
+  for (const href of ['/tech', '/rss.xml', 'https://github.com/theman001']) {
+    const hit = await art.locator(`ul > li:has(a[href="${href}"])`).evaluate((li, h) => {
+      li.scrollIntoView({ block: 'center' });
+      const r = li.getBoundingClientRect();
+      return document.elementFromPoint(r.right - 4, r.top + r.height / 2)?.closest('a')?.getAttribute('href') === h;
+    }, href);
+    expect(hit, href).toBe(true);
+  }
+  // new-tab links get the ↗ mark, in-site links the chevron
+  const mask = (href) => art.locator(`ul > li:has(a[href="${href}"])`).evaluate((li) => getComputedStyle(li, '::after').maskImage);
+  expect(await mask('https://github.com/theman001')).not.toBe(await mask('/rss.xml'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await art.locator('h1').evaluate((el) => getComputedStyle(el).fontSize)).toBe('28px');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await art.locator('li:has(> strong > a[href="/trends"])').click({ position: { x: 200, y: 30 } });
+  await expect(page).toHaveURL('/trends');
+});
+
+test('a slow page load shows the top loading line, a fast one never does', async ({ page }) => {
+  await mockPosts(page, normal);
+  await page.goto('/about');
+  await expect(page.locator('#main .article h1')).toBeVisible();
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  await page.route('**/api/posts?*', async (route) => { await gate; await route.fallback(); });
+  await page.evaluate(() => {
+    window.__loadingSeen = false;
+    new MutationObserver(() => { if (document.documentElement.classList.contains('is-loading')) window.__loadingSeen = true; })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  });
+  await page.locator('header a[data-link][href="/tech"]').first().click();
+  await expect(page.locator('html')).toHaveClass(/is-loading/);
+  expect(await page.evaluate(() => getComputedStyle(document.body, '::before').animationName)).toBe('loading-line');
+  release();
+  await expect(page.locator('#main .list-title')).toBeVisible();
+  await expect(page.locator('html')).not.toHaveClass(/is-loading/);
+  await page.unroute('**/api/posts?*');
+  await page.evaluate(() => { window.__loadingSeen = false; });
+  await page.locator('footer a[data-link][href="/about"]').click(); // no request: renders at once
+  await expect(page.locator('#main .article h1')).toBeVisible();
+  expect(await page.evaluate(() => window.__loadingSeen)).toBe(false);
+});
+
+test('load errors: the message, then a way home, in the same column as the not-found page', async ({ page }) => {
+  await mockPost(page, []);
+  await page.goto('/posts/boom');
+  const box = page.locator('#main .page-error');
+  await expect(box.locator('[role="alert"]')).toBeVisible();
+  await expect(box.locator('a[data-link][href="/"]')).toHaveText('홈으로');
+  expect(await box.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(640);
+});

@@ -175,8 +175,12 @@ test('invalid date: not-found view without calling the API; unknown date (API 40
 test('empty table: /briefing shows the empty-state line', async ({ page }) => {
   await mockBriefings(page, { empty: true });
   await page.goto('/briefing');
-  await expect(page.locator('.briefing-empty')).toHaveText('아직 브리핑이 없습니다.');
+  const empty = page.locator('.briefing-empty');
+  await expect(empty).toHaveText('아직 브리핑이 없습니다.');
   expect(await page.title()).toMatch(/^Briefing/);
+  // the shared empty state (also the list's "아직 글이 없습니다"): a quiet surface box, the line centered
+  expect(await empty.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+  expect(await empty.evaluate((el) => getComputedStyle(el).textAlign)).toBe('center');
 });
 
 test('390px: dates collapse into "다른 날짜 보기" above the body, sources go under the titles, no horizontal overflow', async ({ page }) => {
