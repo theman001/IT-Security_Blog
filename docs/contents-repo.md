@@ -17,7 +17,7 @@ contents/
 - 최상위 섹션은 `tech` / `trends` / `essays` 세 개.
 - 폴더·파일 이름은 영소문자-하이픈(`why-security-learns-late.md`). 표시 이름은 `_category.md`의 `name`에서 가져온다.
 - `_category.md`의 `name`이 없으면 폴더명을 표시한다. `categories` 테이블에는 `order` 컬럼이 없어 정렬은 이름순이다.
-- 하위 폴더의 `_category.md`에는 `description`이 필수다(2026-12-08). sync가 `categories.description`(`docs/sql/categories-description.sql`)에 쓰고, 이 사이트가 카테고리 페이지 `<meta name="description">`과 OG 설명으로 쓴다(비어 있으면 `섹션 › 경로 분류의 글 N편. 섹션 설명` 자동 문구). 작성 기준은 Blog_Contents `CLAUDE.md` §3. 섹션 폴더는 `name`만 쓴다(섹션 설명은 `src/content/sections.js`).
+- 하위 폴더의 `_category.md`에는 `description`이 필수다(2026-12-08). sync가 `categories.description`(`docs/sql/categories-description.sql`)에 쓰고, 이 사이트가 카테고리 페이지 제목 아래 설명(`.list-desc`, 비어 있으면 줄 없음)과 `<meta name="description">`, OG 설명으로 쓴다(메타는 비어 있으면 `섹션 › 경로 분류의 글 N편. 섹션 설명` 자동 문구). 작성 기준은 Blog_Contents `CLAUDE.md` §3. 섹션 폴더는 `name`만 쓴다(섹션 설명은 `src/content/sections.js`).
 
 ## 2. front matter
 - 새 필드 `related`: 경로 또는 글 URL(사유 글에서 선택). `description`은 권장(홈의 사유 인용에 쓰임).

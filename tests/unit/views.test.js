@@ -52,7 +52,8 @@ test('listView escapes category names and titles', async () => {
   const { listModel, listView } = await import('../../src/lib/list-view.js');
   const cats = [
     { id: 1, name: 'Tech', path: 'tech', depth: 1, totalPostCount: 1 },
-    { id: 2, name: 'Web <x>', path: 'tech/web', depth: 2, totalPostCount: 1 },
+    { id: 2, name: 'Web <x>', path: 'tech/web', depth: 2, totalPostCount: 1, description: 'about <web>' },
+    { id: 3, name: 'Net', path: 'tech/net', depth: 2, totalPostCount: 0, description: null },
   ];
   const posts = { items: [post('tech/web/a', { title: 'a"<b>' })], nextCursor: null };
   const { html, title } = listView(listModel('tech/web', cats, posts));
@@ -60,6 +61,8 @@ test('listView escapes category names and titles', async () => {
   assert.ok(html.includes('a&quot;&lt;b&gt;'));
   assert.ok(!html.includes('<x>'));
   assert.ok(title.includes('Web <x>'));
+  assert.ok(html.includes('<p class="list-desc">about &lt;web&gt;</p>'));
+  assert.ok(!listView(listModel('tech/net', cats, { items: [], nextCursor: null })).html.includes('list-desc'));
 });
 
 test('moreHref encodes the cursor and the path', async () => {

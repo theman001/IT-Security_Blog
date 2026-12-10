@@ -37,7 +37,7 @@ PostSummary = {
 }
 Category = {
   id: number, name: string, path: string,   // path = DB slug (전체 경로)
-  description: string|null, // _category.md description (하위 카테고리 메타 설명, 섹션은 null)
+  description: string|null, // _category.md description (하위 카테고리 메타 설명 + 목록 제목 아래 `.list-desc`, 섹션은 null)
   section: string,          // path 첫 세그먼트 (최상위 3개가 섹션)
   parentId: number|null, depth: number,
   postCount: number,        // 직속 글 수

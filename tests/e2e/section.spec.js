@@ -81,6 +81,7 @@ test('chips: direct children with counts, 전체 active; click navigates and loa
   await expect(page.locator('.crumbs a')).toHaveText(['Tech']);
   await expect(page.locator('.crumbs [aria-current="page"]')).toHaveText('보안');
   expect(await page.title()).toBe('보안 (기술) - TheMan의 Patch Notes'); // same as the edge <title>
+  await expect(page.locator('.list-desc')).toHaveText('보안 분석과 실습 기록'); // _category.md description
   await expect(page.locator('.chips .chip')).toHaveText(['전체', '리버싱(25)', '웹(1)']);
   // leaf category: no chips
   await page.locator('.chips .chip').nth(1).click();
@@ -89,6 +90,7 @@ test('chips: direct children with counts, 전체 active; click navigates and loa
   expect(await page.title()).toBe('리버싱 (기술 › 보안) - TheMan의 Patch Notes');
   await expect(page.locator('.crumbs a').nth(1)).toHaveAttribute('href', '/categories/tech/security');
   await expect(page.locator('.chips')).toHaveCount(0);
+  await expect(page.locator('.list-desc')).toHaveCount(0); // no description: no empty line
 });
 
 test('tree: shown for a 3-level section with ancestors open and current marked; not for a section without subcategories', async ({ page }) => {

@@ -15,6 +15,7 @@
       "id": 2,
       "name": "보안",
       "path": "tech/security",
+      "description": "보안 분석과 실습 기록",
       "parentId": 1,
       "depth": 2,
       "postCount": 1,
