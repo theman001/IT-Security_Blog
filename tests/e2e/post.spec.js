@@ -32,7 +32,7 @@ test('tech layout: measure, fonts, TOC column, no progress line', async ({ page 
   const m = await measureOf(page, '--measure-tech');
   expect(m.article).toBe(m.probe);
   const f = await art.evaluate((el) => ({ fs: getComputedStyle(el).fontSize, lh: getComputedStyle(el).lineHeight, ff: getComputedStyle(el).fontFamily }));
-  expect(f).toMatchObject({ fs: '16px', lh: '28.8px' });
+  expect(f).toMatchObject({ fs: '16px', lh: '29.6px' });
   expect(f.ff).toContain('Pretendard');
   // 3 h2 + 1 h3 -> TOC; the 1280px viewport shows the sticky column, not the <details>
   const toc = page.locator(`.post-toc ${TOC}`);
@@ -77,7 +77,7 @@ test('essay layout: measure, Pretendard 18px/1.8, no TOC, progress line, pull qu
   const m = await measureOf(page, '--measure-essay');
   expect(m.article).toBe(m.probe);
   const f = await art.evaluate((el) => ({ fs: getComputedStyle(el).fontSize, lh: getComputedStyle(el).lineHeight, ff: getComputedStyle(el).fontFamily }));
-  expect(f).toMatchObject({ fs: '18px', lh: '32.4px' });
+  expect(f).toMatchObject({ fs: '18px', lh: '33.3px' });
   expect(f.ff).toMatch(/^"Pretendard Variable"/);
   await expect(page.locator(TOC)).toHaveCount(0);
   await expect(page.locator('details.post-toc-mobile')).toHaveCount(0);

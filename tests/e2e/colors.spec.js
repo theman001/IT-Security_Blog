@@ -19,7 +19,7 @@ test('post pages take their section accent (links, active nav, focus ring); othe
   await expect(page.locator('.post-crumb a').first()).toBeVisible();
   const base = await tokenIn(page, 'body', '--color-accent');
   const techAccent = await tokenIn(page, 'body', '--accent-tech');
-  expect(techAccent).not.toBe(base);
+  // v2 palette: the tech color is the default accent (DESIGN.md)
   await expect(page.locator('.post-crumb a').first()).toHaveCSS('color', techAccent);
   await expect(page.locator('.site-header__nav a[aria-current="page"]')).toHaveCSS('color', techAccent);
   await page.locator('.post-crumb a').first().focus();

@@ -40,12 +40,16 @@ html {
 body {
   margin: 0;
   background: var(--color-bg);
-  color: var(--color-fg);
+  color: var(--color-body);
   font-family: var(--font-body);
-  font-size: var(--text-base);
-  line-height: var(--leading-body);
+  font-size: var(--text-16);
+  line-height: var(--leading-base);
   word-break: keep-all;
   overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
 }
 
 h1,
@@ -53,6 +57,7 @@ h2,
 h3,
 h4 {
   margin: 0;
+  color: var(--color-fg);
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
   line-height: var(--leading-tight);

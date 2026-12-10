@@ -237,13 +237,13 @@ test('lead kicker: "사유" label like the other section labels + smaller foregr
   expect(word.color).toBe(techLabel.color);
   expect(def.size).toBeLessThan(word.size);
   expect(def.family).toContain('Definition Serif');
-  const fg = await page.evaluate(() => getComputedStyle(document.body).color);
+  const fg = await page.evaluate(() => getComputedStyle(document.querySelector('h1')).color);
   expect(def.color).toBe(fg);
   await expect(page.locator('.home-lead__def')).toHaveText('개념, 구성, 판단, 추리 따위를 행하는 인간의 이성 작용');
   // dark mode: definition follows the (light) foreground
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'));
-  const darkFg = await page.evaluate(() => getComputedStyle(document.body).color);
+  const darkFg = await page.evaluate(() => getComputedStyle(document.querySelector('h1')).color);
   expect((await st(page.locator('.home-lead__def'))).color).toBe(darkFg);
   expect(darkFg).not.toBe(fg);
 });
