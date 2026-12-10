@@ -84,6 +84,8 @@ LLM 크롤러용 안내 파일은 아직 없다. 추가하려면 `public/llms.tx
 
 2026-12-09 본문 렌더 분할(`docs/seo-strategy.md` 성능 표) 뒤 같은 조건 3회씩: usb2shell TBT 102/152/332ms, 성능 99/98/93(이전 164/209/393ms, 98/97/90); `/briefing` TBT 147/124/357ms, 성능 99/99/92(이전 300/257/446ms, 94/95/89). LCP 약 0.9s, CLS 0, 접근성·권장사항 100 그대로.
 
+2026-12-10 UI v2 뒤 로컬 측정(`wrangler pages dev`, 모바일 기본 설정, 같은 기계에서 v2 이전 빌드와 3회씩 비교; 프리뷰 재측정 전 참고값): 홈 성능 97~100(이전 97~100), `/briefing` 95~96(이전 94~95), 기술 글 99~100, 사유 글 98, `/about`·`/tech` 100. 접근성·권장사항 100, SEO 100(브리핑은 noindex라 66). v2 피드가 홈의 첫 레이아웃을 두 배로 늘려 TBT가 올랐던 것은 화면 밖 날짜 묶음과 브리핑 영역 안 블록의 `content-visibility: auto`로 되돌렸다.
+
 재측정 (Lighthouse 기본값이 모바일 에뮬레이션 + 스로틀링):
 ```bash
 npx lighthouse "https://<URL>/" --only-categories=performance,accessibility,best-practices,seo \
