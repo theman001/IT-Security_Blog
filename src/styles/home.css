@@ -258,41 +258,13 @@ a.home-brief:hover {
   font-size: var(--text-15);
   color: var(--color-fg-muted);
 }
-/* filter pills: a 38px pill drawn inside a 44px hit area */
+/* filter pills (cards.css .pill): the pressed one is filled with the button color */
 .home-tabs {
   display: flex;
   gap: var(--space-2);
-  isolation: isolate;
 }
 .home-tab {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch);
-  padding: 0 var(--space-4);
-  border: 0;
-  background: transparent;
-  color: var(--color-fg);
-  font: inherit;
-  font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
   white-space: nowrap;
-  cursor: pointer;
-}
-.home-tab::before {
-  content: "";
-  position: absolute;
-  inset: calc((var(--touch) - var(--pill-height)) / 2) 0;
-  z-index: -1;
-  border: var(--hairline) solid var(--color-card-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-card);
-  transition:
-    background-color var(--duration-fast) var(--ease),
-    border-color var(--duration-fast) var(--ease);
-}
-.home-tab:hover::before {
-  border-color: var(--color-on-solid-muted);
 }
 .home-tab[aria-pressed="true"] {
   color: var(--color-on-btn);
@@ -300,9 +272,6 @@ a.home-brief:hover {
 .home-tab[aria-pressed="true"]::before {
   background: var(--color-btn);
   border-color: var(--color-btn);
-}
-.home-tab:focus-visible {
-  border-radius: var(--radius-pill);
 }
 
 .home-feed__list {
@@ -328,7 +297,7 @@ a.home-brief:hover {
 }
 .home-day__date {
   position: sticky;
-  top: calc(var(--header-total) + var(--space-6));
+  top: var(--sticky-top);
   margin: 0;
   padding-top: var(--space-5);
 }

@@ -45,13 +45,16 @@ test('home feed names each post\'s section in Korean on that section\'s tag colo
   await expect(page.locator('.post-entry__meta', { hasText: /\b(tech|trends|essays)\b/ })).toHaveCount(0);
 });
 
-test('section page: the active 전체 chip is filled with the foreground color, its text the background', async ({ page }) => {
+test('section page: the active 전체 chip and the current tree item are solid, their text on-solid', async ({ page }) => {
   await mockSite(page);
   await page.goto('/tech');
   const all = page.locator('.chips .chip[aria-current="page"]');
   await expect(all).toHaveText(/^전체 \d+$/);
-  await expect(all).toHaveCSS('background-color', await tokenIn(page, 'body', '--color-fg'));
-  await expect(all).toHaveCSS('color', await tokenIn(page, 'body', '--color-bg'));
+  expect(await all.evaluate((el) => getComputedStyle(el, '::before').backgroundColor)).toBe(await tokenIn(page, 'body', '--color-solid'));
+  await expect(all).toHaveCSS('color', await tokenIn(page, 'body', '--color-on-solid'));
+  const cur = page.locator('.cat-tree a[aria-current="page"]');
+  await expect(cur).toHaveCSS('background-color', await tokenIn(page, 'body', '--color-solid'));
+  await expect(cur).toHaveCSS('color', await tokenIn(page, 'body', '--color-on-solid'));
 });
 
 test('code blocks stay dark in the light theme too; their bar uses the code colors', async ({ page }) => {

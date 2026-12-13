@@ -1,4 +1,4 @@
-/* Post entries (home feed, lists, 404): 시안 A white cards. Tokens only. */
+/* Post entries (home feed, lists, 404): 시안 A white cards, and the pills (home filter, list chips). Tokens only. */
 /* Card: the title link covers the whole card (::after); hover changes only the border to sky */
 .post-entry {
   position: relative;
@@ -32,13 +32,15 @@
   font-weight: var(--weight-semibold);
   line-height: var(--leading-tag);
 }
-.post-entry__sec {
-  color: var(--section-color);
-  font-weight: var(--weight-semibold);
-}
 .post-entry__cat {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.post-entry__date {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-medium);
+  color: var(--color-fg-muted);
+  white-space: nowrap;
 }
 .post-entry__mins {
   font-family: var(--font-mono);
@@ -74,6 +76,43 @@
   font-size: var(--text-15);
   line-height: var(--leading-excerpt);
   color: var(--color-fg-muted);
+}
+/* pills: a 38px pill drawn inside a 44px hit area; the pressed/current fill is set by the page */
+.pill {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-height: var(--touch);
+  padding: 0 var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--color-fg);
+  font: inherit;
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.pill::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--touch) - var(--pill-height)) / 2) 0;
+  z-index: -1;
+  border: var(--hairline) solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease);
+}
+.pill:hover::before {
+  border-color: var(--color-on-solid-muted);
+}
+.pill:focus-visible {
+  border-radius: var(--radius-pill);
 }
 @media (max-width: 640px) {
   .post-entry {

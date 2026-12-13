@@ -123,7 +123,7 @@ export const homeHtml = (model) => {
       <h2 id="home-feed" class="home-feed__title">최근 글</h2>
       <p class="home-feed__desc">날짜별로 묶어 두었습니다. 제목과 요약으로 먼저 훑고, 필요한 글만 펼쳐 보세요.</p>
     </div>
-    <div class="home-tabs" role="group" aria-label="섹션으로 거르기">${HOME_TABS.map(([k, label], i) => `<button type="button" class="home-tab" data-tab="${k}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div>
+    <div class="home-tabs" role="group" aria-label="섹션으로 거르기">${HOME_TABS.map(([k, label], i) => `<button type="button" class="home-tab pill" data-tab="${k}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div>
   </div>
   <div class="home-feed__list">${feedHtml(feeds.all, 'all', nameOf)}</div>
   <div class="home-more">${moreHtml(feeds.all, undefined, remainingOf(model, 'all', feeds.all?.length ?? 0))}</div>

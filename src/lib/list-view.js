@@ -12,15 +12,17 @@ const cur = (c, path) => (c.path === path ? ' aria-current="page"' : '');
 const parentPath = (c) => c.path.slice(0, Math.max(0, c.path.lastIndexOf('/')));
 /** Crawlable "more" link: the same list with `?cursor=`. */
 export const moreHref = (catPath, nextCursor) => `${categoryHref(catPath)}?cursor=${encodeURIComponent(nextCursor)}`;
-export const rowsHtml = (items) => items.map((p) => postEntryHtml(p, listMetaHtml(p))).join('');
+/** Entry cards; `byPath` (the model's) names the categories on them. */
+export const rowsHtml = (items, byPath) => items.map((p) => postEntryHtml(p, listMetaHtml(p, (k) => byPath?.get(k)?.name))).join('');
 
-/** Section dot + section link, then the ancestors between the section and this category (`기술 › 보안`). */
-function crumbsHtml(cat, byPath) {
-  const parts = cat.path.split('/');
-  const li = parts.slice(0, -1).length ? parts.slice(0, -1) : parts; // a section page shows itself (current)
-  const items = li.map((_, i) => byPath.get(parts.slice(0, i + 1).join('/'))).filter(Boolean);
-  return `<nav class="crumbs" aria-label="경로" data-section="${e(parts[0])}"><span class="dot"></span><ol>${items
-    .map((c) => `<li><a data-link href="${e(categoryHref(c.path))}"${cur(c, cat.path)}>${e(nameOf(c))}</a></li>`)
+/** English path (시안 A): every segment of this list's path links to its own list (`TECH · SECURITY · MITRE-ATTACK`, upper case in CSS). */
+function crumbsHtml(path) {
+  const parts = path.split('/');
+  return `<nav class="crumbs" aria-label="경로"><ol>${parts
+    .map((seg, i) => {
+      const p = parts.slice(0, i + 1).join('/');
+      return `<li><a data-link href="${e(categoryHref(p))}"${p === path ? ' aria-current="page"' : ''}>${e(seg)}</a></li>`;
+    })
     .join('')}</ol></nav>`;
 }
 
@@ -28,18 +30,18 @@ function crumbsHtml(cat, byPath) {
 function chipsHtml(cat, kids) {
   if (!kids.length) return '';
   const chip = (c, text, current) =>
-    `<a class="chip" data-link href="${e(categoryHref(c.path))}"${current ? ' aria-current="page"' : ''}>${text} <span class="chip__n">${e(c.totalPostCount)}</span></a>`;
+    `<a class="chip pill" data-link href="${e(categoryHref(c.path))}"${current ? ' aria-current="page"' : ''}>${text} <span class="chip__n">${e(c.totalPostCount)}</span></a>`;
   return `<nav class="chips" aria-label="하위 카테고리">${[chip(cat, '전체', true), ...kids.map((c) => chip(c, e(c.name), false))].join('')}</nav>`;
 }
 
-/** Flat tree: every level a link; the children of the current category and of its ancestors are shown. */
+/** Flat tree: every level a link (the section as "전체 기술"); the children of the current category and of its ancestors are shown. */
 function treeHtml(root, kidsOf, path) {
-  const link = (c) => `<a class="cat-link" data-link href="${e(categoryHref(c.path))}"${cur(c, path)}><span>${e(nameOf(c))}</span> <span class="cat-count">${e(c.totalPostCount)}</span></a>`;
+  const link = (c, name = c.name) => `<a class="cat-link" data-link href="${e(categoryHref(c.path))}"${cur(c, path)}><span>${e(name)}</span> <span class="cat-count">${e(c.totalPostCount)}</span></a>`;
   const list = (c) => {
     const kids = kidsOf(c);
     return kids.length ? `<ul>${kids.map((k) => `<li>${link(k)}${path === k.path || path.startsWith(`${k.path}/`) ? list(k) : ''}</li>`).join('')}</ul>` : '';
   };
-  return `<div class="cat-tree">${link(root)}${list(root)}</div>`;
+  return `<div class="cat-tree">${link(root, `전체 ${nameOf(root)}`)}${list(root)}</div>`;
 }
 
 /** `categories` = API items, `posts` = { items, nextCursor }, `cursor` = raw `?cursor=` (null/undefined on the first page).
@@ -70,6 +72,7 @@ export function listView({ cat, byPath, cats, posts }) {
   const tree = root && kidsOf(root).length > 0; // any section with subcategories gets the tree (same layout for tech/trends)
   const title = isSection ? sec.title : cat.name;
   const desc = isSection ? sec.description : cat.description; // sub-categories: _category.md description (may be null)
+  const n = cat.totalPostCount;
   const tail = !posts.items.length
     ? '<p class="list-empty">아직 글이 없습니다. <a data-link href="/">홈으로</a></p>'
     : posts.nextCursor
@@ -77,17 +80,18 @@ export function listView({ cat, byPath, cats, posts }) {
       : LIST_END;
   const html = `<div class="list-page${tree ? ' list-page--tree' : ''}">
   <header class="list-head">
-    ${crumbsHtml(cat, byPath)}
+    ${crumbsHtml(cat.path)}
     <h1 class="list-title">${e(title)}</h1>
     ${desc ? `<p class="list-desc">${e(desc)}</p>` : ''}
-    <p class="list-count">${e(cat.totalPostCount)}개의 글</p>
   </header>
   <div class="list-grid">
-    ${tree ? `<nav class="cat-side" aria-label="카테고리" data-section="${e(key)}"><p class="cat-side__label">카테고리</p>${treeHtml(root, kidsOf, cat.path)}</nav>` : ''}
+    ${tree ? `<nav class="cat-side" aria-label="카테고리"><p class="cat-side__label">CATEGORIES</p>${treeHtml(root, kidsOf, cat.path)}</nav>` : ''}
     <div class="list-main">
-      ${chipsHtml(cat, kidsOf(cat))}
-      <h2 class="list-sr">글 목록</h2>
-      <div class="list-rows">${rowsHtml(posts.items)}</div>
+      <div class="list-bar">
+        <h2 class="list-posts"><span class="list-posts__n">${e(n)}</span> ${n === 1 ? 'POST' : 'POSTS'}</h2>
+        ${chipsHtml(cat, kidsOf(cat))}
+      </div>
+      <div class="list-rows">${rowsHtml(posts.items, byPath)}</div>
       ${tail}
     </div>
   </div>

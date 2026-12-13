@@ -55,7 +55,7 @@ export function makeListPage(fixed) {
               const next = await getPosts({ category: data.cat.path, limit: LIST_LIMIT, cursor });
               if (signal.aborted) return;
               const before = rows.children.length;
-              rows.insertAdjacentHTML('beforeend', rowsHtml(next.items));
+              rows.insertAdjacentHTML('beforeend', rowsHtml(next.items, data.byPath));
               rows.children[before]?.querySelector('a')?.focus();
               riseIn([...rows.children].slice(before));
               btn.textContent = '더 보기';

@@ -1,7 +1,7 @@
 import { escapeHtml as e } from '../lib/escape.js';
 import { postHref } from '../lib/urls.js';
 import { SECTIONS } from '../content/sections.js';
-import { dotDate } from '../lib/dates.js';
+import { dow, shortDate } from '../lib/dates.js';
 
 const title = (p, cls) => `<a class="${cls}" data-link href="${e(postHref(p.slug))}">${e(p.title)}</a>`;
 
@@ -41,6 +41,6 @@ const trailHtml = (p, nameOf) => {
 /** Home feed meta (no date: the date column has it): section tag, category trail, reading time. Spaces between parts are for screen readers. */
 export const homeMetaHtml = (p, nameOf) => `${secTagHtml(p)} ${trailHtml(p, nameOf)}<span class="post-entry__mins">${e(p.readingMinutes)}분</span>`;
 
-/** List meta: category (section color), YYYY.MM.DD, minutes. */
-export const listMetaHtml = (p) =>
-  `<span class="post-entry__sec">${e(p.categoryName ?? sectionName(p))}</span> <time datetime="${e(p.date)}">${e(dotDate(p.date))}</time> <span>${e(p.readingMinutes)}분</span>`;
+/** List meta: like the home's, plus the date (MM.DD and weekday; the list has no date column). */
+export const listMetaHtml = (p, nameOf) =>
+  `${secTagHtml(p)} ${trailHtml(p, nameOf)}<time class="post-entry__date" datetime="${e(p.date)}">${e(shortDate(p.date))} ${e(dow(p.date))}</time> <span class="post-entry__mins">${e(p.readingMinutes)}분</span>`;

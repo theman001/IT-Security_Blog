@@ -3,8 +3,6 @@ const parts = (date) => String(date).split('-').map(Number);
 
 /** '2026-12-09' -> '12.09' */
 export const shortDate = (date) => String(date).slice(5).replace('-', '.');
-/** '2026-12-09' -> '2026.12.09' */
-export const dotDate = (date) => String(date).replaceAll('-', '.');
 /** '2026-12-09' -> '12월 9일' */
 export const monthDay = (date) => {
   const [, m, d] = parts(date);
