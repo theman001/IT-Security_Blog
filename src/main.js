@@ -1,7 +1,7 @@
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/shell.css';
-import { route, start } from './router.js';
+import { onNavigate, route, start } from './router.js';
 import home from './pages/home.js';
 import post from './pages/post.js';
 import briefing from './pages/briefing.js';
@@ -12,8 +12,10 @@ import notFound from './pages/not-found.js';
 import { sectionPage, categoryPage } from './pages/section.js';
 import { mountHeader } from './components/header.js';
 import { mountFooter } from './components/footer.js';
+import { countView } from './lib/motion.js';
 
 mountHeader(document.querySelector('body > header'));
+onNavigate(countView); // the first view (server-painted) does not animate in
 route('/', home);
 route('/posts/*', post);
 for (const key of ['tech', 'trends', 'essays']) route(`/${key}`, sectionPage(key));

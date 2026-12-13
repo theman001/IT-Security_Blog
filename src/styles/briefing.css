@@ -1,0 +1,367 @@
+/* Briefing page (src/lib/briefing.js layout, src/render/briefing-layout.js body): date column + 740px column, chips,
+   news/notice lists, AI summary boxes, vulnerability groups. Prev/next cards come from post.css. Tokens only. */
+
+/* date list: a sticky column from 901px, the collapsed "다른 날짜 보기" box below */
+.b-days {
+  display: none;
+}
+.b-days__label {
+  margin: 0 0 var(--space-1-5) var(--space-3);
+  font-size: var(--text-13);
+  font-weight: var(--weight-semibold);
+  color: var(--color-fg-muted);
+}
+.b-days__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.b-day {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--space-10);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-14-5);
+  color: var(--color-fg-muted);
+  text-decoration: none;
+}
+.b-day:hover {
+  background: var(--color-surface);
+  color: var(--color-fg);
+}
+.b-day[aria-current="page"] {
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font-weight: var(--weight-semibold);
+}
+.b-day__dow {
+  font-size: var(--text-12-5);
+  font-weight: var(--weight-regular);
+  color: var(--color-fg-muted);
+}
+.b-days__more {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--space-10);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-13-5);
+  color: var(--color-fg-muted);
+  cursor: pointer;
+}
+.b-days__more:hover {
+  color: var(--color-fg);
+  text-decoration: underline;
+}
+.b-days-mobile {
+  margin-top: var(--space-4);
+  border: var(--border);
+  border-radius: var(--radius-lg);
+}
+.b-days-mobile summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--space-12);
+  padding-inline: var(--space-4);
+  font-size: var(--text-15);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.b-days-mobile .b-days__nav {
+  padding: 0 var(--space-2) var(--space-2);
+}
+@media (min-width: 901px) {
+  .briefing {
+    display: grid;
+    grid-template-columns: var(--days-width) minmax(0, var(--briefing-width));
+    column-gap: var(--space-14);
+    align-items: start;
+  }
+  .b-days {
+    display: block;
+    align-self: stretch; /* tall enough for the sticky list to travel */
+  }
+  .b-days__nav {
+    position: sticky;
+    top: var(--sticky-top);
+    max-height: calc(100vh - var(--sticky-top) - var(--space-4));
+    overflow-y: auto;
+  }
+  .b-days-mobile {
+    display: none;
+  }
+}
+.b-main {
+  min-width: 0;
+  padding-bottom: var(--space-16);
+}
+
+/* header: crumb, title, date, AI note */
+.b-crumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  font-size: var(--text-14);
+  color: var(--color-fg-muted);
+  text-decoration: none;
+}
+.b-crumb a:hover {
+  color: var(--color-fg);
+  text-decoration: underline;
+}
+.b-title {
+  margin-top: var(--space-1);
+  font-size: var(--text-34);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-display);
+}
+.b-date {
+  margin-top: var(--space-2);
+  font-size: var(--text-14);
+  color: var(--color-fg-muted);
+}
+.b-note {
+  display: flex;
+  gap: var(--space-2-5);
+  margin-top: var(--space-4-5);
+  padding: var(--space-3) var(--space-3-5);
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-14-5);
+  line-height: var(--leading-excerpt);
+  color: var(--color-body);
+}
+.b-note svg {
+  flex: none;
+  width: var(--space-4-5);
+  height: calc(var(--text-14-5) * var(--leading-excerpt)); /* one line tall: the icon centres on the first line */
+  fill: none;
+  stroke: var(--color-fg-muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+@media (max-width: 640px) {
+  .b-title {
+    font-size: var(--text-28);
+  }
+}
+
+/* section chips */
+.b-jump ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.b-jump a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-9);
+  padding: 0 var(--space-3);
+  border: var(--border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-14);
+  color: var(--color-fg);
+  text-decoration: none;
+}
+.b-jump a:hover {
+  background: var(--color-surface);
+}
+
+/* body */
+.briefing .post-body {
+  margin-top: var(--space-10);
+}
+.briefing .article {
+  font-size: var(--text-16);
+}
+.article > .b-sec + .b-sec {
+  margin-top: var(--space-11);
+}
+.b-sec > * + * {
+  margin-top: var(--space-3-5);
+}
+.article .b-sec > h2 {
+  margin-top: 0;
+  font-size: var(--text-22);
+}
+.article .b-sec > h2::before {
+  font-size: var(--text-13-5);
+}
+
+/* news / notices: title link, one-line summaries, source on the right (below on phones) */
+.article .b-items,
+.article .b-vendors,
+.article .b-cves {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.article .b-items,
+.article .b-vendors {
+  border-top: var(--rule);
+}
+.article .b-item,
+.article .b-vendor {
+  margin: 0;
+  padding-block: var(--space-3);
+  border-bottom: var(--rule);
+}
+.b-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.b-item__main {
+  min-width: 0;
+  line-height: var(--leading-normal);
+}
+.article .b-item__main a {
+  font-weight: var(--weight-medium);
+  color: var(--color-fg);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.article .b-item__main a:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+.article .b-item__sum {
+  margin-top: var(--space-1);
+  font-size: var(--text-14);
+  color: var(--color-fg-muted);
+}
+.b-item__src {
+  flex: none;
+  font-size: var(--text-12-5);
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .b-item {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .b-item__src {
+    white-space: normal;
+  }
+}
+
+/* vulnerabilities: count line, vendor groups, CVE rows */
+.article .b-count {
+  font-size: var(--text-15);
+  color: var(--color-fg-muted);
+}
+.article .b-sub {
+  margin-top: var(--space-7);
+  font-size: var(--text-16);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+.b-vendor__head {
+  font-size: var(--text-16);
+}
+.b-vendor__n {
+  font-size: var(--text-13);
+  color: var(--color-fg-muted);
+}
+.article .b-cves {
+  margin-top: var(--space-1-5);
+}
+.article .b-cve {
+  margin-top: var(--space-1);
+  font-size: var(--text-14-5);
+  line-height: var(--leading-excerpt);
+  overflow-wrap: anywhere;
+}
+.article a.b-badge {
+  display: inline-block;
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-12-5);
+  color: var(--color-fg);
+  text-decoration: none;
+}
+.article a.b-badge:hover {
+  text-decoration: underline;
+}
+.b-cve__sev {
+  color: var(--color-fg-muted);
+}
+
+/* AI analysis: one collapsed box per area */
+.article .b-ai {
+  margin-top: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.b-ai summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--space-12);
+  padding-inline: var(--space-4);
+  font-size: var(--text-14-5);
+  font-weight: var(--weight-semibold);
+  color: var(--color-fg);
+  cursor: pointer;
+  list-style: none;
+}
+.b-ai summary::-webkit-details-marker {
+  display: none;
+}
+.b-ai summary::after {
+  content: "";
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-top: calc(-1 * var(--space-1));
+  border-right: calc(2 * var(--hairline)) solid currentColor;
+  border-bottom: calc(2 * var(--hairline)) solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--duration-fast) var(--ease);
+}
+.b-ai[open] summary::after {
+  margin-top: var(--space-1);
+  transform: rotate(-135deg);
+}
+.b-ai__inner {
+  padding: 0 var(--space-4) var(--space-4);
+  font-size: var(--text-15);
+  line-height: var(--leading-loose);
+}
+.article .b-ai__h {
+  margin-top: var(--space-4);
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  color: var(--color-fg-muted);
+}
+.b-ai__inner > :first-child {
+  margin-top: 0;
+}
+.b-ai__inner > * + * {
+  margin-top: var(--space-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .b-ai summary::after {
+    transition: none;
+  }
+}
+
+.briefing .post-nav {
+  margin-top: var(--space-14);
+}

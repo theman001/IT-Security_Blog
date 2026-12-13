@@ -99,7 +99,6 @@
 | 섹션/카테고리 목록 | `src/lib/list-view.js`(엣지와 공유), `src/pages/section.js` | `<h1>` + 글 목록(첫 HTML), 하위 카테고리 칩/트리, "더 보기" = `?cursor=` 링크 |
 | 이전/다음 글, 연결 카드("이 생각의 계기가 된 글", "이 글에서 이어진 글", 카드마다 섹션 라벨) | `src/pages/post.js`, `src/components/related-card.js` | 글끼리 서로 연결 |
 | 푸터 | `src/lib/site-footer.js`(엣지와 공유), `src/components/footer.js` | About, 문의하기, 개인정보처리방침. 첫 HTML에 `hidden` 푸터로 있다 |
-| 글 상세 사이드바(전 섹션 트리) | `src/components/sidenav.js`, `GET /api/nav` | **브라우저에서만 생긴다**(첫 HTML에는 빈 자리). 크롤러가 의존하는 링크 구조가 아니다 |
 | 제목 위계 | 각 페이지 | 페이지당 `<h1>` 하나(글 제목, 섹션 제목, About 등). 홈은 시각적으로 숨긴 `h1`. 본문은 `h2`부터 |
 
 외부 링크는 새 탭 + `rel="noopener noreferrer"`가 자동으로 붙는다(`src/render/markdown.js`). `nofollow`/`ugc`는 붙이지 않는다.
@@ -119,13 +118,13 @@
 
 | 항목 | 방법 | 위치 |
 |---|---|---|
-| 첫 렌더 | 첫 HTML에 사이트 헤더, 숨긴 푸터(링크 3개)와 글 헤더 프리렌더(홈·섹션·카테고리는 글 목록과 `list-data`/`home-data` 인라인), 모바일 사이드바 자리 예약, 인라인 데이터로 API 왕복 제거, 엣지 캐시 | `post-header.js`, `site-footer.js`, `list-view.js`, `home-view.js`, `edge-handlers.js`, `cache.js` |
+| 첫 렌더 | 첫 HTML에 사이트 헤더, 숨긴 푸터(링크 3개)와 글 헤더 프리렌더(홈·섹션·카테고리는 글 목록과 `list-data`/`home-data` 인라인), 접힌 목차 자리 예약, 인라인 데이터로 API 왕복 제거, 엣지 캐시 | `post-header.js`, `site-footer.js`, `list-view.js`, `home-view.js`, `edge-handlers.js`, `cache.js` |
 | 폰트 | 모두 자체 호스팅(npm), 첫 렌더 뒤 지연 로드, `font-display: swap`, 한글은 `unicode-range` 서브셋. 서브셋을 다 받은 뒤 한 번에 등록하는 방식은 2026-12-08에 시험 후 되돌림: 재레이아웃은 1회로 줄지만 목록 페이지에서 큰 이동 1회가 작은 이동 여러 번보다 CLS가 커지고(0.024 → 0.10), `content-visibility` 적용 뒤에는 Lighthouse TBT도 오히려 나빴다 | `src/main.js`, `src/styles/fonts.css` |
 | 긴 본문 배치 | 기술 글과 브리핑의 본문 블록은 `content-visibility: auto`(화면 밖 블록 배치 생략, TBT; 코드 블록은 제외: 대비 검사기가 건너뛴 어두운 바탕을 페이지 색으로 읽는다). 앵커 이동 전 위쪽 블록을 먼저 그림(`revealAbove`), 첫 로드 딥 링크는 웹폰트 교체 뒤 다시 이동(독자가 스크롤하기 전까지) | `src/styles/article.css`, `src/router.js` |
 | 본문 렌더 분할 | marked, DOMPurify, 삽입, 코드 강조(블록마다)를 각각 별도 작업으로 실행(`yieldToMain`). 한 작업(4배 감속 약 220ms)이던 렌더가 나뉘어 Lighthouse TBT가 usb2shell 중앙값 209 → 152ms, 브리핑 300 → 147ms(2026-12-09, 각 3회). 남은 긴 작업은 대부분 웹폰트 교체와 첫 배치의 레이아웃이다 | `src/render/markdown.js`, `src/render/code-blocks.js`, `src/lib/yield.js` |
 | 정적 자산 | 해시 파일명 + `Cache-Control: public, max-age=31536000, immutable` | `public/_headers` |
 | 번들 | 마크다운/DOMPurify/Prism과 글 전용 모듈은 동적 import로 메인 청크에서 분리 | `src/pages/post.js` |
-| CLS 방지 | `#main`의 최소 높이, 글 상세의 사이드바/목차 열 자리 고정, 이미지 `width/height`, 링크 카드와 유튜브 박스 자리 확보 | `src/styles/*.css`, `src/render/markdown.js` |
+| CLS 방지 | `#main`의 최소 높이, 글 상세의 목차 열 자리 고정, 이미지 `width/height`, 링크 카드와 유튜브 박스 자리 확보 | `src/styles/*.css`, `src/render/markdown.js` |
 | 지연 로딩 | 본문 이미지 `loading="lazy"`, 유튜브는 클릭 전 iframe 없음 | `markdown.js`, `video-embeds.js` |
 
 측정(프리뷰, 모바일, 2026-11-27): Perf 99~100, A11y 100, Best Practices 96, SEO 100(샘플 기술 글 한 페이지만 92, 위 6절의 링크 텍스트 때문), LCP 0.8~1.4s, CLS 0~0.003. 표와 재측정 명령은 [seo.md](seo.md) 6절. 그 이후 추가된 기능(사이드바, 이미지 확대, 유튜브 썸네일 등)은 아직 재측정하지 않았다.
@@ -162,8 +161,8 @@
 4. ~~구조화 데이터 확장~~: `BreadcrumbList`와 저자 `url`/`sameAs`는 2026-12-04 적용. `image`(기본 공유 이미지)와 `dateModified`(수정일 컬럼)도 같은 날 적용.
 5. ~~`robots.txt`에 `Disallow: /api/`~~ **하지 않는다**: 구글은 SPA를 렌더링할 때 `/api`를 가져와야 하므로 막으면 홈·섹션이 빈 화면으로 보인다. 대신 `functions/_middleware.js`가 `/api*` 응답에 `X-Robots-Tag: noindex`를 붙인다(수집은 허용, 색인만 금지, 2026-12-04 적용).
 6. **얇은 페이지**: `/contact`는 내용이 채워지기 전까지 색인되면 품질 신호가 낮다(색인은 사용자가 허용함, 내용을 채우거나 임시로 noindex).
-7. **글 단위 태그 페이지/검색 없음**: 태그는 글 헤더에 텍스트로만 있고 링크가 아니다.
-8. **사이드바와 링크 카드, 유튜브 박스는 JS 전용**: 크롤러에게는 첫 HTML 기준의 링크 구조만 보인다. 사이트 헤더(메뉴 링크 5개)는 2026-12-08부터 모든 페이지의 첫 HTML에 있다(`src/lib/site-header.js`). About·개인정보처리방침·문의하기는 2026-12-09부터 첫 HTML `<main>`에 렌더된 본문(보이는 `<h1>` 포함)이 있고, 렌더에 실패할 때만 화면에서 숨긴 `<h1>`(`edge-handlers.js` `h1()`)으로 대신한다. 홈·섹션·카테고리는 2026-12-09부터 글 목록 링크(20개씩, "더 보기"는 `?cursor=` 링크라 마지막 글까지 링크로 닿음)가 첫 HTML에 있고(섹션·카테고리는 보이는 `<h1 class="list-title">`, 홈은 계속 숨긴 `.home-sr` `h1`), `#home-data`/`#list-data`로 SPA와 데이터를 공유한다(`?cursor=` 페이지는 noindex, DB 실패 시 숨김 `<h1>`로 폴백, `docs/api.md` 엣지 라우트). 글 본문도 2026-12-09부터 첫 HTML에 렌더된 태그로 있다(2절 "서버 HTML 본문"). 푸터 링크(About·문의하기·개인정보처리방침)도 같은 날부터 모든 첫 HTML에 `hidden` 푸터로 있다(`site-footer.js`, SPA가 첫 렌더 뒤에 보이게 해 CLS 불변). 파비콘 `<link>`는 같은 날부터 절대 URL이다(네이버는 절대 경로만 읽음, `shell.js`).
+7. **글 단위 태그 페이지/검색 없음**: 태그는 글 끝에 텍스트로만 있고 링크가 아니다.
+8. **브리핑 날짜 목록과 링크 카드, 유튜브 박스는 JS 전용**: 크롤러에게는 첫 HTML 기준의 링크 구조만 보인다. 사이트 헤더(메뉴 링크 5개)는 2026-12-08부터 모든 페이지의 첫 HTML에 있다(`src/lib/site-header.js`). About·개인정보처리방침·문의하기는 2026-12-09부터 첫 HTML `<main>`에 렌더된 본문(보이는 `<h1>` 포함)이 있고, 렌더에 실패할 때만 화면에서 숨긴 `<h1>`(`edge-handlers.js` `h1()`)으로 대신한다. 홈·섹션·카테고리는 2026-12-09부터 글 목록 링크(20개씩, "더 보기"는 `?cursor=` 링크라 마지막 글까지 링크로 닿음)가 첫 HTML에 있고(섹션·카테고리는 보이는 `<h1 class="list-title">`, 홈은 계속 숨긴 `.home-sr` `h1`), `#home-data`/`#list-data`로 SPA와 데이터를 공유한다(`?cursor=` 페이지는 noindex, DB 실패 시 숨김 `<h1>`로 폴백, `docs/api.md` 엣지 라우트). 글 본문도 2026-12-09부터 첫 HTML에 렌더된 태그로 있다(2절 "서버 HTML 본문"). 푸터 링크(About·문의하기·개인정보처리방침)도 같은 날부터 모든 첫 HTML에 `hidden` 푸터로 있다(`site-footer.js`, SPA가 첫 렌더 뒤에 보이게 해 CLS 불변). 파비콘 `<link>`는 같은 날부터 절대 URL이다(네이버는 절대 경로만 읽음, `shell.js`).
 9. **`llms.txt` 미구현**: 필요하면 `public/llms.txt` 또는 `functions/llms.txt.js`([seo.md](seo.md) 4절).
 10. **샘플 글**: 운영 DB의 `sample-*` 글은 머지 후 Blog_Contents에서 지운다(색인되기 전에).
 11. **재측정**: 기능이 많이 추가되어 Lighthouse를 다시 잰다.

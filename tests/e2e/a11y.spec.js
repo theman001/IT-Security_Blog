@@ -9,19 +9,19 @@ test.beforeEach(async ({ page }) => {
 const activeIs = (page, sel) => page.evaluate((s) => document.activeElement?.matches(s), sel);
 const SITE = 'TheMan의 Patch Notes';
 
-test('keyboard: Tab order is skip link, site name, support widget, nav links (Home first), theme toggle; Enter on skip link focuses #main', async ({ page }) => {
+test('keyboard: Tab order is skip link, site name, menu links, theme toggle; Enter on skip link focuses #main', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.home-lead')).toBeVisible();
+  await expect(page.locator('.home-feature')).toBeVisible();
   const stops = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 7; i++) {
     await page.keyboard.press('Tab');
     stops.push(await page.evaluate(() => {
       const a = document.activeElement;
       return a.classList.contains('skip-link') ? 'skip' : a.classList.contains('theme-toggle') ? 'toggle' : a.getAttribute('href');
     }));
   }
-  expect(stops).toEqual(['skip', '/', 'https://litt.ly/theman', '/', '/tech', '/trends', '/essays', '/briefing', 'toggle']);
-  for (let i = 0; i < 8; i++) await page.keyboard.press('Shift+Tab'); // toggle -> nav -> support widget -> name -> skip link
+  expect(stops).toEqual(['skip', '/', '/tech', '/trends', '/essays', '/briefing', 'toggle']);
+  for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+Tab'); // toggle -> menu -> name -> skip link
   expect(await activeIs(page, '.skip-link')).toBe(true);
   await page.keyboard.press('Enter');
   expect(await activeIs(page, '#main')).toBe(true);
@@ -29,14 +29,14 @@ test('keyboard: Tab order is skip link, site name, support widget, nav links (Ho
 
 test('keyboard: Enter on a post card link navigates and moves focus to #main with a new title', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.home-lead')).toBeVisible();
+  await expect(page.locator('.home-feature')).toBeVisible();
   await page.locator('.theme-toggle').focus();
-  for (let i = 0; i < 12 && !(await activeIs(page, '.home-lead__link')); i++) await page.keyboard.press('Tab');
-  expect(await activeIs(page, '.home-lead__link')).toBe(true);
+  for (let i = 0; i < 12 && !(await activeIs(page, '.home-feature__title')); i++) await page.keyboard.press('Tab');
+  expect(await activeIs(page, '.home-feature__title')).toBe(true);
   await page.keyboard.press('Shift+Tab');
-  expect(await activeIs(page, '.home-lead__link')).toBe(false);
+  expect(await activeIs(page, '.home-feature__title')).toBe(false);
   await page.keyboard.press('Tab');
-  expect(await activeIs(page, '.home-lead__link')).toBe(true);
+  expect(await activeIs(page, '.home-feature__title')).toBe(true);
   const marker = await page.evaluate(() => (window.__same = 1));
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(postHref(site.lead.slug));
@@ -52,11 +52,11 @@ for (const [label, href, title] of [
 ]) {
   test(`keyboard: nav link to ${label} moves focus to #main and updates the title`, async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.home-lead')).toBeVisible();
+    await expect(page.locator('.home-feature')).toBeVisible();
     await page.locator(`.site-header__nav a[href="${href}"]`).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(href);
-    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('h1')).toHaveText(title); // not the (visible) home h1 still on screen
     expect(await activeIs(page, '#main')).toBe(true);
     expect(await page.title()).toBe(`${title} - ${SITE}`);
     await expect(page.locator(`.site-header__nav a[href="${href}"]`)).toHaveAttribute('aria-current', 'page');
@@ -78,23 +78,22 @@ test('keyboard: focused links, buttons, chips and summaries show a visible outli
     expect(o.width, sel).toBeGreaterThan(0);
   };
   await page.goto('/');
-  await expect(page.locator('.home-lead')).toBeVisible();
-  await expectRing('.home-lead__link');
+  await expect(page.locator('.home-feature')).toBeVisible();
+  await expectRing('.home-feature__title');
   await expectRing('.site-header__nav a');
   await expectRing('.theme-toggle');
   await page.goto('/categories/tech/security');
   await expect(page.locator('.chips .chip').first()).toBeVisible();
   await expectRing('.chips .chip');
-  await expectRing('.cat-tree summary');
-  await page.setViewportSize({ width: 390, height: 844 }); // the tree becomes a collapsed disclosure
-  await expectRing('.cat-nav > summary');
+  await expectRing('.cat-tree .cat-link');
+  await page.setViewportSize({ width: 390, height: 844 }); // the post TOC is a collapsed disclosure here
   await page.goto(postHref(site.tech.post.slug));
   await expect(page.locator('h1')).toBeVisible();
   await expectRing('details.post-toc-mobile summary');
 });
 
 const PAGES = [
-  ['home', () => '/', '.home-lead'],
+  ['home', () => '/', '.home-feature'],
   ['post tech', () => postHref(site.tech.post.slug), '.article'],
   ['post essay', () => postHref(site.essay.post.slug), '.article'],
   ['section', () => '/tech', '.list-row, .list-rows > *'],

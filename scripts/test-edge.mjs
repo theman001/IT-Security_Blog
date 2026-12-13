@@ -77,7 +77,7 @@ try {
     const pres = (article.match(/<pre>/g) ?? []).length;
     check(`post code blocks arrive with their chrome, bar + label (${pres} blocks)`, pres === (article.match(/<div class="code-block__bar"><span class="code-block__lang">/g) ?? []).length);
     check('site header prerendered (no shift when the SPA mounts it), its section marked current',
-      t.includes('<header class="site-header"><div class="site-header__inner">') && t.includes(`<a href="/${section}" data-link data-accent="${section}" aria-current="page">`) && (t.match(/aria-current="page"/g) ?? []).length === 1);
+      t.includes('<header class="site-header"><div class="site-header__inner">') && t.includes(`<a href="/${section}" data-link aria-current="page">`) && (t.match(/aria-current="page"/g) ?? []).length === 1);
     check('post has canonical', /<link rel="canonical" href="[^"]+"/.test(t));
     check('post title escaped in <title>', t.includes(`<title>${escText(post.title)}</title>`));
     const lds = (t.match(/application\/ld\+json/g) ?? []).length; // BlogPosting, + BreadcrumbList when the post has a category path
@@ -109,10 +109,7 @@ try {
   check('/api/link-preview: private url -> 400, url in no post -> 404 (real DB lookup, nothing fetched)',
     (await lp('http://127.0.0.1/')).r.status === 400 && (await lp(`https://example.org/not-in-any-post-${Date.now()}`)).r.status === 404);
   const nav = await get('/api/nav');
-  const navJson = nav.r.status === 200 ? JSON.parse(nav.t) : {};
-  check('/api/nav -> {categories, posts[{slug,title}]} for every section, without bodies',
-    Array.isArray(navJson.categories) && Array.isArray(navJson.posts) && navJson.posts.every((p) => Object.keys(p).sort().join() === 'slug,title'),
-    `${nav.r.status}`);
+  check('/api/nav (removed with the post sidebar) -> JSON 404', nav.r.status === 404 && nav.t.includes('"error"'), `${nav.r.status}`);
   const about = await get('/about');
   check('/about has the prerendered body', about.t.includes('<article class="article static-page" data-prerendered>') && about.t.includes('<h1 id="toc-heading-0">About</h1>'), about.t.slice(about.t.indexOf('<main'), about.t.indexOf('<main') + 200));
   const [contact, privacy] = [await get('/contact'), await get('/privacy')];
@@ -129,12 +126,12 @@ try {
   check('/ first HTML: >= 1 /posts/ link, one #home-data', hv.t.includes('href="/posts/') && count(hv.t, 'id="home-data"') === 1);
   check('/ has the hidden prerendered footer with /about, /privacy, /contact links', footerOpen(hv.t) && ['/about', '/privacy', '/contact'].every((h) => hv.t.includes(`href="${h}"`)), footerTag(hv.t));
   const tr = await get('/trends');
-  check('/trends first HTML: >= 1 post-row, one #list-data, one <h1 class="list-title">', tr.t.includes('class="post-row"') && count(tr.t, 'id="list-data"') === 1 && count(tr.t, '<h1 class="list-title">') === 1);
+  check('/trends first HTML: >= 1 post entry, one #list-data, one <h1 class="list-title">', tr.t.includes('class="post-entry"') && count(tr.t, 'id="list-data"') === 1 && count(tr.t, '<h1 class="list-title">') === 1);
   const tech = await get('/tech');
   const more = [tech, tr].map((x) => /href="([^"]*\?cursor=[^"]*)"/.exec(x.t)?.[1]).find(Boolean);
   if (more) {
     const cp2 = await get(more.replace(/&amp;/g, '&'));
-    check(`first-page ?cursor= link -> 200 + noindex + post-row (${more.split('?')[0]})`, cp2.r.status === 200 && cp2.t.includes('<meta name="robots" content="noindex">') && cp2.t.includes('class="post-row"'), String(cp2.r.status));
+    check(`first-page ?cursor= link -> 200 + noindex + post entry (${more.split('?')[0]})`, cp2.r.status === 200 && cp2.t.includes('<meta name="robots" content="noindex">') && cp2.t.includes('class="post-entry"'), String(cp2.r.status));
   } else console.log('skip ?cursor= link check: /tech and /trends have no 더 보기 link (<= 20 posts)');
   check('/tech?cursor=zzz -> 404', (await get('/tech?cursor=zzz')).r.status === 404);
 

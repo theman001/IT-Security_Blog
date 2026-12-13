@@ -20,6 +20,9 @@ let current = null; // mounted page
 let navId = 0; // guards stale async loads
 let lastKey = ''; // pathname + search of the last rendered location (hash ignored)
 const listeners = [];
+const LOADING_DELAY = 300; // ms before a slow page load shows the loading line (shell.css); a fast one never flashes it
+const errorHtml = (err, home) =>
+  `<div class="page-error"><p role="alert">${escapeHtml(err?.message || '문제가 발생했습니다.')}</p>${home ? '<p><a href="/" data-link>홈으로</a></p>' : ''}</div>`;
 
 const segments = (path) => path.split('/').filter(Boolean);
 const decode = (s) => decodeURIComponent(s); // throws URIError on bad input
@@ -63,6 +66,7 @@ async function show(initial = false, animate = !initial) {
   let { page, params } = match(url.pathname);
   let data;
   let out;
+  const slow = setTimeout(() => document.documentElement.classList.add('is-loading'), LOADING_DELAY);
   try {
     data = await page.load?.(params, url.searchParams);
     if (id !== navId) return;
@@ -70,10 +74,10 @@ async function show(initial = false, animate = !initial) {
   } catch (err) {
     if (id !== navId) return;
     page = null;
-    out = {
-      title: '오류',
-      html: `<p role="alert">${escapeHtml(err?.message || '문제가 발생했습니다.')}</p><p><a href="/" data-link>홈으로</a></p>`,
-    };
+    out = { title: '오류', html: errorHtml(err, true) };
+  } finally {
+    clearTimeout(slow);
+    if (id === navId) document.documentElement.classList.remove('is-loading'); // a newer navigation owns the line
   }
   const main = document.getElementById('main');
   const swap = () => {
@@ -91,7 +95,7 @@ async function show(initial = false, animate = !initial) {
         // already failing; keep showing the mount error
       }
       current = null;
-      main.innerHTML = `<p role="alert">${escapeHtml(err?.message || '문제가 발생했습니다.')}</p>`;
+      main.innerHTML = errorHtml(err, false);
     }
     if (kept) keepInView(main, kept);
     if (!initial) {
@@ -115,7 +119,13 @@ const byHash = (hash) => {
 // content-visibility (article.css) keeps blocks that were never on screen at an estimated height. Render the blocks
 // above an anchor target before jumping to it, or they settle after the jump and pull the target off screen.
 function revealAbove(el) {
-  for (let b = el?.closest('.article > *'); b; b = b.previousElementSibling) b.style.contentVisibility = 'visible';
+  const art = el?.closest('.article');
+  if (!art) return;
+  // the skipped blocks (article.css): the article's children, and in a briefing the blocks of each area
+  for (const b of art.querySelectorAll(':scope > *, :scope > .b-sec > *')) {
+    if (el.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) break; // past the target (an ancestor precedes it)
+    b.style.contentVisibility = 'visible';
+  }
 }
 
 // A reload in the middle of a server-rendered post: the browser restored the scroll before the SPA took over, and the swap

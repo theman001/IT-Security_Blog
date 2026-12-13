@@ -17,15 +17,17 @@ test('fixed strings', () => {
   assert.equal(BRIEFING_LABEL, 'Briefing');
   assert.equal(BRIEFING_DESCRIPTION, '국내외 보안 뉴스, 보안 공지, 취약점, 랜섬웨어 동향을 하루 한 번 정리한 브리핑.');
 });
-test('layout structure, tail and escaping', () => {
-  const html = briefingLayoutHtml({ date: '2026-12-02' }, { bodyHtml: '<p>b</p>', tailHtml: '<nav>t</nav>' });
-  for (const c of ['class="post post--tech post--briefing"', '<div class="post-sidenav"></div>', '<h1 class="post-title">12월 2일 보안 브리핑</h1>',
-    '<a data-link href="/briefing">Briefing</a>', '<time datetime="2026-12-02">2026-12-02</time>', '<article class="article"><p>b</p></article>', '<nav>t</nav>']) assert.ok(html.includes(c), c);
-  assert.ok(html.includes(`<p class="post-lead">${BRIEFING_NOTE}</p>`) && BRIEFING_NOTE.includes('AI'), 'AI disclosure in the header');
-  assert.ok(html.indexOf('post-sidenav') < html.indexOf('post-head') && html.indexOf('post-head') < html.indexOf('post-body') && html.indexOf('post-body') < html.indexOf('<nav>t</nav>'));
+test('layout: date column, header (crumb, title, long date + weekday, AI note), reserved mobile date box, body, tail; escaping', () => {
+  const html = briefingLayoutHtml({ date: '2026-12-09' }, { bodyHtml: '<p>b</p>', tailHtml: '<nav>t</nav>' });
+  const parts = ['<div class="briefing">', '<div class="b-days"></div>', '<p class="b-crumb"><a data-link href="/briefing">브리핑</a></p>',
+    '<h1 class="b-title">12월 9일 보안 브리핑</h1>', '<time datetime="2026-12-09">2026년 12월 9일 수요일</time>', `<span>${BRIEFING_NOTE}</span>`,
+    '<details class="b-days-mobile"><summary>다른 날짜 보기</summary></details>', '<article class="article"><p>b</p></article>', '<nav>t</nav>'];
+  let at = -1;
+  for (const c of parts) {
+    assert.ok(html.indexOf(c) > at, c); // present, in this order
+    at = html.indexOf(c);
+  }
+  assert.ok(BRIEFING_NOTE.includes('AI'), 'AI disclosure in the header');
+  assert.equal((html.match(/<h1/g) ?? []).length, 1);
   assert.ok(!briefingLayoutHtml({ date: '<x>' }).includes('<x>'));
-});
-test('briefing: mobile date list <details> is reserved before the body (no shift when the dates arrive)', () => {
-  const html = briefingLayoutHtml({ date: '2026-12-02', content_md: '' });
-  assert.ok(/<\/header>\n<details class="post-sidenav-mobile"><summary>브리핑 날짜<\/summary><\/details>\n<div class="post-body">/.test(html), html);
 });

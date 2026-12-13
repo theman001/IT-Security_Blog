@@ -1,118 +1,69 @@
-/* Post cards, list rows, essay pull quotes. Tokens only. */
-.post-card,
-.post-row {
-  padding-top: var(--space-4);
+/* Post entries (home feed, lists, 404). Tokens only. */
+/* Entry: the title link covers the whole entry (::after), meta line above, 2-line excerpt below */
+.post-entry {
+  position: relative;
+  padding: var(--space-5) 0 calc(var(--space-5) + var(--space-0-5));
   border-top: var(--rule);
 }
-.post-card + .post-card,
-.post-row + .post-row {
-  margin-top: var(--space-6);
-}
-.post-meta {
+.post-entry__meta {
+  margin: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  font-size: var(--text-sm);
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-13);
   color: var(--color-fg-muted);
 }
-.post-cat {
-  overflow-wrap: anywhere;
-}
-/* Category chip: the post's section in Korean, in that section's accent (data-accent). Text always names it. */
-.post-chip {
-  align-self: center;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--color-accent) var(--chip-tint), transparent);
-  color: color-mix(in oklab, var(--color-accent) var(--chip-ink), var(--color-fg));
-  font-size: var(--text-2xs);
+.post-entry__sec {
+  color: var(--section-color);
   font-weight: var(--weight-semibold);
-  line-height: var(--leading-body);
 }
-.post-card__title,
-.post-row__title {
-  margin-top: var(--space-1);
-  font-size: var(--text-xl);
+.post-entry__cat {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.post-link {
-  display: block;
-  padding-block: var(--space-3);
+.post-entry__mins {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.post-entry__title {
+  margin: var(--space-1-5) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-20);
+  font-weight: var(--weight-title);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-title);
+}
+.post-entry[data-section="essays"] .post-entry__title {
+  font-weight: var(--weight-bold);
+  letter-spacing: normal;
+}
+.post-entry__link {
   color: var(--color-fg);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.post-link:hover {
-  color: var(--color-accent);
-  text-decoration: underline;
+.post-entry__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
-.post-excerpt {
+.post-entry__link:hover {
+  color: var(--section-color);
+  text-decoration: underline;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: var(--space-1);
+}
+.post-entry__excerpt {
+  margin: var(--space-1-5) 0 0;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
   overflow-wrap: anywhere;
+  font-size: var(--text-15);
+  line-height: var(--leading-excerpt);
   color: var(--color-fg-muted);
-  font-size: var(--text-base);
-}
-.post-row__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  margin-top: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--color-fg-muted);
-}
-.post-row__tag {
-  overflow-wrap: anywhere;
-}
-
-/* Essay pull quote: accent bar is for essays only (DESIGN.md) */
-.pull-quote {
-  margin: 0;
-  padding-left: var(--space-6);
-  border-left: var(--space-1) solid var(--color-accent);
-}
-.pull-quote__text {
-  margin: 0;
-  font-size: var(--text-xl);
-  line-height: var(--leading-body);
-  overflow-wrap: anywhere;
-}
-.pull-quote__by {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--color-fg-muted);
-}
-.pull-quote__by .post-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--space-12);
-  padding-block: 0;
-  font-size: var(--text-sm);
-  text-decoration: underline;
-  text-underline-offset: var(--space-1);
-}
-
-/* Scroll reveal for list cards: fade/rise while entering the viewport. Cards already on screen are
-   fully visible from the first frame; browsers without scroll-driven animations show them static. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .post-card,
-    .post-row,
-    .pull-quote {
-      animation: card-reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 100%;
-    }
-  }
-}
-@keyframes card-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(var(--space-4));
-  }
 }

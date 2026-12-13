@@ -121,20 +121,20 @@ test('code block: wrapper, label, prism tokens, idempotent', async ({ page }) =>
   await expect(page.locator('#root .code-block .code-block .code-block__copy')).toHaveCount(0);
 });
 
-test('copy button writes exact code, shows Copied! then returns to Copy', async ({ page, context }) => {
+test('copy button writes exact code, shows 복사됨 for 1.6s then returns to 복사', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await mount(page, '```js\nconst a = "<b>&</b>";\nfoo(a);\n```');
   await page.clock.install();
-  const btn = page.getByRole('button', { name: 'Copy' });
+  const btn = page.getByRole('button', { name: '복사', exact: true });
   await expect(btn).toHaveAttribute('type', 'button');
   await btn.click();
-  await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '복사됨' })).toBeVisible();
   const clip = await page.evaluate(() => navigator.clipboard.readText());
   expect(clip).toBe('const a = "<b>&</b>";\nfoo(a);\n');
-  await page.clock.runFor(1700);
-  await expect(page.locator('.code-block__copy')).toHaveText('Copied!');
+  await page.clock.runFor(1500);
+  await expect(page.locator('.code-block__copy')).toHaveText('복사됨');
   await page.clock.runFor(200);
-  await expect(page.locator('.code-block__copy')).toHaveText('Copy');
+  await expect(page.locator('.code-block__copy')).toHaveText('복사');
 });
 
 test('copy button does not throw when the clipboard API is unavailable', async ({ page }) => {
@@ -149,24 +149,24 @@ test('copy button does not throw when the clipboard API is unavailable', async (
 
 const noClipboard = (page) => page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }));
 
-test('legacy copy fallback: execCommand false -> no "Copied!", focus returns to the button', async ({ page }) => {
+test('legacy copy fallback: execCommand false -> no "복사됨", focus returns to the button', async ({ page }) => {
   await mount(page, '```js\nx\n```');
   await noClipboard(page);
   await page.evaluate(() => { document.execCommand = () => false; });
   const btn = page.locator('.code-block__copy');
   await btn.click();
   await page.waitForTimeout(100);
-  await expect(btn).toHaveText('Copy');
+  await expect(btn).toHaveText('복사');
   await expect(btn).toBeFocused();
 });
 
-test('legacy copy fallback: execCommand true -> "Copied!" and focus returns to the button', async ({ page }) => {
+test('legacy copy fallback: execCommand true -> "복사됨" and focus returns to the button', async ({ page }) => {
   await mount(page, '```js\nx\n```');
   await noClipboard(page);
   await page.evaluate(() => { document.execCommand = () => true; });
   const btn = page.locator('.code-block__copy');
   await btn.click();
-  await expect(btn).toHaveText('Copied!');
+  await expect(btn).toHaveText('복사됨');
   await expect(btn).toBeFocused();
 });
 

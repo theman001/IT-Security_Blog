@@ -93,17 +93,16 @@ test('header links navigate and mark aria-current', async ({ page }) => {
   });
   await expect(page).toHaveTitle('TheMan의 Patch Notes - IT Security Blog');
   const nav = page.locator('header nav');
-  await expect(nav.locator('[aria-current="page"]')).toHaveText('Home'); // the home page marks Home only
-  await expect(nav.locator('[aria-current]')).toHaveCount(1);
-  await nav.getByRole('link', { name: 'Briefing' }).click();
+  await expect(nav.locator('[aria-current]')).toHaveCount(0); // the logo is the home link; no menu item is current
+  await nav.getByRole('link', { name: '브리핑' }).click();
   await expect(page).toHaveURL(/\/briefing$/);
-  await expect(nav.locator('[aria-current="page"]')).toHaveText('Briefing');
-  await nav.getByRole('link', { name: 'Tech' }).click();
-  await expect(nav.locator('[aria-current="page"]')).toHaveText('Tech');
+  await expect(nav.locator('[aria-current="page"]')).toHaveText('브리핑');
+  await nav.getByRole('link', { name: '기술' }).click();
+  await expect(nav.locator('[aria-current="page"]')).toHaveText('기술');
   await expect(nav.locator('[aria-current]')).toHaveCount(1);
-  expect(await nav.getByRole('link').allTextContents()).toEqual(['Home', 'Tech', 'Trends', 'Essays', 'Briefing']);
+  expect(await nav.getByRole('link').allTextContents()).toEqual(['기술', '동향', '사유', '브리핑']);
   await page.goBack();
-  await expect(nav.locator('[aria-current="page"]')).toHaveText('Briefing');
+  await expect(nav.locator('[aria-current="page"]')).toHaveText('브리핑');
 });
 
 test('back/forward re-render without reload', async ({ page }) => {
