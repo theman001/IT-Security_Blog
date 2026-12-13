@@ -30,6 +30,12 @@ test('/about renders the markdown inside .article with title About', async ({ pa
   await expect(page.locator('#main .article a[href="https://litt.ly/theman"]')).toHaveText('커피 한 잔으로 응원하기');
   await expect(page.locator('#main .article a[href="/briefing"]')).toHaveText('브리핑');
   await expect(page.locator('#main .article ul:has(a[href="/rss.xml"]) + p')).toHaveText('후원은 전적으로 자유이며, 글을 읽는 데 아무 조건도 없습니다.');
+  // the brand name in the first line is set like the header logo (시안 A: Pretendard 800)
+  const font = (loc) => loc.evaluate((el) => [getComputedStyle(el).fontFamily, getComputedStyle(el).fontWeight]);
+  const brand = page.locator('#main .article h1 + p strong');
+  await expect(brand).toHaveText('TheMan의 Patch Notes');
+  expect(await font(brand)).toEqual(await font(page.locator('.site-header__name')));
+  expect((await font(brand))[1]).toBe('800');
   expect(dialog).toBe(false);
 });
 

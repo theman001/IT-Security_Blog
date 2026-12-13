@@ -22,7 +22,7 @@
   letter-spacing: var(--tracking-display);
   color: var(--color-fg);
 }
-/* the first sentence under the title (About: the brand name in the logo font) */
+/* the first sentence under the title (About: the brand name set like the header logo) */
 .article.static-page > h1 + p {
   margin-top: var(--space-4);
   font-size: var(--text-19);
@@ -31,7 +31,7 @@
 }
 .static-page h1 + p strong {
   font-family: var(--font-logo);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-heavy);
 }
 .article.static-page h2 {
   margin-top: var(--space-14);

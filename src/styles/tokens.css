@@ -49,7 +49,7 @@
   --font-display: var(--font-body); /* titles and headings; essays switch it to --font-essay ([data-section] below) */
   --font-essay: "Gowun Batang", serif; /* essay titles and the essay body */
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --font-logo: "JetBrains Mono", var(--font-body); /* Hangul in the brand name falls back to Pretendard */
+  --font-logo: var(--font-body); /* the brand name, Pretendard 800 since 시안 A: header logo, About's first line */
 
   /* type scale v2: named after the px size in the spec (root 16px) */
   --text-12: 0.75rem; /* reading minutes (owner allowed 12px, 2026-12-13) */
