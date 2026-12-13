@@ -312,6 +312,23 @@ test('briefing strip: label, title link and arrow; failed and empty states', asy
   await expect(page.locator('.home-brief__empty')).toHaveText('아직 브리핑이 없습니다.');
 });
 
+test('briefing card: right column above the categories on wide screens, under the intro at 960px and below', async ({ page }) => {
+  await mockPosts(page, normal);
+  const box = (sel) => page.locator(sel).first().evaluate((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), b: Math.round(r.bottom) }; });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('a.home-brief')).toBeVisible();
+  const [brief, aside, intro, title] = [await box('.home-brief'), await box('.home-aside'), await box('.home-hero__intro'), await box('.home-hero__title')];
+  expect([brief.x, brief.w]).toEqual([aside.x, aside.w]); // the sidebar's column
+  expect(brief.b).toBeLessThan(aside.y); // above the categories
+  expect(brief.y).toBeLessThan(intro.b); // beside the title block, not under it
+  expect(brief.b).toBeGreaterThan(title.y);
+  await page.setViewportSize({ width: 960, height: 900 });
+  const [brief2, intro2] = [await box('.home-brief'), await box('.home-hero__intro')];
+  expect(brief2.y).toBeGreaterThan(intro2.b); // under the intro, full width
+  expect(brief2.x).toBe(intro2.x);
+});
+
 test('first view does not animate in; a tab switch does', async ({ page }) => {
   await mockPosts(page, normal);
   await page.goto('/');

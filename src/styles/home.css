@@ -74,6 +74,26 @@ a.home-brief:hover {
   font-size: var(--text-15);
   color: var(--color-fg-muted);
 }
+/* Wide screens: the title block uses the layout's two columns, so the briefing card fills the right column above the
+   categories (owner request 2026-12-13); 960px and below keep it under the intro. CSS only: the markup is shared with the edge. */
+@media (min-width: 961px) {
+  .home-hero {
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--home-aside);
+    column-gap: var(--space-16);
+  }
+  .home-hero__title,
+  .home-hero__intro {
+    grid-column: 1;
+  }
+  .home-brief {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    margin-top: 0;
+  }
+}
 .home-brief__arrow {
   flex: none;
   width: var(--space-5);
