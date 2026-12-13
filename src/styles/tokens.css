@@ -96,6 +96,7 @@
   --weight-semibold: 600;
   --weight-title: 650; /* list titles */
   --weight-bold: 700;
+  --weight-heavy: 800; /* 시안 A titles and the logo */
   --tracking-display: -0.02em; /* h1 */
   --tracking-heading: -0.015em; /* h2 */
   --tracking-title: -0.01em;
@@ -127,8 +128,12 @@
   /* layout */
   --container: 70rem; /* 1120px */
   --page-pad: var(--space-6); /* 24px; 18px below 640px (shell.css) */
-  --header-height: 3.75rem; /* 60px */
-  --sticky-top: 5.75rem; /* sticky columns sit below the sticky header (92px) */
+  --header-height: 4.25rem; /* 68px header row */
+  --header-band: 0.1875rem; /* 3px sky band on top of the header */
+  --header-total: calc(var(--header-band) + var(--header-height) + var(--hairline)); /* band + row + bottom rule */
+  --sticky-top: calc(var(--header-total) + var(--space-8)); /* sticky columns sit below the sticky header */
+  --logo: 1.875rem; /* 30px logo mark */
+  --theme-btn: 2.5rem; /* 40px theme button circle (its hit area is --touch) */
   --touch: 2.75rem; /* 44px minimum target */
   --dot: 0.4375rem; /* 7px section dot */
   --hairline: 1px;
@@ -274,6 +279,7 @@
   --color-focus: var(--color-sky);
   --focus-ring: 2px solid var(--color-focus);
   --focus-ring-code: 2px solid var(--code-fg); /* on the code background */
+  --color-logo-bar: #F8FAFC; /* the middle logo bar is Cloud White in both themes */
 }
 
 /* Section color for dots, names and tags ([data-section] on list items, crumbs, rows) */

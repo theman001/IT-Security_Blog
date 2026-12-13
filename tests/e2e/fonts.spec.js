@@ -21,13 +21,13 @@ test('fonts are same-origin: no external font hosts in the document or the reque
   expect(external).toEqual([]);
 });
 
-test('tech post: body and headings Pretendard, code and logo JetBrains Mono, UI default Pretendard', async ({ page }) => {
+test('tech post: body, headings and logo Pretendard, code JetBrains Mono, UI default Pretendard', async ({ page }) => {
   await mockPost(page, [tech]);
   await page.goto(href(tech.post.slug));
   await expect(page.locator('h1')).toHaveText(tech.post.title);
   expect(await ff(page.locator('.article'))).toMatch(/^"Pretendard Variable"/);
   expect(await ff(page.locator('h1'))).toMatch(/^"Pretendard Variable"/);
-  expect(await ff(page.locator('.site-header__name'))).toMatch(/^"JetBrains Mono"/);
+  expect(await ff(page.locator('.site-header__name'))).toMatch(/^"Pretendard Variable"/);
   expect(await ff(page.locator('pre code').first())).toMatch(/^"JetBrains Mono"/);
   expect(await ff(page.locator('body'))).toMatch(/^"Pretendard Variable"/);
 });

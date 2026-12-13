@@ -123,7 +123,7 @@ test('daily format: one section per area, chips, news lists, AI boxes, vulnerabi
   // chip -> section heading below the sticky header (blocks skipped by content-visibility are revealed first)
   await chips.nth(3).click();
   await expect(page).toHaveURL(/#/);
-  await expect.poll(() => page.locator('.b-sec > h2').nth(3).evaluate((h) => Math.round(h.getBoundingClientRect().top))).toBe(84);
+  await expect.poll(() => page.locator('.b-sec > h2').nth(3).evaluate((h) => Math.round(h.getBoundingClientRect().top))).toBe(96); // 3px band + 68px header + 1px rule + 24px
   expect(await page.locator('.b-sec').first().locator('.b-items').evaluate((el) => el.style.contentVisibility)).toBe('visible');
 });
 

@@ -89,7 +89,7 @@
 .article h2,
 .article h3,
 .article h4 {
-  scroll-margin-top: calc(var(--header-height) + var(--space-6));
+  scroll-margin-top: calc(var(--header-total) + var(--space-6));
 }
 /* Tech/trends posts and briefings (not essays, not the static pages): two-digit h2 numbers (01, 02, ...) in the margin of a hanging indent; the number is
    decoration, kept out of the accessible name ("/ ''"). A briefing h2 sits in its own <section> (briefing-layout.js), and

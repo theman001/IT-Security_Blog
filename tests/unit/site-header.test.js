@@ -8,7 +8,7 @@ const current = (h) => [...h.matchAll(/<a href="([^"]*)"[^>]* aria-current="page
 test('site header: logo links home, four Korean menu links, theme toggle with no pressed state yet', () => {
   const h = siteHeaderHtml('/about');
   assert.match(h, /^<div class="site-header__inner">/);
-  assert.ok(h.includes('<a class="site-header__name" href="/" data-link>TheMan의 Patch Notes</a>'));
+  assert.match(h, /<a class="site-header__name" href="\/" data-link><svg class="site-logo"[^>]* aria-hidden="true"[^>]*>(<rect [^>]*\/>){4}<\/svg><span>TheMan의 Patch Notes<\/span><\/a>/);
   assert.ok(!h.includes('support-widget') && !h.includes('IT Blog'));
   const nav = h.slice(h.indexOf('<nav'), h.indexOf('</nav>'));
   assert.deepEqual(navHrefs(nav), ['/tech', '/trends', '/essays', '/briefing']);
