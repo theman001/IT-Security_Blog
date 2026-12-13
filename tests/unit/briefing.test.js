@@ -17,11 +17,13 @@ test('fixed strings', () => {
   assert.equal(BRIEFING_LABEL, 'Briefing');
   assert.equal(BRIEFING_DESCRIPTION, '국내외 보안 뉴스, 보안 공지, 취약점, 랜섬웨어 동향을 하루 한 번 정리한 브리핑.');
 });
-test('layout: date column, header (crumb, title, long date + weekday, AI note), reserved mobile date box, body, tail; escaping', () => {
+test('layout: header (crumb, eyebrow with date + English weekday, title with the date span, AI note), reserved mobile date box, date column, body, tail; escaping', () => {
   const html = briefingLayoutHtml({ date: '2026-12-09' }, { bodyHtml: '<p>b</p>', tailHtml: '<nav>t</nav>' });
-  const parts = ['<div class="briefing">', '<div class="b-days"></div>', '<p class="b-crumb"><a data-link href="/briefing">브리핑</a></p>',
-    '<h1 class="b-title">12월 9일 보안 브리핑</h1>', '<time datetime="2026-12-09">2026년 12월 9일 수요일</time>', `<span>${BRIEFING_NOTE}</span>`,
-    '<details class="b-days-mobile"><summary>다른 날짜 보기</summary></details>', '<article class="article"><p>b</p></article>', '<nav>t</nav>'];
+  const parts = ['<div class="briefing">', '<nav class="b-crumb" aria-label="경로"><a data-link href="/">홈</a>', '<a data-link href="/briefing">브리핑</a></nav>',
+    '<p class="b-eyebrow">DAILY BRIEFING · <time datetime="2026-12-09">2026.12.09 WED</time></p>',
+    '<h1 class="b-title"><span class="b-title__date">12월 9일</span> 보안 브리핑</h1>', `<span>${BRIEFING_NOTE}</span>`,
+    '<details class="b-days-mobile"><summary>다른 날짜 보기</summary></details>', '<div class="b-grid">', '<div class="b-days"></div>',
+    '<article class="article"><p>b</p></article>', '<nav>t</nav>'];
   let at = -1;
   for (const c of parts) {
     assert.ok(html.indexOf(c) > at, c); // present, in this order

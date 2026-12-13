@@ -121,8 +121,8 @@ const byHash = (hash) => {
 function revealAbove(el) {
   const art = el?.closest('.article');
   if (!art) return;
-  // the skipped blocks (article.css): the article's children, and in a briefing the blocks of each area
-  for (const b of art.querySelectorAll(':scope > *, :scope > .b-sec > *')) {
+  // the skipped blocks (article.css): the article's children, and in a briefing the blocks of each area and its news items
+  for (const b of art.querySelectorAll(':scope > *, :scope > .b-sec > *, :scope > .b-sec > .b-items > *')) {
     if (el.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) break; // past the target (an ancestor precedes it)
     b.style.contentVisibility = 'visible';
   }

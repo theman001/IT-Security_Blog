@@ -4,11 +4,11 @@ import { DAYS_STEP, briefingDaysHtml, firstCount } from '../../src/components/br
 
 const dates = ['2026-12-10', '2026-12-09', '2026-12-08'];
 
-test('briefingDaysHtml: one link per date with the weekday, newest first, the current one marked', () => {
+test('briefingDaysHtml: one link per date (MM.DD + weekday, "요일" hidden on phones), newest first, the current one marked', () => {
   const h = briefingDaysHtml(dates, '2026-12-09');
   assert.equal((h.match(/<li>/g) ?? []).length, 3);
-  assert.ok(h.startsWith('<li><a class="b-day" data-link href="/briefing/2026-12-10">12월 10일 <span class="b-day__dow">목</span></a></li>'));
-  assert.match(h, /href="\/briefing\/2026-12-09" aria-current="page">12월 9일 <span class="b-day__dow">수<\/span>/);
+  assert.ok(h.startsWith('<li><a class="b-day" data-link href="/briefing/2026-12-10">12.10 <span class="b-day__dow">목<span class="b-day__long">요일</span></span></a></li>'));
+  assert.match(h, /href="\/briefing\/2026-12-09" aria-current="page">12\.09 <span class="b-day__dow">수<span class="b-day__long">요일<\/span><\/span>/);
   assert.equal((h.match(/aria-current/g) ?? []).length, 1);
   assert.equal((briefingDaysHtml(dates, '').match(/aria-current/g) ?? []).length, 0);
 });

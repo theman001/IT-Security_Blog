@@ -59,9 +59,18 @@
     contain-intrinsic-block-size: auto calc(2 * var(--space-16)); /* ~ the median block (142px at 390px): far estimates shift content as blocks render during fast scrolling */
     overflow-clip-margin: var(--space-2);
   }
-  /* a briefing area (briefing-layout.js) is only a wrapper: its blocks skip, not the area (the first area is long) */
-  .article:not(.essay) > .b-sec {
+  /* a briefing area (briefing-layout.js) is only a wrapper: its blocks skip, not the area (the first area is long); a
+     news list too: its items skip one by one (a 30-item list near the top was laid out whole, and again on every webfont
+     batch: TBT +250ms on mobile). An item's estimate errs on the long side (measured up to 159px from 641px, 253px at
+     320px, 2026-12-14), or a skipped item's links overflow onto the next one (Lighthouse target-size). */
+  .article:not(.essay) > .b-sec,
+  .article:not(.essay) > .b-sec > .b-items {
     content-visibility: visible;
+  }
+  .article:not(.essay) > .b-sec > .b-items > .b-item {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc(4 * var(--space-10));
+    overflow-clip-margin: var(--space-2);
   }
   /* a briefing vendor list runs to thousands of px: its estimate follows its row count (--rows, briefing-layout.js) and
      errs on the long side, or the rows of a skipped list overflow its small box onto the blocks and links below */
@@ -71,6 +80,9 @@
   @media (max-width: 640px) {
     .article:not(.essay) > .b-sec > .b-vendors {
       contain-intrinsic-block-size: auto calc(var(--rows) * var(--space-14));
+    }
+    .article:not(.essay) > .b-sec > .b-items > .b-item {
+      contain-intrinsic-block-size: auto calc(4 * var(--space-16));
     }
   }
 }
