@@ -268,7 +268,7 @@ test('posts: essay prerender has the related card, progress bar and no lead; esc
     rel_slug: 'tech/r', rel_title: '<u>R</u>', rel_description: 'rd', rel_date: '2025-01-01' };
   const r = await handlePost(mk('/posts/essays/x', { params: { slug: ['essays', 'x'] } }), deps(fakeDb([row], [])));
   const m = r.rewrite.main;
-  assert.ok(m.startsWith('<div class="post post--essay" data-section="essays" data-accent="essays">') && m.includes('class="reading-progress"') && m.includes('class="related-card"'));
+  assert.ok(m.startsWith('<div class="post post--essay" data-section="essays">') && m.includes('class="reading-progress"') && m.includes('class="related-card"'));
   assert.ok(m.includes('<article class="article essay" data-prerendered><p>x</p>') && !m.includes('post-lead'));
   assert.ok(!/<(i|s|u)>/.test(m), m);
 });
@@ -284,6 +284,22 @@ test('posts: the body comes with the code-block chrome and, with >= 3 h2/h3, the
   const m = (await handlePost(mk('/posts/tech/a', { params: { slug: ['tech', 'a'] } }), deps(fakeDb([row], [])))).rewrite.main;
   assert.ok(m.includes('<details class="post-toc-mobile"><summary>목차</summary></details><article class="article" data-prerendered><h2 id="toc-heading-0">a</h2>'), m.slice(0, 200));
   assert.ok(m.includes('<div class="code-block"><div class="code-block__bar"><span class="code-block__lang">js</span></div><pre><code class="language-js">x\n</code></pre></div>'));
+});
+
+test('posts: the crumb takes Korean names from the parallel categories query, which goes into the payload; a failed one keeps the page', async () => {
+  const row = { id: 1, title: 'T', slug: 'tech/web/a', date: '2026-01-02', description: 'd', body_head: null, reading_minutes: 1, category_id: 2, tags: [], content_md: 'x', category_name: 'Web <x>', category_path: 'tech/web' };
+  const cats = [catRow('tech', '기술'), catRow('tech/web', '웹 <보안>')];
+  const db = (catsAnswer) => ({ query: async (text) => (/ORDER BY c\.slug/.test(text) ? catsAnswer() : /WHERE nb\.slug/.test(text) ? [row] : []) });
+  const get = (d) => handlePost(mk('/posts/tech/web/a', { params: { slug: ['tech', 'web', 'a'] } }), deps(d));
+  const ok = await get(db(() => cats));
+  assert.equal(ok.status, 200);
+  assert.ok(ok.rewrite.main.includes('<a data-link href="/categories/tech/web">웹 &lt;보안&gt;</a>'), ok.rewrite.main.slice(0, 400));
+  const data = JSON.parse(ok.rewrite.main.match(/id="post-data">(.*)<\/script>$/s)[1]);
+  assert.deepEqual(data.categories.map((c) => c.name), ['기술', '웹 <보안>']);
+  const failed = await get(db(() => { throw new Error('x'); }));
+  assert.equal(failed.status, 200);
+  assert.ok(failed.rewrite.main.includes('>Web &lt;x&gt;</a>'));
+  assert.ok(!('categories' in JSON.parse(failed.rewrite.main.match(/id="post-data">(.*)<\/script>$/s)[1])));
 });
 
 test('posts: inlines the API payload as JSON with "<" escaped (no </script> breakout)', async () => {

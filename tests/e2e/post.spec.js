@@ -11,15 +11,15 @@ const TOC = 'nav[aria-label="이 글의 목차"]';
 const clone = (fx, post, rest = {}) => ({ ...fx, ...rest, post: { ...fx.post, ...post } });
 const nextTech = clone(tech, { slug: 'tech/security/next&two', title: '다음 글 제목' });
 
-test('tech layout: 700px column, 17.5px body, sticky TOC column, progress line', async ({ page }) => {
+test('tech layout: 748px column, 17px body, sticky TOC column, progress line', async ({ page }) => {
   await mockPost(page, [tech]);
   await page.goto(href(tech.post.slug));
   await expect(page.locator('h1')).toHaveText(tech.post.title);
   const art = page.locator('.article');
   await expect(art).not.toHaveClass(/essay/);
-  expect(Math.round((await art.boundingBox()).width)).toBe(700); // --post-width at 1280px
+  expect(Math.round((await art.boundingBox()).width)).toBe(748); // the grid column at 1280px (under --post-width)
   const f = await art.evaluate((el) => ({ fs: getComputedStyle(el).fontSize, lh: getComputedStyle(el).lineHeight, ff: getComputedStyle(el).fontFamily }));
-  expect(f).toMatchObject({ fs: '17.5px', lh: '32.375px' });
+  expect(f).toMatchObject({ fs: '17px', lh: '32.3px' });
   expect(f.ff).toContain('Pretendard');
   // 3 h2 + 1 h3 -> TOC; the 1280px viewport shows the sticky column (label, links, back to top), not the <details>
   const toc = page.locator(`.post-toc ${TOC}`);
@@ -169,15 +169,15 @@ test('related card title is a <p>, so an essay has no heading before its h1', as
   expect(first).toBe('H1');
 });
 
-test('crumb: section name in its color, then the category; separators have visible spacing', async ({ page }) => {
+test('crumb: section name in its color, then the Korean category name from /api/categories; separators have visible spacing', async ({ page }) => {
   await mockPost(page, [tech]);
   await page.goto(href(tech.post.slug));
   const links = page.locator('.post-crumb a');
-  await expect(links).toHaveText(['기술', 'security']);
+  await expect(links).toHaveText(['기술', '보안']);
   expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual(['/tech', '/categories/tech/security']);
   const [a, b] = await Promise.all([links.nth(0).boundingBox(), links.nth(1).boundingBox()]);
   expect(b.x - (a.x + a.width)).toBeGreaterThan(12); // "/" + padding, not a collapsed ~7px
-  await expect(links.nth(0)).toHaveCSS('font-weight', '600');
+  await expect(links.nth(0)).toHaveCSS('font-weight', '700');
 });
 
 test('relatedBy: box after the body for tech, absent when empty', async ({ page }) => {
@@ -503,9 +503,9 @@ test('image zoom: click / Enter opens a modal dialog with the large image; Esc, 
   await expect(dlg).toBeVisible();
 });
 
-test('TOC: a sticky column right of the body from 1041px, a collapsed <details> above the body up to 1040px; no left sidebar', async ({ page }) => {
+test('TOC: a sticky column right of the body from 981px, a collapsed <details> above the body up to 980px; no left sidebar', async ({ page }) => {
   await mockPost(page, [tech]);
-  for (const width of [1440, 1041]) {
+  for (const width of [1440, 981]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(href(tech.post.slug));
     await expect(page.locator('.post-toc nav')).toBeVisible();
@@ -513,9 +513,9 @@ test('TOC: a sticky column right of the body from 1041px, a collapsed <details> 
     const g = await page.evaluate(() => ({ head: document.querySelector('.post-head').getBoundingClientRect(), art: document.querySelector('.article').getBoundingClientRect(), toc: document.querySelector('.post-toc').getBoundingClientRect() }));
     expect(Math.abs(g.toc.top - g.head.top), `@${width}`).toBeLessThanOrEqual(1); // starts on the crumb row
     expect(g.toc.left).toBeGreaterThanOrEqual(g.art.right + 63); // 64px gap at least
-    expect(Math.round(g.toc.width)).toBe(220);
+    expect(Math.round(g.toc.width)).toBe(260);
   }
-  await page.setViewportSize({ width: 1040, height: 900 });
+  await page.setViewportSize({ width: 980, height: 900 });
   await expect(page.locator('details.post-toc-mobile')).toBeVisible();
   await expect(page.locator('.post-toc')).toBeHidden();
   await expect(page.locator('.post-sidenav, .post-sidenav-mobile, .sidenav')).toHaveCount(0);

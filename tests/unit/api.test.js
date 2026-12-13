@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import { ApiError, getPosts, getPost, getCategories, getCategoryPosts } from '../../src/lib/api.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+// Records the requests, except /api/categories: getPost asks for it alongside the post (the crumb's names); `cats.n` counts those.
+const cats = { n: 0 };
 function stub(res) {
   const calls = [];
-  globalThis.fetch = async (url) => (calls.push(String(url)), res.clone());
+  cats.n = 0;
+  globalThis.fetch = async (url) => (String(url) === '/api/categories' ? cats.n++ : calls.push(String(url)), res.clone());
   return calls;
 }
 
@@ -29,7 +32,7 @@ test('getPosts skips empty/undefined params', async () => {
 test('getCategories hits /api/categories', async () => {
   const calls = stub(json({ items: [] }));
   assert.deepEqual(await getCategories(), { items: [] });
-  assert.equal(calls[0], '/api/categories');
+  assert.deepEqual([calls, cats.n], [[], 1]);
 });
 test('non-2xx -> ApiError with server code/message', async () => {
   stub(json({ error: { code: 'not_found', message: 'Post not found' } }, 404));
@@ -47,6 +50,13 @@ test('. and .. segments -> 404 ApiError without a network request', async () => 
   assert.deepEqual(calls, []);
   await getPost('a/..b/c.d'); // dots inside a segment are fine
   assert.equal(calls.length, 1);
+  assert.equal(cats.n, 1); // the categories for the crumb, in parallel
+});
+test('getPost: a failed categories request leaves the post, with categories null', async () => {
+  globalThis.fetch = async (url) => (String(url) === '/api/categories' ? json({ error: {} }, 500) : json({ post: { slug: 'a' } }));
+  const data = await getPost('a');
+  assert.equal(data.post.slug, 'a');
+  assert.equal(data.categories, null);
 });
 test('200 with non-JSON body -> ApiError bad_response', async () => {
   stub(new Response('<html>captive portal</html>', { status: 200 }));
@@ -65,7 +75,7 @@ test('getPost uses the inlined edge payload only on the initial navigation (slug
     let api = await boot(node);
     assert.equal((await api.getPost('tech/a')).post.slug, 'tech/a');
     assert.equal(node.removed, true);
-    assert.equal(calls.length, 0);
+    assert.equal(calls.length + cats.n, 0); // the payload carries the categories too
     // a later navigation: an element with the same id (e.g. from a post body) is never read
     globalThis.document = { getElementById: () => el(JSON.stringify({ post: { slug: 'tech/c' } })) };
     assert.equal((await api.getPost('tech/c')).post.slug, 'tech/b');

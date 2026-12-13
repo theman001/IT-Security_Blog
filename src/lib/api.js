@@ -54,8 +54,11 @@ function takeInlinePost(slug) {
     return null;
   }
 }
-export const getPost = async (slug) => takeInlinePost(slug) ?? get(`/api/posts/${seg(slug)}`);
 export const getCategories = () => get('/api/categories');
+/** The post payload plus `categories` (the crumb's Korean names; null when that request fails). */
+export const getPost = async (slug) =>
+  takeInlinePost(slug) ??
+  Promise.all([get(`/api/posts/${seg(slug)}`), getCategories().then((r) => r.items, () => null)]).then(([data, categories]) => ({ ...data, categories }));
 export const getCategoryPosts = async (path) => get(`/api/categories/${seg(path)}/posts`);
 
 export function getBriefings({ limit } = {}) {

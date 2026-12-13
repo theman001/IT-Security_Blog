@@ -65,5 +65,5 @@ test('code blocks stay dark in the light theme too; their bar uses the code colo
   await expect(block).toBeVisible();
   const lum = (rgb) => { const [r, g, b] = rgb.match(/\d+/g).map(Number); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   expect(lum(await block.evaluate((el) => getComputedStyle(el).backgroundColor))).toBeLessThan(60);
-  await expect(block.locator('.code-block__copy')).toHaveCSS('color', await tokenIn(page, 'body', '--code-fg'));
+  await expect(block.locator('.code-block__copy')).toHaveCSS('color', await tokenIn(page, 'body', '--code-punct'));
 });

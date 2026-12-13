@@ -10,18 +10,27 @@ test('tech header: crumb (section name, slug segments, category name), h1, lead,
   assert.match(h, /^<header class="post-head">/);
   assert.ok(h.includes('<nav class="post-crumb" aria-label="경로"><span class="dot"></span><ol><li><a class="post-crumb__sec" data-link href="/tech">기술</a></li><li><a data-link href="/categories/tech/a">a</a></li><li><a data-link href="/categories/tech/a/b">비</a></li></ol></nav>'), h);
   assert.ok(h.includes('<h1 class="post-title">T</h1>') && h.includes('<p class="post-lead">lead</p>'));
-  assert.ok(h.includes('<p class="post-info"><time datetime="2026-01-02">2026년 1월 2일</time> <span>4분 분량</span></p>'), h);
+  assert.ok(h.includes('<p class="post-info"><time datetime="2026-01-02">2026년 1월 2일</time> <span class="post-info__mins">4분 분량</span></p>'), h);
   assert.ok(h.indexOf('post-lead') < h.indexOf('post-info') && !h.includes('post-tag'));
+});
+test('crumb: Korean names from the categories list for every level; a missing level falls back as before', () => {
+  const p = post({ slug: 'tech/security/mitre/x', categoryPath: 'tech/security/mitre', categoryName: 'MITRE <ATT&CK>' });
+  const categories = [{ path: 'tech/security', name: '보안' }, { path: 'tech/security/mitre', name: 'MITRE <ATT&CK>' }];
+  const h = postHeaderHtml(p, { section: 'tech', categories });
+  assert.ok(h.includes('<li><a data-link href="/categories/tech/security">보안</a></li><li><a data-link href="/categories/tech/security/mitre">MITRE &lt;ATT&amp;CK&gt;</a></li>'), h);
+  const partial = postHeaderHtml(p, { section: 'tech', categories: [categories[1]] });
+  assert.ok(partial.includes('>security</a></li><li><a data-link href="/categories/tech/security/mitre">MITRE &lt;ATT&amp;CK&gt;</a>'), partial);
+  assert.ok(postLayoutHtml(p, { categories }).includes('>보안</a>'));
 });
 test('essay header: section-only crumb (even with a category), no lead, "날짜 · N분"; a tech post without a category path links its section', () => {
   const only = '<ol><li><a class="post-crumb__sec" data-link href="/essays">사유</a></li></ol>';
   for (const categoryPath of [null, 'essays/thoughts']) {
     const h = postHeaderHtml(post({ slug: 'essays/x', categoryPath, categoryName: 'thoughts' }), { section: 'essays' });
     assert.ok(!h.includes('post-lead') && h.includes(only) && !h.includes('thoughts'), h);
-    assert.ok(h.includes('<p class="post-info"><time datetime="2026-01-02">2026년 1월 2일</time> · <span>4분</span></p>'), h);
+    assert.ok(h.includes('<p class="post-info"><time datetime="2026-01-02">2026년 1월 2일</time> · <span class="post-info__mins">4분</span></p>'), h);
   }
   const upd = postHeaderHtml(post({ slug: 'essays/x', updated: '2026-02-03' }), { section: 'essays' });
-  assert.ok(upd.includes('2026년 1월 2일</time> · <span class="post-info__upd">수정 <time datetime="2026-02-03">2026년 2월 3일</time></span> · <span>4분</span></p>'), upd);
+  assert.ok(upd.includes('2026년 1월 2일</time> · <span class="post-info__upd">수정 <time datetime="2026-02-03">2026년 2월 3일</time></span> · <span class="post-info__mins">4분</span></p>'), upd);
   const t = postHeaderHtml(post({ categoryPath: null }), { section: 'tech' });
   assert.ok(t.includes('<ol><li><a class="post-crumb__sec" data-link href="/tech">기술</a></li></ol>'), t);
 });
@@ -38,10 +47,10 @@ test('every field is escaped (title, tags, categoryPath, date, updated, readingM
 });
 test('layout: wrapper classes, empty article, tail; same header as the standalone header', () => {
   const t = postLayoutHtml(post(), { tailHtml: '<nav></nav>' });
-  assert.ok(t.startsWith('<div class="post post--tech" data-section="tech" data-accent="tech">') && t.includes('<article class="article"></article>') && t.includes('<nav></nav>'));
+  assert.ok(t.startsWith('<div class="post post--tech" data-section="tech">') && t.includes('<article class="article"></article>') && t.includes('<nav></nav>'));
   assert.ok(t.includes(postHeaderHtml(post(), { section: 'tech' })) && t.includes('<div class="reading-progress" aria-hidden="true"></div>') && !t.includes('sidenav'));
   const e = postLayoutHtml(post({ slug: 'essays/y' }), { bodyHtml: '<p>b</p>' });
-  assert.ok(e.startsWith('<div class="post post--essay" data-section="essays" data-accent="essays">') && e.includes('<article class="article essay"><p>b</p></article>') && e.includes('reading-progress'));
+  assert.ok(e.startsWith('<div class="post post--essay" data-section="essays">') && e.includes('<article class="article essay"><p>b</p></article>') && e.includes('reading-progress'));
 });
 test('postLayoutHtml marks a prerendered article', () => {
   assert.ok(postLayoutHtml(post(), { bodyHtml: '<p>b</p>', prerendered: true }).includes('<article class="article" data-prerendered><p>b</p></article>'));
@@ -55,7 +64,7 @@ test('sectionOfSlug', () => {
 
 test('date line: revision date between the publish date and reading time, only when set', () => {
   assert.ok(postHeaderHtml(post({ updated: '2026-02-03' }), { section: 'tech' })
-    .includes('<time datetime="2026-01-02">2026년 1월 2일</time> <span class="post-info__upd">수정 <time datetime="2026-02-03">2026년 2월 3일</time></span> <span>4분 분량</span>'));
+    .includes('<time datetime="2026-01-02">2026년 1월 2일</time> <span class="post-info__upd">수정 <time datetime="2026-02-03">2026년 2월 3일</time></span> <span class="post-info__mins">4분 분량</span>'));
   for (const updated of [undefined, null, '']) assert.ok(!postHeaderHtml(post({ updated }), { section: 'tech' }).includes('수정'));
 });
 test('mobile TOC <details> is reserved before the article when the body has >= TOC_MIN h2/h3 (tech/trends only)', () => {

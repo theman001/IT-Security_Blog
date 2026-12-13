@@ -24,12 +24,13 @@ ${prev ? `<nav class="essay-next" aria-label="다음 사유"><a data-link href="
 </div>
 ${supportBoxHtml(ESSAY_SUPPORT_TEXT)}`;
 
-// End of a post: prev/next cards side by side, a link to the whole category, the support box
+// End of a post: prev/next cards side by side (a dashed note where there is none), a link to the whole category, the support box
+const NAV_NONE = { prev: '이전 글이 없어요. 이 카테고리의 첫 글이에요.', next: '다음 글이 없어요. 가장 최근 글이에요.' };
 const navHtml = ({ prev, next }, post) => {
   const card = (p, rel, label) =>
     p
       ? `<a class="post-nav__${rel}" rel="${rel}" data-link href="${e(postHref(p.slug))}"><span class="post-nav__label">${label}</span><span class="post-nav__title">${e(p.title)}</span></a>`
-      : '<span></span>';
+      : `<p class="post-nav__${rel} post-nav__none"><span class="post-nav__label">${label}</span><span>${NAV_NONE[rel]}</span></p>`;
   const path = post.categoryPath || sectionOfSlug(post.slug);
   const name = path.includes('/') ? post.categoryName ?? path.split('/').pop() : SECTIONS[path]?.title ?? path;
   return `<nav class="post-nav" aria-label="이전·다음 글">
@@ -97,6 +98,7 @@ export default {
       docTitle: post.title, // bare, like the edge <title> (functions/_lib/seo.js metaTags)
       html: postLayoutHtml(post, {
         related,
+        categories: data.categories,
         bodyHtml: data.bodyHtml,
         tailHtml: essay ? essayEndHtml(data) : `${relatedByHtml(relatedBy, (sec) => SECTIONS[sec]?.title)}\n${navHtml(data, post)}`,
       }),
