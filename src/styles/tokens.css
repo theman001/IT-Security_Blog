@@ -146,6 +146,7 @@
   --space-10: 2.5rem;
   --space-11: 2.75rem;
   --space-12: 3rem;
+  --space-13: 3.25rem; /* 52px above an essay pull quote */
   --space-14: 3.5rem;
   --space-16: 4rem;
   --space-18: 4.5rem;
@@ -168,7 +169,9 @@
   --measure-essay: 60ch;
   --toc-width: 16.25rem; /* 260px post table of contents */
   --post-width: 47.5rem; /* 760px post column (at most) */
-  --essay-width: 40rem; /* 640px essay column */
+  --essay-width: 40rem; /* 640px essay list description, static pages */
+  --essay-post-width: 45rem; /* 720px essay page column */
+  --essay-mark: 0.1875rem; /* 3px scarlet rule under the essay title */
   --days-width: 11.25rem; /* 180px briefing date column */
   --briefing-width: 46.25rem; /* 740px briefing column */
   --progress: 0.1875rem; /* 3px reading progress line */
@@ -183,6 +186,7 @@
   --radius-sm: 0.25rem;
   --radius-tag: 0.375rem; /* 6px section tags and badges */
   --radius-md: 0.5rem;
+  --radius-btn: 0.75rem; /* 12px essay 목록 button */
   --radius-item: 0.625rem; /* 10px tree links */
   --radius-lg: 0.875rem; /* 14px boxes, cards, code blocks, tables */
   --radius-xl: 1rem; /* 16px large cards */

@@ -78,30 +78,31 @@ test('fewer than 3 headings: no TOC, single column', async ({ page }) => {
   await expect(page.locator('details.post-toc-mobile')).toHaveCount(0);
 });
 
-test('essay layout: centered 640px column, ring + 사유, serif 42px title, "날짜 · N분" + short rule, serif 19px/2.0 body, centered pull quote, no TOC', async ({ page }) => {
+test('essay layout: centered 720px column, ring + 사유, serif 44px title, "날짜 · N분" + short scarlet rule, serif 19px/2.0 body, centered bold pull quote, no TOC', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mockPost(page, [essay]);
   await page.goto(href(essay.post.slug));
   const art = page.locator('.article.essay');
   await expect(art).toBeVisible();
   const col = await page.locator('.post--essay').boundingBox();
-  expect(Math.round(col.width)).toBe(640);
+  expect(Math.round(col.width)).toBe(720);
   expect(Math.abs(col.x + col.width / 2 - 640)).toBeLessThan(2); // centered in the viewport
   const crumb = page.locator('.post-crumb');
   await expect(crumb.locator('a')).toHaveText(['사유']); // section only, even with a category
   await expect(crumb.locator('a')).toHaveAttribute('href', '/essays');
   expect(await crumb.locator('.dot').evaluate((d) => getComputedStyle(d).backgroundColor)).toBe('rgba(0, 0, 0, 0)'); // a ring
   const h1 = page.locator('h1.post-title');
-  expect(await h1.evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).textAlign, getComputedStyle(el).fontFamily])).toEqual(['42px', 'center', '"Gowun Batang", serif']);
+  expect(await h1.evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).textAlign, getComputedStyle(el).fontFamily])).toEqual(['44px', 'center', '"Gowun Batang", serif']);
   await expect(page.locator('.post-info')).toHaveText('2026년 11월 20일 · 7분');
-  expect(await page.locator('.post-head').evaluate((el) => getComputedStyle(el, '::after').width)).toBe('32px');
+  const rule = await page.locator('.post-head').evaluate((el) => { const s = getComputedStyle(el, '::after'); return [s.width, s.height, s.backgroundColor]; });
+  expect(rule).toEqual(['36px', '3px', 'rgb(235, 47, 51)']); // --color-scarlet #EB2F33
   const f = await art.evaluate((el) => ({ fs: getComputedStyle(el).fontSize, lh: getComputedStyle(el).lineHeight, ff: getComputedStyle(el).fontFamily }));
   expect(f).toEqual({ fs: '19px', lh: '38px', ff: '"Gowun Batang", serif' });
   await expect(page.locator(TOC)).toHaveCount(0);
   await expect(page.locator('details.post-toc-mobile')).toHaveCount(0);
   await expect(page.locator('.post-lead')).toHaveCount(0);
   const quote = art.locator('blockquote');
-  expect(await quote.evaluate((el) => [getComputedStyle(el).textAlign, getComputedStyle(el).borderLeftStyle, getComputedStyle(el).fontSize])).toEqual(['center', 'none', '22px']);
+  expect(await quote.evaluate((el) => [getComputedStyle(el).textAlign, getComputedStyle(el).borderLeftStyle, getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight])).toEqual(['center', 'none', '23px', '700']);
   await expect(page.locator('.reading-progress')).toHaveCount(1);
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -251,8 +252,9 @@ test('essay end: "다음 사유" is the essay written before (prev), then 목록
   expect(n.y < l.y && l.y < s.y).toBe(true);
   await next.click();
   await expect(page.locator('h1')).toHaveText('맡기고 있다는 사실');
-  // the oldest essay: no "다음 사유", the list link stays
-  await expect(page.locator('.essay-next')).toHaveCount(0);
+  // the oldest essay: a note instead of the link, the list link stays
+  await expect(page.locator('nav.essay-next, .essay-next a')).toHaveCount(0);
+  await expect(page.locator('p.essay-next')).toHaveText('다음 사유다음 사유가 아직 없어요.');
   await expect(page.locator('.essay-list a')).toHaveText('목록');
 });
 

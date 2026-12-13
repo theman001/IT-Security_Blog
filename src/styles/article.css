@@ -309,21 +309,17 @@
   margin-top: var(--space-2);
 }
 
-/* essay pull quote: one centered sentence, larger, no box */
+/* essay pull quote: one centered serif sentence, bold, no box */
 .article.essay > blockquote {
-  margin-block: var(--space-8);
-  padding: var(--space-2) 0;
+  margin: var(--space-13) 0 var(--space-5);
+  padding: 0;
   background: none;
   border-radius: 0;
   color: var(--color-fg);
-  font-size: var(--text-22);
-  line-height: var(--leading-loose);
+  font-size: var(--text-23);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-base);
   text-align: center;
-}
-@media (max-width: 640px) {
-  .article.essay > blockquote {
-    font-size: var(--text-21);
-  }
 }
 
 /* tables: outer border with round corners, the wrapper scrolls on narrow screens */

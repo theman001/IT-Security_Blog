@@ -17,9 +17,10 @@ let cleanups = [];
 const SUPPORT_TEXT = '이 글이 도움이 됐다면 커피 한 잔으로 응원해 주세요.';
 const ESSAY_SUPPORT_TEXT = '이 글이 생각할 거리가 됐다면 커피 한 잔으로 응원해 주세요.';
 
-// End of an essay: "다음 사유" = the essay written just before this one (the API's prev, older), the essay list, support
+// End of an essay: "다음 사유" = the essay written just before this one (the API's prev, older), or a note when there is none,
+// the essay list, support
 const essayEndHtml = ({ prev }) => `<div class="essay-end">
-${prev ? `<nav class="essay-next" aria-label="다음 사유"><a data-link href="${e(postHref(prev.slug))}"><span class="essay-next__label">다음 사유</span><span class="essay-next__title">${e(prev.title)}</span></a></nav>` : ''}
+${prev ? `<nav class="essay-next" aria-label="다음 사유"><a data-link href="${e(postHref(prev.slug))}"><span class="essay-next__label">다음 사유</span><span class="essay-next__title">${e(prev.title)}</span></a></nav>` : '<p class="essay-next"><span class="essay-next__label">다음 사유</span><span class="essay-next__none">다음 사유가 아직 없어요.</span></p>'}
 <p class="essay-list"><a data-link href="${e(categoryHref('essays'))}">목록</a></p>
 </div>
 ${supportBoxHtml(ESSAY_SUPPORT_TEXT)}`;
