@@ -92,6 +92,8 @@ LLM 크롤러용 안내 파일은 아직 없다. 추가하려면 `public/llms.tx
 
 2026-12-14 시안 A(UI v3) 뒤 로컬 측정(`wrangler pages dev`, 모바일 기본 설정, 2회; `/briefing`은 5회): 홈 100/98, `/tech` 96/95, `/categories/tech/security` 97/97, 기술 글 97/97, 동향 글 96/96, 사유 글 95/89, `/briefing` 87/93/93/93/87(중앙값 93, TBT 290~530ms), `/about` 100, `/privacy` 97, `/contact` 100. CLS 0~0.05, 권장사항 100. 접근성 95~96(`/tech`는 100): 감점은 `color-contrast` 하나이고, 걸린 글자는 모두 하늘색 글씨 `--color-link`(라이트 `#6CC0EE`, 1.84~2.02:1)다. 소유자가 고른 값이라 예외로 둔다(`DESIGN.md` 1, CLAUDE.md DoD). 브리핑 뉴스 항목은 하나씩 화면 밖 건너뛰기를 해서(`article.css`) 웹폰트 교체 때 모든 항목을 다시 배치하던 긴 작업을 없앴다.
 
+2026-12-14 시안 A 미리보기(배포 448a57d, 모바일 기본 설정, 2회; `/briefing`은 5회): 홈 97/99, `/tech` 99/95, `/trends` 97/97, `/essays` 100/100, `/categories/tech/security` 99/99, `/briefing` 89/96/96/93/98(중앙값 96), `/about` 99/100, `/privacy`·`/contact` 100/100, 기술 글 97/98, 동향 글 99/97, 사유 글 95/97. TBT 5~325ms, LCP 0.9~1.6s, 권장사항 100, SEO 66/69(미리보기 noindex의 `is-crawlable`만). 접근성 95~96(`/tech`·`/trends`·`/essays` 100): 감점은 하늘색 글씨 `color-contrast`(1.84~2.02:1, 소유자 예외)뿐이다. CLS 0~0.029, 단 `/briefing` 1회차만 0.149: 그 회차에서 `markdown` 조각(marked + DOMPurify)이 1.8초 걸려 첫 렌더가 `main.js`의 푸터 대기 상한 1.5초를 넘겼고, 먼저 보인 푸터가 본문에 밀려 내려갔다(다른 회차 조각 0.15~0.21초). v2부터 있던 상한의 동작이다.
+
 재측정 (Lighthouse 기본값이 모바일 에뮬레이션 + 스로틀링):
 ```bash
 npx lighthouse "https://<URL>/" --only-categories=performance,accessibility,best-practices,seo \
