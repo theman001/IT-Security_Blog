@@ -50,7 +50,7 @@ npm run check:bundle  # dist/ 에 DB 접속 정보·드라이버 문자열이 �
 - [docs/contents-repo.md](docs/contents-repo.md): Blog_Contents 구조 요약
 - [docs/briefing-repo.md](docs/briefing-repo.md): 일일 보안 브리핑(Blog_Briefing, n8n, sync, DB 권한)
 - [docs/backlog.md](docs/backlog.md): 추후 일감(방문자 통계/광고, 검색, nosniff 등)
-- [DESIGN.md](DESIGN.md): 디자인 토큰 계약과 UI v2 화면 규칙. [docs/PLAN.md](docs/PLAN.md): 구현 계획. 설계 문서: `docs/superpowers/specs/`
+- [DESIGN.md](DESIGN.md): 디자인 토큰 계약과 시안 A 화면 규칙. [docs/PLAN.md](docs/PLAN.md): 구현 계획. 설계 문서: `docs/superpowers/specs/`
 
 ## Working with Claude Code
 See [CLAUDE.md](CLAUDE.md). Skills and their provenance: [.claude/SKILLS.lock.md](.claude/SKILLS.lock.md).

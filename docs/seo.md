@@ -90,6 +90,8 @@ LLM 크롤러용 안내 파일은 아직 없다. 추가하려면 `public/llms.tx
 
 수정 배포(64fa613) 뒤 `/briefing` 5회(엣지 캐시를 피하려고 `?v=` 쿼리): 접근성 100(5회 모두), 성능 92/96/84/91/95(중앙값 92, TBT 210~620ms), LCP 1.0~1.5s, CLS 0~0.014.
 
+2026-12-14 시안 A(UI v3) 뒤 로컬 측정(`wrangler pages dev`, 모바일 기본 설정, 2회; `/briefing`은 5회): 홈 100/98, `/tech` 96/95, `/categories/tech/security` 97/97, 기술 글 97/97, 동향 글 96/96, 사유 글 95/89, `/briefing` 87/93/93/93/87(중앙값 93, TBT 290~530ms), `/about` 100, `/privacy` 97, `/contact` 100. CLS 0~0.05, 권장사항 100. 접근성 95~96(`/tech`는 100): 감점은 `color-contrast` 하나이고, 걸린 글자는 모두 하늘색 글씨 `--color-link`(라이트 `#6CC0EE`, 1.84~2.02:1)다. 소유자가 고른 값이라 예외로 둔다(`DESIGN.md` 1, CLAUDE.md DoD). 브리핑 뉴스 항목은 하나씩 화면 밖 건너뛰기를 해서(`article.css`) 웹폰트 교체 때 모든 항목을 다시 배치하던 긴 작업을 없앴다.
+
 재측정 (Lighthouse 기본값이 모바일 에뮬레이션 + 스로틀링):
 ```bash
 npx lighthouse "https://<URL>/" --only-categories=performance,accessibility,best-practices,seo \
