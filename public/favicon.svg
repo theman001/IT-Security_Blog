@@ -1,18 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <style>
-    .bg { fill: #2D784D }
-    .fg { fill: #F4F6F1 }
-    .cut { stroke: #2D784D }
-    .dot { fill: #2D784D }
+    .bg { fill: #0F172A }
     @media (prefers-color-scheme: dark) {
-      .bg { fill: #7FD3A0 }
-      .fg { fill: #0F1512 }
-      .cut { stroke: #7FD3A0 }
-      .dot { fill: #7FD3A0 }
+      .bg { fill: #1A2742 }
     }
   </style>
-  <circle class="bg" cx="16" cy="16" r="16"/>
-  <path class="fg" d="M16 5.5 22 17.5 16 26.5 10 17.5z"/>
-  <path class="cut" d="M16 14.5V22" stroke-width="1.6" stroke-linecap="round" fill="none"/>
-  <circle class="dot" cx="16" cy="14" r="1.6"/>
+  <rect class="bg" width="32" height="32" rx="8"/>
+  <rect x="8" y="9" width="16" height="3" rx="1.5" fill="#2C99D6"/>
+  <rect x="8" y="14.5" width="12" height="3" rx="1.5" fill="#F8FAFC"/>
+  <rect x="8" y="20" width="8" height="3" rx="1.5" fill="#EB2F33"/>
 </svg>

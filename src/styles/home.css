@@ -1,4 +1,5 @@
-/* Home: title block + briefing strip, then the featured essay and the date-grouped feed beside a sidebar. Tokens only. */
+/* Home (시안 A): a two-column hero (intro + buttons | featured essay + briefing bar), a rule, then the date-grouped feed.
+   Tokens only. */
 .home-sr {
   position: absolute;
   width: 0;
@@ -7,231 +8,303 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.home-label {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-13);
-  font-weight: var(--weight-semibold);
-  color: var(--color-fg-muted);
-}
 .home-notice {
   margin: 0;
-  padding-block: var(--space-5);
-  color: var(--color-fg-muted);
-}
-
-/* title block */
-.home-hero {
-  max-width: var(--home-hero);
-}
-.home-hero__title {
-  margin: 0;
-  font-size: var(--text-34);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-display);
-}
-.home-hero__intro {
-  margin: var(--space-3) 0 0;
-  font-size: var(--text-17);
-  color: var(--color-fg-muted);
-}
-.home-brief {
-  margin-top: var(--space-7);
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-3-5) var(--space-4-5);
-  border: var(--border);
+  padding: var(--space-7) var(--space-6);
+  background: var(--color-card);
+  border: var(--hairline) dashed var(--color-card-border);
   border-radius: var(--radius-lg);
-  color: var(--color-fg);
-  text-decoration: none;
-  transition:
-    background-color var(--duration-base) var(--ease),
-    border-color var(--duration-base) var(--ease);
-}
-a.home-brief:hover {
-  border-color: var(--color-border-strong);
-  background: var(--color-surface);
-}
-.home-brief__text {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-.home-brief__label {
-  font-size: var(--text-13);
-  color: var(--color-fg-muted);
-}
-.home-brief__title {
-  font-size: var(--text-17);
-  font-weight: var(--weight-semibold);
-}
-.home-brief__empty {
   font-size: var(--text-15);
   color: var(--color-fg-muted);
 }
-/* Wide screens: the title block uses the layout's two columns, so the briefing card fills the right column above the
-   categories (owner request 2026-12-13); 960px and below keep it under the intro. CSS only: the markup is shared with the edge. */
-@media (min-width: 961px) {
-  .home-hero {
-    max-width: none;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--home-aside);
-    column-gap: var(--space-16);
-  }
-  .home-hero__title,
-  .home-hero__intro {
-    grid-column: 1;
-  }
-  .home-brief {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: center;
-    margin-top: 0;
-  }
-}
-.home-brief__arrow {
-  flex: none;
-  width: var(--space-5);
-  height: var(--space-5);
-  fill: none;
-  stroke: var(--color-fg-muted);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 
-/* main + sidebar */
-.home-layout {
-  margin-top: var(--space-14);
+/* hero: the left column ends with the buttons on the briefing bar's line, the right column's card fills the height */
+.home-hero {
+  margin-top: var(--space-4); /* 64px under the header with #main's 48px */
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--home-aside);
-  column-gap: var(--space-16);
-  align-items: start;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  column-gap: var(--space-14);
+  align-items: stretch;
+  padding-bottom: var(--space-14);
+  border-bottom: var(--rule);
 }
-.home-main {
+.home-hero__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.home-hero__eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-13);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-link);
+}
+.home-hero__title {
+  margin: var(--space-3-5) 0 0;
+  font-size: var(--text-54);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-hero);
+}
+.home-hero__hl {
+  padding: 0 var(--space-1);
+  margin-left: calc(-1 * var(--space-1));
+  background: linear-gradient(transparent 58%, var(--color-hl) 58%);
+}
+.home-hero__intro {
+  margin: var(--space-6) 0 0;
+  font-size: var(--text-17);
+  line-height: var(--leading-relaxed);
+  color: var(--color-body);
+}
+.home-hero__btns {
+  margin-top: auto;
+  padding-top: var(--space-8);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--btn-height);
+  padding: 0 var(--space-5-5);
+  border: var(--hairline-thick) solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-15);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease);
+}
+.btn--fill {
+  background: var(--color-btn);
+  border-color: var(--color-link);
+  color: var(--color-on-btn);
+}
+.btn--fill:hover {
+  background: var(--color-btn-hover);
+}
+.btn--support {
+  margin-left: auto;
+  border-color: var(--color-scarlet);
+  color: var(--color-scarlet-text);
+}
+.btn--support:hover {
+  background: var(--color-scarlet-soft);
+}
+.home-hero__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3-5);
   min-width: 0;
 }
 
-/* featured essay */
+/* featured essay card */
 .home-feature {
-  margin-bottom: var(--space-12);
-  padding: var(--space-7) 0 calc(var(--space-7) + var(--space-0-5));
-  border-top: var(--border-strong);
-  border-bottom: var(--rule);
+  flex: 1;
+  padding: var(--space-6-5) var(--space-7) var(--space-7);
+  background: var(--color-card);
+  border: var(--hairline) solid var(--color-card-border);
+  border-radius: var(--radius-xl);
+}
+.home-feature__meta {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.home-feature__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--hairline) var(--space-2);
+  border-radius: var(--radius-tag);
+  background: var(--color-feat-bg);
+  color: var(--color-feat);
+  font-size: var(--text-13);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tag);
+  letter-spacing: var(--tracking-label);
+}
+.home-feature__date {
+  margin-left: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-12-5);
+  color: var(--color-fg-faint);
 }
 .home-feature__title {
-  display: block;
-  min-height: var(--touch); /* a one-line title is a little shorter */
-  margin-top: var(--space-3);
-  font-family: var(--font-display);
-  font-size: var(--text-30);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-snug);
+  font-family: var(--font-body); /* sans like the design, also on essays (serif only on the essay page) */
+  margin: var(--space-3-5) 0 0;
+  font-size: var(--text-25);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-display);
+}
+.home-feature__title a {
   color: var(--color-fg);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.home-feature__title:hover {
+.home-feature__title a:hover {
   text-decoration: underline;
   text-decoration-thickness: var(--hairline);
-  text-underline-offset: var(--space-1-5);
+  text-underline-offset: var(--space-1);
 }
 .home-feature__excerpt {
   margin: var(--space-3) 0 0;
-  max-width: var(--measure-essay);
-  font-size: var(--text-17);
-  line-height: var(--leading-loose);
-}
-.home-feature__meta {
-  margin: var(--space-3-5) 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3-5);
-  font-size: var(--text-14);
+  font-size: var(--text-15);
+  line-height: var(--leading-base);
   color: var(--color-fg-muted);
 }
 .home-feature__more {
   display: inline-flex;
   align-items: center;
-  min-height: var(--space-8);
-  color: var(--color-fg);
-  font-weight: var(--weight-semibold);
+  min-height: var(--space-10);
+  margin-top: var(--space-2);
+  color: var(--color-link);
+  font-size: var(--text-14);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+}
+.home-feature__more:hover {
+  text-decoration: underline;
+}
+.home-feature .home-notice {
+  padding: 0;
+  border: 0;
 }
 
-/* feed: the title shows only where the tabs are hidden (narrow screens) */
-.home-feed__title {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.home-tabs {
-  position: relative;
+/* briefing bar */
+.home-brief {
+  margin: 0;
   display: flex;
-  gap: var(--space-1);
-  box-shadow: inset 0 calc(-1 * var(--hairline)) 0 var(--color-border);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--btn-height);
+  padding: 0 var(--space-5-5);
+  background: var(--color-card);
+  border: var(--hairline) solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-fg);
+  text-decoration: none;
+  transition: border-color var(--duration-fast) var(--ease);
+}
+a.home-brief:hover {
+  border-color: var(--color-sky);
+}
+.home-brief__title {
+  min-width: 0;
+  font-size: var(--text-16);
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--tracking-title);
+}
+.home-brief--empty {
+  font-size: var(--text-15);
+  color: var(--color-fg-muted);
+}
+.home-brief__arrow {
+  flex: none;
+  width: var(--text-18);
+  height: var(--text-18);
+  fill: none;
+  stroke: var(--color-sky);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* feed */
+.home-feed {
+  padding-top: var(--space-19);
+}
+.home-feed__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+.home-feed__eyebrow {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-eyebrow);
+  color: var(--color-scarlet-text);
+}
+.home-feed__eyebrow .dot {
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: var(--radius-pill);
+  background: var(--color-scarlet);
+}
+.home-feed__title {
+  margin: var(--space-1-5) 0 0;
+  font-size: var(--text-36);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-section);
+}
+.home-feed__desc {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-15);
+  color: var(--color-fg-muted);
+}
+/* filter pills (cards.css .pill): the pressed one is filled with the button color */
+.home-tabs {
+  display: flex;
+  gap: var(--space-2);
 }
 .home-tab {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch);
-  padding: 0 var(--space-2-5);
-  border: 0;
-  background: transparent;
-  color: var(--color-fg-muted);
-  font: inherit;
-  font-size: var(--text-15);
   white-space: nowrap;
-  cursor: pointer;
-}
-.home-tab:hover,
-.home-tab[aria-pressed="true"] {
-  color: var(--color-fg);
 }
 .home-tab[aria-pressed="true"] {
-  font-weight: var(--weight-semibold);
+  color: var(--color-on-btn);
 }
-/* before JS: the pressed tab draws its own underline; after mount the sliding bar takes over at the same place */
-.home-tabs:not(.home-tabs--bar) .home-tab[aria-pressed="true"] {
-  box-shadow: inset 0 calc(-2 * var(--hairline)) 0 var(--color-fg);
+.home-tab[aria-pressed="true"]::before {
+  background: var(--color-btn);
+  border-color: var(--color-btn);
 }
-.home-tabs__bar {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 0;
-  height: calc(2 * var(--hairline));
-  background: var(--color-fg);
+
+.home-feed__list {
+  margin-top: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
 }
 .home-day {
   display: grid;
   grid-template-columns: var(--day-col) minmax(0, 1fr);
   column-gap: var(--space-6);
+  align-items: start;
 }
 /* The feed is most of the home's first layout (TBT): date groups off screen skip layout and paint until they come near,
-   like the blocks of a long article (article.css; the clip margin keeps focus rings whole). Estimate: about 2.5 entries. */
+   like the blocks of a long article (article.css; the clip margin keeps focus rings whole). Estimate: about 2.5 cards. */
 @supports (overflow-clip-margin: var(--space-2)) {
   .home-day {
     content-visibility: auto;
-    contain-intrinsic-block-size: auto calc(6 * var(--space-16));
+    contain-intrinsic-block-size: auto calc(7 * var(--space-16));
     overflow-clip-margin: var(--space-2);
   }
 }
 .home-day__date {
+  position: sticky;
+  top: var(--sticky-top);
   margin: 0;
-  padding-top: calc(var(--space-5) + var(--space-0-5));
+  padding-top: var(--space-5);
 }
 .home-day__date time {
   display: flex;
   flex-direction: column;
+  gap: var(--space-0-5);
 }
 .home-day__md {
   font-family: var(--font-mono);
@@ -241,27 +314,37 @@ a.home-brief:hover {
 }
 .home-day__dow {
   font-size: var(--text-13);
-  color: var(--color-fg-muted);
+  color: var(--color-fg-faint);
+}
+.home-day__posts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3-75);
+  min-width: 0;
 }
 .home-more {
-  padding: var(--space-7) 0 0 calc(var(--day-col) + var(--space-6));
-  border-top: var(--rule);
+  margin-top: var(--space-10);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 .home-more__btn {
   display: inline-flex;
   align-items: center;
-  min-height: var(--touch);
-  padding: 0 var(--space-4-5);
-  border: var(--border-strong);
-  border-radius: var(--radius-md);
+  min-height: var(--space-12);
+  padding: 0 var(--space-5-5);
+  border: var(--hairline-thick) solid var(--color-fg);
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-fg);
   font: inherit;
   font-size: var(--text-15);
+  font-weight: var(--weight-bold);
   cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease);
 }
 .home-more__btn:hover {
-  background: var(--color-surface);
+  background: var(--color-card);
 }
 .home-more__btn[aria-busy="true"] {
   cursor: progress;
@@ -278,95 +361,48 @@ a.home-brief:hover {
   color: var(--color-danger);
 }
 
-/* sidebar */
-.home-aside {
-  position: sticky;
-  top: var(--sticky-top);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-10);
-}
-.home-cats__cols {
-  margin-top: var(--space-2-5);
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--space-5);
-  min-height: calc(6 * var(--space-8)); /* filled after the first paint: room for the usual five rows */
-}
-.home-cats__sec {
-  margin: 0 0 var(--space-1);
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
-  color: var(--section-color);
-}
-.home-cats__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-14);
-}
-.home-cats__list a {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--space-8);
-  color: var(--color-fg-muted);
-  text-decoration: none;
-}
-.home-cats__list a:hover {
-  color: var(--color-fg);
-  text-decoration: underline;
-}
-
-@media (max-width: 960px) {
-  .home-layout {
+@media (max-width: 860px) {
+  .home-hero {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--space-14);
+    row-gap: var(--space-10);
   }
-  .home-aside {
-    position: static;
+  .home-hero__title {
+    font-size: var(--text-44);
   }
 }
 @media (max-width: 640px) {
   .home-hero__title {
-    font-size: var(--text-28);
+    font-size: var(--text-38);
+  }
+  .home-hero__btns {
+    flex-wrap: wrap;
+  }
+  .home-feed__head {
+    flex-direction: column;
+    align-items: flex-start;
   }
   .home-tabs {
     display: none;
   }
-  .home-feed__title {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    white-space: normal;
-    margin: 0;
-    padding-bottom: var(--space-2-5);
-    border-bottom: var(--rule);
-    font-size: var(--text-15);
-    font-weight: var(--weight-semibold);
+  /* touch targets: a one-line title and the read link are shorter than 44px */
+  .home-feature__title a {
+    display: block;
+    min-height: var(--touch);
+  }
+  .home-feature__more {
+    min-height: var(--touch);
   }
   .home-day {
     grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-2-5);
   }
   .home-day__date {
-    padding-top: var(--space-7);
+    position: static;
+    padding-top: 0;
   }
   .home-day__date time {
     flex-direction: row;
     align-items: baseline;
     gap: var(--space-2);
-  }
-  .home-more {
-    padding-left: 0;
-  }
-  .home-feature__more,
-  .home-cats__list a {
-    min-height: var(--touch);
   }
 }

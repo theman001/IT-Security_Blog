@@ -54,8 +54,11 @@ function takeInlinePost(slug) {
     return null;
   }
 }
-export const getPost = async (slug) => takeInlinePost(slug) ?? get(`/api/posts/${seg(slug)}`);
 export const getCategories = () => get('/api/categories');
+/** The post payload plus `categories` (the crumb's Korean names; null when that request fails). */
+export const getPost = async (slug) =>
+  takeInlinePost(slug) ??
+  Promise.all([get(`/api/posts/${seg(slug)}`), getCategories().then((r) => r.items, () => null)]).then(([data, categories]) => ({ ...data, categories }));
 export const getCategoryPosts = async (path) => get(`/api/categories/${seg(path)}/posts`);
 
 export function getBriefings({ limit } = {}) {
@@ -98,14 +101,15 @@ export async function getHomeData() {
   inlineHome = null;
   if (data) return data;
   const items = (p) => p.then((r) => r.items, () => null);
-  const [essays, recent, tech, trends, briefings] = await Promise.all([
+  const [essays, recent, tech, trends, briefings, categories] = await Promise.all([
     items(getPosts(HOME_QUERIES.essays)),
     items(getPosts(HOME_QUERIES.recent)),
     items(getPosts(HOME_QUERIES.tech)),
     items(getPosts(HOME_QUERIES.trends)),
     items(getBriefings({ limit: HOME_BRIEFINGS_LIMIT })),
+    items(getCategories()),
   ]);
-  return { essays, recent, tech, trends, briefings };
+  return { essays, recent, tech, trends, briefings, categories };
 }
 
 // -> { categories, posts }; the inline payload only counts for the same path and cursor

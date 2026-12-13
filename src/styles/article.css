@@ -18,9 +18,17 @@
 .article.essay > * + * {
   margin-top: var(--space-7);
 }
+/* tech/trends posts (시안 A): 17px, line height 1.9, 20px between blocks */
+.post--tech .article {
+  font-size: var(--text-17);
+  line-height: var(--leading-post);
+}
 @media (max-width: 640px) {
   .article {
     font-size: var(--text-16-5);
+  }
+  .post--tech .article {
+    font-size: var(--text-16);
   }
   .article.essay {
     font-size: var(--text-17-5);
@@ -32,6 +40,12 @@
 
 .article > * + * {
   margin-top: var(--space-4-5);
+}
+.post--tech .article > * + * {
+  margin-top: var(--space-5);
+}
+.post--tech .article > :last-child {
+  margin-bottom: 0; /* a closing list keeps no UA margin: the tags sit 56px below */
 }
 /* Long tech posts and briefings: blocks off screen skip layout and paint, so the first layout and the webfont relayout
    cost the visible part, not the whole page (TBT). Paint containment clips at the block edge: the clip margin keeps the
@@ -45,9 +59,18 @@
     contain-intrinsic-block-size: auto calc(2 * var(--space-16)); /* ~ the median block (142px at 390px): far estimates shift content as blocks render during fast scrolling */
     overflow-clip-margin: var(--space-2);
   }
-  /* a briefing area (briefing-layout.js) is only a wrapper: its blocks skip, not the area (the first area is long) */
-  .article:not(.essay) > .b-sec {
+  /* a briefing area (briefing-layout.js) is only a wrapper: its blocks skip, not the area (the first area is long); a
+     news list too: its items skip one by one (a 30-item list near the top was laid out whole, and again on every webfont
+     batch: TBT +250ms on mobile). An item's estimate errs on the long side (measured up to 159px from 641px, 253px at
+     320px, 2026-12-14), or a skipped item's links overflow onto the next one (Lighthouse target-size). */
+  .article:not(.essay) > .b-sec,
+  .article:not(.essay) > .b-sec > .b-items {
     content-visibility: visible;
+  }
+  .article:not(.essay) > .b-sec > .b-items > .b-item {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc(4 * var(--space-10));
+    overflow-clip-margin: var(--space-2);
   }
   /* a briefing vendor list runs to thousands of px: its estimate follows its row count (--rows, briefing-layout.js) and
      errs on the long side, or the rows of a skipped list overflow its small box onto the blocks and links below */
@@ -57,6 +80,9 @@
   @media (max-width: 640px) {
     .article:not(.essay) > .b-sec > .b-vendors {
       contain-intrinsic-block-size: auto calc(var(--rows) * var(--space-14));
+    }
+    .article:not(.essay) > .b-sec > .b-items > .b-item {
+      contain-intrinsic-block-size: auto calc(4 * var(--space-16));
     }
   }
 }
@@ -86,10 +112,39 @@
   margin-top: var(--space-6);
   font-size: var(--text-base);
 }
+/* tech/trends: each h2 opens a part under a rule (not the first one), h3 is a heavy 20px */
+.post--tech .article h2 {
+  margin-top: var(--space-16);
+  padding-top: var(--space-5-5);
+  border-top: var(--rule);
+  font-size: var(--text-27);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-h2);
+  letter-spacing: var(--tracking-h2);
+}
+.post--tech .article > h2:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+.post--tech .article > h2:first-child {
+  margin-top: 0; /* the body's own top margin spaces it from the date line */
+}
+.post--tech .article h3 {
+  margin-top: var(--space-10);
+  font-size: var(--text-20);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-h3);
+  letter-spacing: var(--tracking-heading);
+}
+@media (max-width: 640px) {
+  .post--tech .article h2 {
+    font-size: var(--text-23);
+  }
+}
 .article h2,
 .article h3,
 .article h4 {
-  scroll-margin-top: calc(var(--header-height) + var(--space-6));
+  scroll-margin-top: calc(var(--header-total) + var(--space-6));
 }
 /* Tech/trends posts and briefings (not essays, not the static pages): two-digit h2 numbers (01, 02, ...) in the margin of a hanging indent; the number is
    decoration, kept out of the accessible name ("/ ''"). A briefing h2 sits in its own <section> (briefing-layout.js), and
@@ -103,20 +158,20 @@
   counter-increment: h2;
 }
 .post-body > .article:not(.essay) h2 {
-  padding-left: var(--space-8);
-  text-indent: calc(-1 * var(--space-8));
+  padding-left: var(--space-7);
+  text-indent: calc(-1 * var(--space-7));
 }
 .post-body > .article:not(.essay) h2::before {
   content: counter(h2, decimal-leading-zero);
   content: counter(h2, decimal-leading-zero) / "";
   display: inline-block;
-  width: var(--space-8);
+  width: var(--space-7);
   text-indent: 0;
   font-family: var(--font-mono);
-  font-size: var(--text-14);
+  font-size: var(--text-13);
   font-weight: var(--weight-medium);
   letter-spacing: 0;
-  color: var(--color-fg-muted);
+  color: var(--color-scarlet-text);
 }
 /* "#" link (post.js, mouse only), shown on hover. It takes no width (headings keep the room it needs on the right), so adding it
    after the server-painted body does not rewrap a heading. */
@@ -160,15 +215,69 @@
   color: var(--color-fg);
   font-weight: var(--weight-title);
 }
+/* tech/trends lists: small rounded squares in the link color */
+.post--tech .article ul {
+  padding-left: 0;
+  list-style: none;
+}
+.post--tech .article ul > li {
+  position: relative;
+  padding-left: var(--space-5-5);
+}
+.post--tech .article ul > li::before {
+  content: "";
+  position: absolute;
+  left: var(--space-1);
+  top: 0.8em;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: var(--radius-xs);
+  background: var(--color-link);
+}
+.post--tech .article li + li {
+  margin-top: var(--space-3);
+}
+/* blockquote = the "핵심 요약" card: a heavy label, then a plain bulleted list */
+.post--tech .article blockquote {
+  padding: var(--space-5-5) var(--space-6);
+  background: var(--color-card);
+  border: var(--hairline) solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-16);
+  line-height: var(--leading-loose);
+}
+.post--tech .article blockquote > p:first-child > strong:only-child {
+  font-size: var(--text-15);
+  font-weight: var(--weight-heavy);
+}
+.post--tech .article blockquote ul {
+  padding-left: var(--space-5);
+  list-style: disc;
+}
+.post--tech .article blockquote ul > li {
+  padding-left: 0;
+}
+.post--tech .article blockquote ul > li::before {
+  content: none;
+}
+.post--tech .article blockquote li + li {
+  margin-top: var(--space-1-5);
+}
+.post--tech .article blockquote > * + * {
+  margin-top: var(--space-2-5);
+}
 
 .article a {
-  color: var(--color-accent);
+  color: var(--color-link);
   text-decoration: underline;
   text-decoration-thickness: var(--hairline);
   text-underline-offset: var(--space-1);
 }
 .article a:hover {
   text-decoration-thickness: calc(2 * var(--hairline));
+}
+.post--tech .article a {
+  font-weight: var(--weight-semibold);
 }
 
 .article hr {
@@ -183,6 +292,19 @@
   max-width: 100%;
   height: auto;
   border-radius: var(--radius-sm);
+}
+/* posts: the image is centered and the italic line right under it ("*그림 1. …*") is its caption */
+.post .article img {
+  margin-inline: auto;
+}
+.post .article p:has(> img) > em {
+  display: block;
+  margin-top: var(--space-2-5);
+  font-size: var(--text-14);
+  font-style: normal;
+  line-height: var(--leading-normal);
+  text-align: center;
+  color: var(--color-fg-faint);
 }
 
 /* blockquote: memo box (tech/trends, briefings) */
@@ -199,21 +321,17 @@
   margin-top: var(--space-2);
 }
 
-/* essay pull quote: one centered sentence, larger, no box */
+/* essay pull quote: one centered serif sentence, bold, no box */
 .article.essay > blockquote {
-  margin-block: var(--space-8);
-  padding: var(--space-2) 0;
+  margin: var(--space-13) 0 var(--space-5);
+  padding: 0;
   background: none;
   border-radius: 0;
   color: var(--color-fg);
-  font-size: var(--text-22);
-  line-height: var(--leading-loose);
+  font-size: var(--text-23);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-base);
   text-align: center;
-}
-@media (max-width: 640px) {
-  .article.essay > blockquote {
-    font-size: var(--text-21);
-  }
 }
 
 /* tables: outer border with round corners, the wrapper scrolls on narrow screens */
@@ -221,6 +339,35 @@
   overflow-x: auto;
   border: var(--border);
   border-radius: var(--radius-lg);
+}
+/* posts (시안 A): a card, a soft header row, the first column bold */
+.post .table-wrap {
+  margin-top: var(--space-6);
+  background: var(--color-card);
+  border-color: var(--color-card-border);
+}
+.post .article table {
+  font-size: var(--text-14-5);
+  line-height: var(--leading-excerpt);
+}
+.post .article th,
+.post .article td {
+  padding: var(--space-3) var(--space-4);
+}
+.post .article thead th {
+  vertical-align: bottom;
+  border-bottom: var(--hairline) solid var(--color-card-border);
+  font-size: var(--text-13-5);
+  font-weight: var(--weight-bold);
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+}
+.post .article td {
+  color: var(--color-body);
+}
+.post .article td:first-child {
+  font-weight: var(--weight-semibold);
+  color: var(--color-fg);
 }
 .article table {
   border-collapse: collapse;
@@ -255,13 +402,17 @@
   font-family: var(--font-mono);
   font-size: 0.86em;
 }
+.post .article :not(pre) > code {
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+}
 
 /* code block chrome */
 .code-block {
   overflow: hidden;
   background: var(--code-bg);
   color: var(--code-fg);
-  border: var(--code-border);
+  border: var(--hairline) solid var(--code-frame); /* invisible in light, the card line in dark */
   border-radius: var(--radius-lg);
 }
 .code-block__bar {
@@ -269,10 +420,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-1-5) var(--space-2) var(--space-1-5) var(--space-4);
+  padding: var(--space-0-5) var(--space-2) var(--space-0-5) var(--space-4); /* 36px with the 32px label/button */
   border-bottom: var(--code-border);
   font-family: var(--font-mono);
-  font-size: var(--text-12-5);
+  font-size: var(--text-12);
+  letter-spacing: var(--tracking-label);
   color: var(--code-comment);
 }
 .code-block__lang {
@@ -287,10 +439,13 @@
   min-height: var(--space-8);
   padding: 0 var(--space-2-5);
   background: transparent;
-  color: var(--code-fg);
+  color: var(--code-punct);
   border: 0;
   border-radius: var(--radius-md);
-  font: inherit;
+  font-family: var(--font-body);
+  font-size: var(--text-12-5);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
   cursor: pointer;
   transition: background var(--duration-fast) var(--ease),
     transform var(--duration-fast) var(--ease);
@@ -310,7 +465,7 @@
   word-wrap: normal;
   tab-size: 2;
   font-size: var(--text-sm);
-  line-height: var(--leading-code);
+  line-height: var(--leading-base);
 }
 .code-block pre code {
   padding: 0;
@@ -369,35 +524,51 @@
   font-style: italic;
 }
 
-/* TOC (post.js: sticky column and collapsed box; briefing.js) */
+/* TOC (post.js: sticky column and collapsed box; briefing.js): h2 entries numbered 01, 02 (link color, mono) like the body,
+   h3 entries indented and smaller; the part being read in ink on the soft surface */
 nav[aria-label="이 글의 목차"] ol {
   margin: 0;
   padding: 0;
   list-style: none;
+  counter-reset: toc;
   font-size: var(--text-14);
   line-height: var(--leading-normal);
-  border-left: var(--border);
+}
+nav[aria-label="이 글의 목차"] li:not(.toc-h3) {
+  counter-increment: toc;
 }
 nav[aria-label="이 글의 목차"] a {
-  display: block;
-  margin-left: calc(-1 * var(--hairline));
-  padding: var(--space-1) 0 var(--space-1) var(--space-3-5);
-  border-left: calc(2 * var(--hairline)) solid transparent;
+  display: flex;
+  gap: var(--space-2-5);
+  padding: var(--space-1-5) var(--space-2-5);
+  border-radius: var(--radius-md);
   color: var(--color-fg-muted);
   text-decoration: none;
   overflow-wrap: anywhere;
-  transition: color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
+  transition: color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
+}
+nav[aria-label="이 글의 목차"] li:not(.toc-h3) > a::before {
+  content: counter(toc, decimal-leading-zero);
+  content: counter(toc, decimal-leading-zero) / "";
+  flex: none;
+  padding-top: var(--space-0-5);
+  font-family: var(--font-mono);
+  font-size: var(--text-12);
+  font-weight: var(--weight-medium);
+  color: var(--color-link);
 }
 nav[aria-label="이 글의 목차"] li.toc-h3 a {
-  padding-left: var(--space-7);
+  padding-left: calc(var(--space-8) + var(--space-0-5));
+  font-size: var(--text-13-5);
+  color: var(--color-fg-faint);
 }
 nav[aria-label="이 글의 목차"] a:hover {
   color: var(--color-fg);
 }
 nav[aria-label="이 글의 목차"] a[aria-current="true"] {
+  background: var(--color-surface);
   color: var(--color-fg);
   font-weight: var(--weight-semibold);
-  border-left-color: var(--color-accent);
 }
 @media (prefers-reduced-motion: reduce) {
   nav[aria-label="이 글의 목차"] a,
@@ -406,35 +577,36 @@ nav[aria-label="이 글의 목차"] a[aria-current="true"] {
   }
 }
 
-/* link card: hand-written external/site link (```link fence, see docs/contents-repo.md) */
+/* link card: hand-written external/site link (```link fence, see docs/contents-repo.md): a card with the host (mono, link
+   color), a heavy title and the description */
 .article a.link-card {
   display: block;
-  max-width: var(--measure-essay);
-  padding: var(--space-4) var(--space-6);
-  border: var(--border);
-  border-radius: var(--radius-md);
+  padding: var(--space-4-5) var(--space-5-5);
+  background: var(--color-card);
+  border: var(--hairline) solid var(--color-card-border);
+  border-radius: var(--radius-lg);
   color: var(--color-fg);
+  font-weight: var(--weight-regular);
   text-decoration: none;
   overflow-wrap: anywhere;
+  transition: border-color var(--duration-fast) var(--ease);
 }
 .article a.link-card:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-sky);
 }
 .link-card__host {
   display: block;
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  letter-spacing: var(--tracking-label);
-  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-12-5);
+  color: var(--color-link);
 }
 .link-card__title {
   display: block;
-  margin-top: var(--space-1);
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-snug);
+  margin-top: var(--space-1-5);
+  font-family: var(--font-body);
+  font-size: var(--text-16-5);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-h3);
 }
 .link-card__desc {
   display: -webkit-box;
@@ -442,10 +614,10 @@ nav[aria-label="이 글의 목차"] a[aria-current="true"] {
   -webkit-line-clamp: 3;
   line-clamp: 3;
   overflow: hidden;
-  margin-top: var(--space-2);
+  margin-top: var(--space-1-5);
   font-family: var(--font-body);
-  font-size: var(--text-base);
-  line-height: var(--leading-body);
+  font-size: var(--text-14-5);
+  line-height: var(--leading-base);
   color: var(--color-fg-muted);
 }
 
@@ -458,7 +630,7 @@ nav[aria-label="이 글의 목차"] a[aria-current="true"] {
   overflow: hidden;
 }
 .video-embed:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-sky);
 }
 .article a.video-embed__play {
   position: relative;
@@ -488,13 +660,13 @@ nav[aria-label="이 글의 목차"] a[aria-current="true"] {
   height: var(--space-12);
   margin-block: auto;
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--color-btn);
 }
 .video-embed__icon::after {
   content: "";
   position: absolute;
   inset: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-  background: var(--color-on-accent);
+  background: var(--color-on-btn);
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .video-embed__caption {
@@ -568,7 +740,7 @@ nav[aria-label="이 글의 목차"] a[aria-current="true"] {
   cursor: pointer;
 }
 .image-zoom__close:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-sky);
 }
 
 /* no layout shift: a link card waiting for its metadata keeps the room of a title + two description lines */

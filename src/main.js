@@ -27,9 +27,10 @@ route('/privacy', privacy);
 route('/contact', contact);
 route('*', notFound);
 // Footer after the first render: mounted earlier it sits in the viewport and jumps down (CLS) when content arrives.
-// A stalled API must not hold it back, so the wait is capped.
+// No time cap (owner 2026-12-14): a capped wait showed it before a slow briefing render, which then pushed it down
+// (CLS 0.149 on the preview). A failing API still ends the first render (the error view), so the footer still comes.
 const loadFonts = () => import('./styles/fonts.css');
-Promise.race([start(), new Promise((r) => setTimeout(r, 1500))]).then(() => {
+start().then(() => {
   mountFooter(document.querySelector('body > footer'));
   // Webfonts after the first paint: the page text shows in the fallback face first (font-display: swap),
   // so ~0.5MB of Korean subsets do not delay LCP. A failed chunk (offline) is retried once when the network returns.

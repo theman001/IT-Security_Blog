@@ -42,10 +42,30 @@ test('feedHtml groups consecutive posts by date; moreHtml shows the button only 
   assert.equal(moreHtml(null), '');
 });
 
+test('home cards: Korean category trail from the categories list; tab counts and the 더 보기 count', async () => {
+  const { homeModel, remainingOf, moreHtml, feedHtml, HOME_LIMIT } = await import('../../src/lib/home-view.js');
+  const { catTrail } = await import('../../src/components/post-card.js');
+  const cat = (path, name, totalPostCount = 0) => ({ path, name, depth: path.split('/').length, totalPostCount });
+  const categories = [cat('tech', '기술', 30), cat('tech/security', '보안', 27), cat('tech/security/mitre', 'MITRE <ATT&CK>', 5), cat('trends/ai', 'AI', 12)];
+  const p = post('tech/security/mitre/a', { categoryPath: 'tech/security/mitre', categoryName: 'MITRE <ATT&CK>' });
+  const m = homeModel({ essays: [], recent: [p], tech: [p], trends: [], briefings: [], categories });
+  assert.deepEqual(catTrail(p, m.nameOf), ['보안', 'MITRE <ATT&CK>']);
+  assert.deepEqual(catTrail(p), ['MITRE <ATT&CK>']); // no list: the leaf only
+  assert.deepEqual(catTrail(post('tech/x', { categoryPath: 'tech', categoryName: '기술' }), m.nameOf), []); // section root: no trail
+  assert.ok(feedHtml([p], 'all', m.nameOf).includes('보안 › MITRE &lt;ATT&amp;CK&gt;'));
+  assert.deepEqual(m.totals, { tech: 30, trends: 12, essays: 0, all: 42 }); // a root row wins, else the sum of depth-2 rows
+  assert.equal(remainingOf(m, 'all', HOME_LIMIT), 22);
+  const full = Array.from({ length: HOME_LIMIT }, (_, i) => post(`p${i}`));
+  assert.ok(moreHtml(full, false, 22).includes('이전 글 더 보기 (22개)'));
+  assert.ok(moreHtml(full, false, 0).includes('home-end'));
+  assert.equal(remainingOf(homeModel({ essays: [], recent: [], tech: [], trends: [], briefings: [] }), 'all', 3), null);
+  assert.ok(moreHtml(full, false, null).includes('이전 글 더 보기</button>'));
+});
+
 test('dates: display forms without local-time shifts', async () => {
-  const { shortDate, dotDate, monthDay, longDate, weekday } = await import('../../src/lib/dates.js');
+  const { shortDate, monthDay, longDate, weekday, dow } = await import('../../src/lib/dates.js');
   assert.equal(shortDate('2026-01-05'), '01.05');
-  assert.equal(dotDate('2026-01-05'), '2026.01.05');
+  assert.equal(dow('2026-12-10'), '목');
   assert.equal(monthDay('2026-01-05'), '1월 5일');
   assert.equal(longDate('2026-12-10'), '2026년 12월 10일');
   assert.deepEqual(['2026-12-06', '2026-12-10', '2027-01-01'].map(weekday), ['일요일', '목요일', '금요일']);
@@ -78,7 +98,7 @@ test('listView escapes category names and titles', async () => {
     { id: 2, name: 'Web <x>', path: 'tech/web', depth: 2, totalPostCount: 1, description: 'about <web>' },
     { id: 3, name: 'Net', path: 'tech/net', depth: 2, totalPostCount: 0, description: null },
   ];
-  const posts = { items: [post('tech/web/a', { title: 'a"<b>' })], nextCursor: null };
+  const posts = { items: [post('tech/web/a', { title: 'a"<b>', categoryPath: 'tech/web', categoryName: 'Web <x>' })], nextCursor: null };
   const { html, title } = listView(listModel('tech/web', cats, posts));
   assert.ok(html.includes('Web &lt;x&gt;'));
   assert.ok(html.includes('a&quot;&lt;b&gt;'));
@@ -86,6 +106,13 @@ test('listView escapes category names and titles', async () => {
   assert.ok(title.includes('Web <x>'));
   assert.ok(html.includes('<p class="list-desc">about &lt;web&gt;</p>'));
   assert.ok(!listView(listModel('tech/net', cats, { items: [], nextCursor: null })).html.includes('list-desc'));
+  // 시안 A head: the English path links every segment (the current one marked), N POSTS, cards with the Korean trail and the date
+  assert.ok(html.includes('<li><a data-link href="/tech">tech</a></li><li><a data-link href="/categories/tech/web" aria-current="page">web</a></li>'));
+  assert.ok(html.includes('<h2 class="list-posts"><span class="list-posts__n">1</span> POST</h2>'));
+  assert.ok(html.includes('<span class="post-entry__cat">Web &lt;x&gt;</span> <time class="post-entry__date" datetime="2026-01-01">01.01 목</time>'));
+  assert.ok(listView(listModel('tech', cats, posts)).html.includes('<span>전체 기술</span>'));
+  const odd = [{ id: 1, name: 'T', path: 'tech', depth: 1, totalPostCount: 2 }, { id: 2, name: 'A&B', path: 'tech/a&b <i>', depth: 2, totalPostCount: 2 }];
+  assert.ok(listView(listModel('tech/a&b <i>', odd, posts)).html.includes('aria-current="page">a&amp;b &lt;i&gt;</a>'));
 });
 
 test('moreHref encodes the cursor and the path', async () => {

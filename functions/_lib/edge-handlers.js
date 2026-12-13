@@ -86,19 +86,23 @@ function listPage(ctx, deps, meta, listPath, raw, categories, posts) {
 
 // A post's <main>: the layout with the body (code-block chrome included), or an empty article when the body cannot be
 // rendered here (raw HTML etc.: the SPA renders it), and the payload the SPA reuses.
-export function postMainHtml(out, origin) {
+/** `categories` (optional) names the crumb; it rides in #post-data so the SPA takes the page over with the same names. */
+export function postMainHtml(out, origin, categories = null) {
   const bodyHtml = withCodeChrome(renderBodyHtml(out.post.contentMd, { origin }));
-  return postLayoutHtml(out.post, { related: out.related, bodyHtml: bodyHtml ?? '', prerendered: bodyHtml !== null }) + inlineData(out);
+  const layout = postLayoutHtml(out.post, { related: out.related, categories, bodyHtml: bodyHtml ?? '', prerendered: bodyHtml !== null });
+  return layout + inlineData(categories ? { ...out, categories } : out);
 }
 
 export const handlePost = (ctx, deps) =>
   guarded(ctx, deps, async () => {
     const slug = decodeSlug(asParts(ctx.params?.slug));
     if (!slug) return notFound(ctx, deps);
-    const out = await getPost(deps.getDb(ctx.env), slug);
+    const db = deps.getDb(ctx.env);
+    // the categories name the crumb in Korean (optional: without them it shows slug segments, as before)
+    const [out, categories] = await Promise.all([getPost(db, slug), listCategories(db).catch(() => null)]);
     if (!out) return notFound(ctx, deps);
     const origin = siteOrigin(ctx.env, ctx.request);
-    return page(ctx, deps, metaTags(out, origin), { mainHtml: postMainHtml(out, origin) });
+    return page(ctx, deps, metaTags(out, origin), { mainHtml: postMainHtml(out, origin, categories) });
   }, shell500(ctx, deps));
 
 // /briefing[/YYYY-MM-DD]: always noindex (not in sitemap/RSS). Latest canonical is /briefing.
@@ -138,11 +142,12 @@ export const handleCatchAll = (ctx, deps) =>
       try {
         const db = deps.getDb(ctx.env);
         const posts = async (q) => (await listPosts(db, q)).items;
-        const [essays, recent, tech, trends, briefings] = await Promise.all([
+        // categories name the cards' category trail and count each tab (optional: without them the cards show the leaf name)
+        const [essays, recent, tech, trends, briefings, categories] = await Promise.all([
           posts(HOME_QUERIES.essays), posts(HOME_QUERIES.recent), posts(HOME_QUERIES.tech), posts(HOME_QUERIES.trends),
-          listBriefings(db, { limit: HOME_BRIEFINGS_LIMIT }),
+          listBriefings(db, { limit: HOME_BRIEFINGS_LIMIT }), listCategories(db).catch(() => null),
         ]);
-        const data = { essays, recent, tech, trends, briefings };
+        const data = { essays, recent, tech, trends, briefings, categories };
         return page(ctx, deps, meta, { mainHtml: homeHtml(homeModel(data)) + inlineData(data, 'home-data') });
       } catch (e) {
         return degraded(ctx, deps, meta, e, h1(`${SITE}: ${SITE_TAGLINE}`, 'home-sr'));

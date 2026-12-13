@@ -30,6 +30,12 @@ test('/about renders the markdown inside .article with title About', async ({ pa
   await expect(page.locator('#main .article a[href="https://litt.ly/theman"]')).toHaveText('커피 한 잔으로 응원하기');
   await expect(page.locator('#main .article a[href="/briefing"]')).toHaveText('브리핑');
   await expect(page.locator('#main .article ul:has(a[href="/rss.xml"]) + p')).toHaveText('후원은 전적으로 자유이며, 글을 읽는 데 아무 조건도 없습니다.');
+  // the brand name in the first line is set like the header logo (시안 A: Pretendard 800)
+  const font = (loc) => loc.evaluate((el) => [getComputedStyle(el).fontFamily, getComputedStyle(el).fontWeight]);
+  const brand = page.locator('#main .article h1 + p strong');
+  await expect(brand).toHaveText('TheMan의 Patch Notes');
+  expect(await font(brand)).toEqual(await font(page.locator('.site-header__name')));
+  expect((await font(brand))[1]).toBe('800');
   expect(dialog).toBe(false);
 });
 
@@ -144,19 +150,20 @@ test('/privacy renders the policy inside .article with title 개인정보처리�
   expect(await page.title()).toBe(`개인정보처리방침 - ${SITE}`);
 });
 
-test('footer: mono muted © theman on the left, About · 문의하기 · 개인정보처리방침 · RSS on the right', async ({ page }) => {
+test('footer: faint © 2026 ~ 2027 THEMAN on the left, About · 문의하기 · 개인정보처리방침 in the ink color on the right, no RSS', async ({ page }) => {
   await mockPosts(page, normal);
   await page.goto('/about');
   const links = page.locator('footer .site-footer__links a');
-  await expect(links).toHaveText(['About', '문의하기', '개인정보처리방침', 'RSS']);
-  await expect(page.locator('footer a[href="/rss.xml"]')).not.toHaveAttribute('data-link', /.*/);
+  await expect(links).toHaveText(['About', '문의하기', '개인정보처리방침']);
+  await expect(page.locator('footer a[href="/rss.xml"]')).toHaveCount(0);
   const copy = page.locator('footer .site-footer__copy');
-  await expect(copy).toHaveText('© theman');
-  await expect(copy).toHaveCSS('font-family', /JetBrains Mono/);
-  const muted = await page.evaluate(() => { const p = document.createElement('i'); p.style.color = 'var(--color-fg-muted)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
-  await expect(copy).toHaveCSS('color', muted);
+  await expect(copy).toHaveText('© 2026 ~ 2027 THEMAN');
+  await expect(copy).toHaveCSS('font-family', /^"Pretendard Variable"/);
+  const token = (t) => page.evaluate((v) => { const p = document.createElement('i'); p.style.color = `var(${v})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }, t);
+  await expect(copy).toHaveCSS('color', await token('--color-fg-faint'));
   for (const a of await links.all()) {
-    await expect(a).toHaveCSS('color', muted);
+    await expect(a).toHaveCSS('color', await token('--color-fg'));
+    await expect(a).toHaveCSS('font-weight', '600');
     expect((await a.boundingBox()).height).toBeGreaterThanOrEqual(44);
   }
   const [cb, nb] = await Promise.all([copy.boundingBox(), page.locator('footer .site-footer__links').boundingBox()]);
@@ -172,24 +179,26 @@ test('footer: mono muted © theman on the left, About · 문의하기 · 개인�
   await expect(page).toHaveURL('/about');
 });
 
-test('header: the logo is the home link; menu 기술 · 동향 · 사유 · 브리핑, the current one in the foreground color with a 2px underline', async ({ page }) => {
+test('header: 3px sky band, logo mark + name links home; menu 기술 · 동향 · 사유 · 브리핑, the current one bold ink with a 3px scarlet underline', async ({ page }) => {
   await mockPosts(page, normal);
   await page.goto('/');
   const links = page.locator('.site-header__nav a');
   await expect(links).toHaveText(['기술', '동향', '사유', '브리핑']);
   await expect(page.locator('.site-header__nav a[aria-current]')).toHaveCount(0);
   await expect(page.locator('.site-header__name')).toHaveAttribute('href', '/');
+  await expect(page.locator('.site-header__name svg.site-logo')).toHaveAttribute('aria-hidden', 'true');
+  expect((await page.locator('.site-header__name svg').boundingBox()).width).toBe(30);
   await expect(page.locator('header .support-widget')).toHaveCount(0);
+  const token = (t) => page.evaluate((v) => { const p = document.createElement('i'); p.style.color = `var(${v})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }, t);
+  await expect(page.locator('body > header')).toHaveCSS('border-top', `3px solid ${await token('--color-sky')}`);
   await mockBriefings(page);
   await page.goto('/briefing');
   const cur = page.locator('.site-header__nav a[href="/briefing"]');
   await expect(cur).toHaveAttribute('aria-current', 'page');
-  const st = await cur.evaluate((el) => { const c = getComputedStyle(el); return { color: c.color, shadow: c.boxShadow, fs: c.fontSize }; });
-  const fg = await page.evaluate(() => getComputedStyle(document.querySelector('h1')).color);
-  expect(st.color).toBe(fg);
-  expect(st.shadow).toContain('inset');
-  expect(st.shadow).toContain('-2px');
-  expect(st.fs).toBe('15px');
+  const st = await cur.evaluate((el) => { const c = getComputedStyle(el); return { color: c.color, shadow: c.boxShadow, fs: c.fontSize, fw: c.fontWeight }; });
+  expect(st.color).toBe(await token('--color-fg'));
+  expect(st.shadow).toBe(`${await token('--color-scarlet')} 0px -3px 0px 0px inset`);
+  expect(st).toMatchObject({ fs: '15px', fw: '700' });
   await expect(links.first()).toHaveCSS('text-transform', 'none');
 });
 
@@ -198,6 +207,12 @@ test('theme toggle: icon (not text), follows the theme colors, swaps moon/sun', 
   await page.goto('/about');
   const btn = page.getByRole('button', { name: '다크 모드' });
   await expect(btn).toHaveText('');
+  // a 40px round button with a 1px card border inside a 44px hit area
+  expect((await btn.boundingBox()).width).toBe(44);
+  const circle = btn.locator('.theme-toggle__icon');
+  expect((await circle.boundingBox()).width).toBe(40);
+  await expect(circle).toHaveCSS('border-radius', '999px');
+  await expect(circle).toHaveCSS('border-top-width', '1px');
   const look = () => btn.evaluate((el) => {
     const cs = getComputedStyle(el);
     const vis = (sel) => getComputedStyle(el.querySelector(sel)).display !== 'none';
@@ -256,14 +271,15 @@ test('header controls stay inside the viewport at in-between widths (name + nav 
   }
 });
 
-test('brand: the header shows "TheMan의 Patch Notes" in JetBrains Mono 17px, no sub-line; home h1 carries name + tagline', async ({ page }) => {
+test('brand: the header shows "TheMan의 Patch Notes" in Pretendard 19px 800 next to the logo, no sub-line; home h1 carries name + tagline', async ({ page }) => {
   await mockPosts(page, normal);
   await page.goto('/about');
   const brand = page.locator('.site-header__name');
   await expect(brand).toHaveAttribute('href', '/');
   await expect(brand).toHaveText('TheMan의 Patch Notes');
-  await expect(brand).toHaveCSS('font-family', /^"JetBrains Mono"/);
-  await expect(brand).toHaveCSS('font-size', '17px');
+  await expect(brand).toHaveCSS('font-family', /^"Pretendard Variable"/);
+  await expect(brand).toHaveCSS('font-size', '19px');
+  await expect(brand).toHaveCSS('font-weight', '800');
   await expect(page.locator('.site-header__sub')).toHaveCount(0);
   await expect(page.locator('#main .article')).toContainText('기술을 읽고, 생각을 적는다');
   await page.goto('/');
@@ -291,6 +307,11 @@ test('compact header (<= 640px): static, two rows, the four menu cells split the
       expect(c.tc).toBe('center');
     }
     expect(g.scroll, `nav clipped @${width}`).toBe(false);
+    const centers = await page.evaluate(() => {
+      const c = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+      return { icon: c(document.querySelector('.theme-toggle__icon')), cell: c(document.querySelectorAll('.site-header__nav a')[3]) };
+    });
+    expect(Math.abs(centers.icon - centers.cell), `theme button over 브리핑 @${width}`).toBeLessThan(1);
     const row1Bottom = await page.locator('.site-header__name').evaluate((el) => el.getBoundingClientRect().bottom);
     expect(g.top, `nav is on its own row @${width}`).toBeGreaterThanOrEqual(row1Bottom - 1);
     await expect(page.locator('body > header')).toHaveCSS('position', 'static');
@@ -308,7 +329,7 @@ test('compact header (<= 640px): static, two rows, the four menu cells split the
 test('narrow phones (320px): the theme toggle stays on the name row and nav labels keep apart', async ({ page }) => {
   await mockPosts(page, normal);
   await page.goto('/about');
-  await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.status === 'loaded' && f.family.includes('JetBrains Mono')))).toBe(true);
+  await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.status === 'loaded' && f.family.includes('Pretendard')))).toBe(true);
   await page.evaluate(() => document.fonts.ready);
   for (const width of [320, 340, 359, 360]) {
     await page.setViewportSize({ width, height: 800 });

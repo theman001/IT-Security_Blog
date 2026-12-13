@@ -26,7 +26,7 @@ test('title is exactly the site name; h1 shows only the tagline, the site name s
   await expect(h1).toHaveCount(1);
   await expect(h1).toHaveText('TheMan의 Patch Notes: 기술을 읽고, 생각을 적는다');
   expect(await h1.locator('.home-sr').evaluate((el) => el.getBoundingClientRect().width)).toBe(0); // the site name is not shown
-  await expect(page.locator('.home-hero__intro')).toHaveText(/^IT·AI·보안의 이슈와 새 기술을 소개하고/);
+  await expect(page.locator('.home-hero__intro')).toHaveText(/^IT·AI·보안의 새 소식과 기술을 직접 확인해 기록하고/);
 });
 
 test('requests: four 20-post lists, the latest briefing and the categories', async ({ page }) => {
@@ -34,7 +34,7 @@ test('requests: four 20-post lists, the latest briefing and the categories', asy
   const other = [];
   page.on('request', (r) => /\/api\/(briefings|categories)/.test(r.url()) && other.push(new URL(r.url()).pathname + new URL(r.url()).search));
   await page.goto('/');
-  await expect(page.locator('.home-cats__list a').first()).toBeVisible();
+  await expect(entries(page)).toHaveCount(11);
   expect(calls).toHaveLength(4);
   expect(calls).toEqual(
     expect.arrayContaining([{ section: 'essays', limit: '20' }, { limit: '20' }, { section: 'tech', limit: '20' }, { section: 'trends', limit: '20' }]),
@@ -42,17 +42,19 @@ test('requests: four 20-post lists, the latest briefing and the categories', asy
   expect(other.sort()).toEqual(['/api/briefings?limit=1', '/api/categories']);
 });
 
-test('featured essay: the newest essay with label, excerpt, date · minutes and a read link', async ({ page }) => {
+test('featured essay: the newest essay with section tag, badge, date · minutes, excerpt and a read link', async ({ page }) => {
   await mockPosts(page, normal);
   await page.goto('/');
   const box = page.locator('.home-feature');
-  await expect(box.locator('h2')).toHaveText('대표 사유');
-  await expect(box.locator('.home-feature__title')).toHaveText(lead.title);
-  await expect(box.locator('.home-feature__title')).toHaveAttribute('href', `/posts/${lead.slug}`);
+  await expect(box.locator('h2.home-feature__title')).toHaveText(lead.title);
+  await expect(box.locator('.home-feature__title a')).toHaveAttribute('href', `/posts/${lead.slug}`);
+  await expect(box.locator('.sec-tag')).toHaveText('사유');
+  await expect(box.locator('.home-feature__badge')).toHaveText('대표 글');
+  await expect(box.locator('.home-feature__date')).toHaveText(`11.26 · ${lead.readingMinutes}분`);
   await expect(box).toContainText(lead.excerpt);
-  await expect(box.locator('.home-feature__meta')).toContainText(`11월 26일 · ${lead.readingMinutes}분`);
-  await expect(box.getByRole('link', { name: '읽어 보기 →' })).toHaveAttribute('href', `/posts/${lead.slug}`);
-  expect(await box.locator('.home-feature__title').evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Gowun Batang/);
+  await expect(box.getByRole('link', { name: '글 읽기 →' })).toHaveAttribute('href', `/posts/${lead.slug}`);
+  // 시안 A: card titles are sans, also for essays (the serif stays on the essay page)
+  expect(await box.locator('.home-feature__title').evaluate((el) => getComputedStyle(el).fontFamily)).not.toMatch(/Gowun Batang/);
 });
 
 test('feed: every recent post (the featured essay too), grouped by date with MM.DD and weekday', async ({ page }) => {
@@ -68,7 +70,7 @@ test('feed: every recent post (the featured essay too), grouped by date with MM.
   await expect(first.locator('.post-entry')).toHaveCount(1);
   await expect(feed(page).locator('.home-day').nth(1).locator('.post-entry')).toHaveCount(2);
   const e = entries(page).first();
-  await expect(e.locator('.post-entry__sec')).toHaveText('기술');
+  await expect(e.locator('.sec-tag')).toHaveText('기술');
   await expect(e.locator('.post-entry__cat')).toHaveText('카테고리 tech');
   await expect(e.locator('.post-entry__mins')).toHaveText(`${posts[0].readingMinutes}분`);
   await expect(e.locator('h3 a')).toHaveText('글 0');
@@ -84,7 +86,16 @@ test('a section-root category is not shown as a sub-category', async ({ page }) 
   await expect(entries(page).locator('.post-entry__cat')).toHaveCount(0);
 });
 
-test('tabs filter the feed by section, the bar follows the pressed tab', async ({ page }) => {
+test('cards name the category path in Korean from the categories list, else the category alone', async ({ page }) => {
+  await mockPosts(page, [
+    { ...normal[1], slug: 'tech/security/reversing/a', categoryPath: 'tech/security/reversing', categoryName: '리버싱' },
+    { ...normal[1], slug: 'tech/new/b', categoryPath: 'tech/new', categoryName: '새 분류' },
+  ]);
+  await page.goto('/');
+  await expect(entries(page).locator('.post-entry__cat')).toHaveText(['보안 › 리버싱', '새 분류']);
+});
+
+test('tabs filter the feed by section; the pressed pill is filled', async ({ page }) => {
   await mockPosts(page, normal);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
@@ -95,32 +106,29 @@ test('tabs filter the feed by section, the bar follows the pressed tab', async (
   await expect(tab(page, 'all')).toHaveAttribute('aria-pressed', 'false');
   await expect(entries(page)).toHaveCount(4);
   expect(await entries(page).evaluateAll((els) => els.every((el) => el.dataset.section === 'tech'))).toBe(true);
-  const under = () =>
-    page.evaluate(() => {
-      const bar = document.querySelector('.home-tabs__bar').getBoundingClientRect();
-      const t = document.querySelector('.home-tab[aria-pressed="true"]').getBoundingClientRect();
-      return Math.abs(bar.left - t.left) < 1 && Math.abs(bar.width - t.width) < 1;
-    });
-  await expect.poll(under).toBe(true);
+  const fill = (key) => tab(page, key).evaluate((el) => getComputedStyle(el, '::before').backgroundColor);
+  const btn = await page.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--color-btn)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+  await expect.poll(() => fill('tech')).toBe(btn); // after the color transition
+  expect(await fill('all')).not.toBe(btn);
+  // a 38px pill inside a 44px hit area
+  expect(await tab(page, 'tech').evaluate((el) => [el.getBoundingClientRect().height, parseFloat(getComputedStyle(el, '::before').height)])).toEqual([44, 38]);
   await tab(page, 'essays').click();
   await expect(entries(page)).toHaveCount(4);
-  await expect.poll(under).toBe(true);
   await tab(page, 'all').click();
   await expect(entries(page)).toHaveCount(11);
 });
 
-test('mobile: no tabs, a visible "최근 글" title; going narrow resets the feed to 전체', async ({ page }) => {
+test('mobile: no tabs; going narrow resets the feed to 전체', async ({ page }) => {
   await mockPosts(page, normal);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   await expect(page.locator('.home-tabs')).toBeVisible();
-  expect(await page.locator('.home-feed__title').evaluate((el) => el.getBoundingClientRect().width)).toBe(0);
+  await expect(page.locator('.home-feed__title')).toHaveText('최근 글');
   await tab(page, 'trends').click();
   await expect(entries(page)).toHaveCount(3);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('.home-tabs')).toBeHidden();
   await expect(page.locator('.home-feed__title')).toBeVisible();
-  await expect(page.locator('.home-feed__title')).toHaveText('최근 글');
   await expect(entries(page)).toHaveCount(11);
   await expect(page.locator('#main')).not.toContainText('20개');
 });
@@ -128,11 +136,14 @@ test('mobile: no tabs, a visible "최근 글" title; going narrow resets the fee
 test('이전 글 더 보기 appends the next page in place, then says the list ended', async ({ page }) => {
   const posts = many(25);
   const calls = await mockPosts(page, posts);
+  // the counts on the button come from the categories (9 tech, 8 trends, 8 essays)
+  const root = (section, n) => ({ id: 1, name: section, path: section, parentId: null, depth: 1, postCount: 0, totalPostCount: n, subCategoryCount: 0, section });
+  await page.route('**/api/categories', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: [root('tech', 9), root('trends', 8), root('essays', 8)] }) }));
   await page.goto('/');
   await expect(entries(page)).toHaveCount(20);
   calls.length = 0;
   const btn = page.locator('.home-more__btn');
-  await expect(btn).toHaveText('이전 글 더 보기');
+  await expect(btn).toHaveText('이전 글 더 보기 (5개)');
   await btn.click();
   await expect(entries(page)).toHaveCount(25);
   await expect(page.locator('.home-end')).toHaveText('이 목록의 마지막 글이에요.');
@@ -164,29 +175,27 @@ test('fewer than 20 posts: no more button, the end line instead', async ({ page 
   await expect(page.locator('.home-end')).toHaveText('이 목록의 마지막 글이에요.');
 });
 
-test('sidebar: 기술 and 동향 second-level categories with counts, then the support box', async ({ page }) => {
+test('no sidebar: the support link is a hero button, no categories or support box', async ({ page }) => {
   await mockPosts(page, normal);
-  await page.goto('/');
-  const cols = page.locator('.home-cats__col');
-  await expect(cols).toHaveCount(2);
-  await expect(cols.nth(0).locator('.home-cats__sec')).toHaveText('기술');
-  await expect(cols.nth(1).locator('.home-cats__sec')).toHaveText('동향');
-  const tech = cols.nth(0).locator('a');
-  await expect(tech).toHaveCount(2); // tech/infra, tech/security (depth 2 only)
-  const security = tech.filter({ hasText: '보안' });
-  await expect(security).toHaveAttribute('href', '/categories/tech/security');
-  await expect(security.locator('.home-cats__n')).toHaveText('27');
-  await expect(cols.nth(1).locator('a')).toHaveCount(0);
-  await expect(page.locator('.home-aside .support-box')).toContainText('글이 도움이 됐다면');
-});
-
-test('sidebar: a failed categories request removes only that box', async ({ page }) => {
-  await mockPosts(page, normal);
-  await page.route('**/api/categories', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":{"code":"internal","message":"x"}}' }));
   await page.goto('/');
   await expect(entries(page)).toHaveCount(11);
-  await expect(page.locator('.home-cats')).toHaveCount(0);
-  await expect(page.locator('.home-aside .support-box')).toBeVisible();
+  const support = page.locator('.home-hero .btn--support');
+  await expect(support).toHaveText('후원하기 ↗');
+  await expect(support).toHaveAttribute('href', 'https://litt.ly/theman');
+  await expect(support).toHaveAttribute('target', '_blank');
+  await expect(support).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(support).toHaveAttribute('aria-label', '후원하기 (리틀리, 새 탭에서 열림)');
+  await expect(page.locator('.home-hero .btn--fill')).toHaveText(['동향 읽기', '기술 읽기']);
+  await expect(page.locator('#main .support-box, .home-cats, .home-aside')).toHaveCount(0);
+});
+
+test('a failed categories request keeps the page: leaf category names, no count on the button', async ({ page }) => {
+  await mockPosts(page, many(25));
+  await page.route('**/api/categories', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":{"code":"internal","message":"x"}}' }));
+  await page.goto('/');
+  await expect(entries(page)).toHaveCount(20);
+  await expect(entries(page).first().locator('.post-entry__cat')).toHaveText('카테고리 tech');
+  await expect(page.locator('.home-more__btn')).toHaveText('이전 글 더 보기');
 });
 
 test('XSS strings render as text only', async ({ page }) => {
@@ -232,7 +241,7 @@ test('everything failing still renders the page shell', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.home-notice')).toHaveCount(2); // featured + feed
   await expect(feed(page).locator('.home-notice')).toHaveText('최근 글을 불러오지 못했습니다.');
-  await expect(page.locator('.home-brief__empty')).toHaveText('브리핑을 불러오지 못했습니다.');
+  await expect(page.locator('.home-brief--empty')).toHaveText('브리핑을 불러오지 못했습니다.');
   await expect(page.locator('.home-more')).toBeEmpty();
 });
 
@@ -271,7 +280,7 @@ test('touch targets are at least 44px on mobile (an entry link counts its whole 
   await mockPosts(page, normal);
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto('/');
-  await expect(page.locator('.home-cats__list a').first()).toBeVisible();
+  await expect(entries(page)).toHaveCount(11);
   const small = await page.evaluate(() =>
     [...document.querySelectorAll('#main a, #main button')]
       .filter((a) => a.getClientRects().length)
@@ -281,53 +290,40 @@ test('touch targets are at least 44px on mobile (an entry link counts its whole 
   expect(small).toEqual([]);
 });
 
-test('two columns with a sidebar on wide screens, one column at 960px and below', async ({ page }) => {
+test('hero: two columns on wide screens (eyebrow = card top, buttons = briefing bar), one column at 860px and below', async ({ page }) => {
   await mockPosts(page, normal);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/');
-  await expect(page.locator('.home-feature')).toBeVisible();
-  const x = () => page.evaluate(() => ['.home-main', '.home-aside'].map((s) => document.querySelector(s).getBoundingClientRect().toJSON()));
-  let [m, a] = await x();
-  expect(a.left).toBeGreaterThan(m.right - 1);
-  expect(Math.round(a.width)).toBe(300);
-  await page.setViewportSize({ width: 960, height: 900 });
-  [m, a] = await x();
-  expect(a.top).toBeGreaterThan(m.bottom - 1);
-});
-
-test('briefing strip: label, title link and arrow; failed and empty states', async ({ page }) => {
-  await mockPosts(page, normal);
-  await page.goto('/');
-  const strip = page.locator('a.home-brief');
-  await expect(strip).toHaveAttribute('href', '/briefing/2026-12-02');
-  await expect(strip.locator('.home-brief__label')).toHaveText('오늘의 브리핑 · AI가 공개 RSS를 요약');
-  await expect(strip.locator('.home-brief__title')).toHaveText('12월 2일 보안 브리핑');
-  await mockBriefings(page, { fail: true });
-  await page.goto('/');
-  await expect(page.locator('a.home-brief')).toHaveCount(0);
-  await expect(page.locator('.home-brief__empty')).toHaveText('브리핑을 불러오지 못했습니다.');
-  await expect(page.locator('.home-feature__title')).toBeVisible();
-  await mockBriefings(page, { empty: true });
-  await page.goto('/');
-  await expect(page.locator('.home-brief__empty')).toHaveText('아직 브리핑이 없습니다.');
-});
-
-test('briefing card: right column above the categories on wide screens, under the intro at 960px and below', async ({ page }) => {
-  await mockPosts(page, normal);
-  const box = (sel) => page.locator(sel).first().evaluate((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), b: Math.round(r.bottom) }; });
+  const box = (sel) => page.locator(sel).first().evaluate((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) }; });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   await expect(page.locator('a.home-brief')).toBeVisible();
-  const [brief, aside, intro, title] = [await box('.home-brief'), await box('.home-aside'), await box('.home-hero__intro'), await box('.home-hero__title')];
-  expect([brief.x, brief.w]).toEqual([aside.x, aside.w]); // the sidebar's column
-  expect(brief.b).toBeLessThan(aside.y); // above the categories
-  expect(brief.y).toBeLessThan(intro.b); // beside the title block, not under it
-  expect(brief.b).toBeGreaterThan(title.y);
-  await page.setViewportSize({ width: 960, height: 900 });
-  const [brief2, intro2] = [await box('.home-brief'), await box('.home-hero__intro')];
-  expect(brief2.y).toBeGreaterThan(intro2.b); // under the intro, full width
-  expect(brief2.x).toBe(intro2.x);
+  const [eyebrow, feature, btns, brief, intro, support] = await Promise.all(['.home-hero__eyebrow', '.home-feature', '.home-hero__btns', '.home-brief', '.home-hero__intro', '.btn--support'].map(box));
+  expect(feature.x).toBeGreaterThan(intro.r); // the right column
+  expect(eyebrow.y).toBe(feature.y);
+  expect([btns.b, support.r]).toEqual([brief.b, intro.r]);
+  expect(brief.b - brief.y).toBe(52);
+  await page.setViewportSize({ width: 860, height: 900 });
+  const [btns2, feature2] = await Promise.all(['.home-hero__btns', '.home-feature'].map(box));
+  expect(feature2.y).toBeGreaterThan(btns2.b); // under the buttons, full width
+  expect(feature2.x).toBe(btns2.x);
 });
+
+test('briefing bar: title link and arrow, no label; failed and empty states are not links', async ({ page }) => {
+  await mockPosts(page, normal);
+  await page.goto('/');
+  const bar = page.locator('a.home-brief');
+  await expect(bar).toHaveAttribute('href', '/briefing/2026-12-02');
+  await expect(bar).toHaveText('12월 2일 보안 브리핑');
+  await expect(bar.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+  await mockBriefings(page, { fail: true });
+  await page.goto('/');
+  await expect(page.locator('a.home-brief')).toHaveCount(0);
+  await expect(page.locator('.home-brief--empty')).toHaveText('브리핑을 불러오지 못했습니다.');
+  await expect(page.locator('.home-feature__title')).toBeVisible();
+  await mockBriefings(page, { empty: true });
+  await page.goto('/');
+  await expect(page.locator('.home-brief--empty')).toHaveText('아직 브리핑이 없습니다.');
+});
+
 
 test('first view does not animate in; a tab switch does', async ({ page }) => {
   await mockPosts(page, normal);
@@ -355,14 +351,15 @@ test('inline #home-data renders without /api/posts or /api/briefings requests', 
   page.on('request', (r) => new URL(r.url()).pathname.startsWith('/api/') && api.push(new URL(r.url()).pathname));
   await mockPosts(page, normal);
   const by = (section) => normal.filter((p) => p.section === section);
-  await injectInline(page, '/', 'home-data', { essays: by('essays'), recent: normal, tech: by('tech'), trends: by('trends'), briefings: [{ date: '2026-12-08' }] });
+  await injectInline(page, '/', 'home-data', { essays: by('essays'), recent: normal, tech: by('tech'), trends: by('trends'), briefings: [{ date: '2026-12-08' }], categories: fixture('categories-deep') });
   await page.goto('/');
   await expect(page.locator('.home-feature').getByRole('link', { name: lead.title })).toBeVisible();
   await expect(entries(page)).toHaveCount(11);
+  await expect(entries(page).nth(1).locator('.post-entry__cat')).toHaveText('보안'); // named from the inline categories
   await tab(page, 'tech').click();
   await expect(entries(page)).toHaveCount(4);
-  await expect(page.locator('.home-cats__list a').first()).toBeVisible();
-  expect(api).toEqual(['/api/categories']);
+  await page.waitForLoadState('networkidle');
+  expect(api).toEqual([]);
   await expect(page.locator('#home-data')).toHaveCount(0);
 });
 

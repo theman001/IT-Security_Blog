@@ -38,10 +38,13 @@ export function postFixture(name) {
  * Mock GET /api/posts/<slug>. `responses` = post-detail bodies keyed by decoded slug (post.slug).
  * Unknown slug -> 404 in the API's error shape; slug starting with `boom` -> 500.
  * Returns the raw (still encoded) request pathnames.
+ * Also answers GET /api/categories (the crumb's Korean names) with the deep fixture, so no request reaches the dev
+ * proxy (a local pages:dev with the real DB answered it, else it failed); a later page.route overrides it.
  */
 export async function mockPost(page, responses) {
   const bySlug = new Map(responses.map((r) => [r.post.slug, r]));
   const calls = [];
+  await page.route('**/api/categories', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: fixture('categories-deep') }) }));
   await page.route('**/api/posts/**', (route) => {
     const { pathname } = new URL(route.request().url());
     calls.push(pathname);

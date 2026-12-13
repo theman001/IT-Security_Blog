@@ -47,10 +47,10 @@ npm run dev                      # http://localhost:5173
 - 캐시 즉시 갱신(Purge Cache)과 네이버/구글 등록은 [seo.md](seo.md), 병합 후 점검과 롤백은 [post-merge-checklist.md](post-merge-checklist.md).
 
 ## 파비콘
-펜촉 도형(32x32 viewBox, 원형 accent 배경)이다. `public/favicon.svg`가 원본이고 `<style>`의 `prefers-color-scheme: dark`로 탭 색이 OS 테마를 따른다(사이트 토글과는 무관). 색은 `DESIGN.md`의 accent/bg 값을 그대로 옮긴 것(SVG는 토큰 변수를 못 쓴다). `favicon.ico`(32px PNG 한 장짜리 ICO)와 `apple-touch-icon.png`(180px, 투명 없이 꽉 찬 사각형, iOS가 모서리를 깎음)는 SVG에서 `sharp`(이미 node_modules에 있음)로 렌더해 만든 고정 파일이다. 도형이나 색을 바꾸면 세 파일을 같이 고친다.
+시안 A 로고(32x32 viewBox): 둥근 남색 사각형(모서리 8) 안에 왼쪽 정렬 가로 막대 세 개(위 Skyblue 16, 가운데 Cloud White 12, 아래 Scarlet 8, 두께 3). 헤더 로고(`src/lib/site-header.js`)와 같은 도형이다. `public/favicon.svg`가 원본이고 `<style>`의 `prefers-color-scheme: dark`로 사각형 색이 OS 테마를 따른다(사이트 토글과는 무관). 색은 `DESIGN.md`의 logo-bg/sky/scarlet 값을 그대로 옮긴 것(SVG는 토큰 변수를 못 쓴다). `favicon.ico`(32px PNG 한 장짜리 ICO)와 `apple-touch-icon.png`(180px, 투명 없이 꽉 찬 사각형, iOS가 모서리를 깎음)는 같은 도형을 `sharp`(이미 node_modules에 있음)로 렌더해 만든 고정 파일이다. 도형이나 색을 바꾸면 세 파일을 같이 고친다.
 
 ## 공유 이미지 (og:image)
-`public/og-default.png`(1200x630)는 모든 페이지의 `og:image`와 글 JSON-LD `image`다(`functions/_lib/seo.js`). 원본은 `scripts/og-image.html`(토큰 CSS와 self-host 폰트를 상대 경로로 불러오고, 펜촉 도형은 파비콘과 같은 SVG). 사이트명, 부제, 태그라인(`src/lib/site.js`)이나 색, 파비콘을 바꾸면 HTML을 고치고 다시 만든다:
+`public/og-default.png`(1200x630)는 모든 페이지의 `og:image`와 글 JSON-LD `image`다(`functions/_lib/seo.js`). 원본은 `scripts/og-image.html`(토큰 CSS와 self-host 폰트를 상대 경로로 불러오고, 로고 도형은 파비콘과 같은 SVG). 사이트명, 부제, 태그라인(`src/lib/site.js`)이나 색, 파비콘을 바꾸면 HTML을 고치고 다시 만든다:
 ```bash
 npx playwright screenshot --viewport-size=1200,630 --wait-for-timeout=1000 "file://$PWD/scripts/og-image.html" public/og-default.png
 ```

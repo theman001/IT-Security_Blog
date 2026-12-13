@@ -21,13 +21,13 @@ test('fonts are same-origin: no external font hosts in the document or the reque
   expect(external).toEqual([]);
 });
 
-test('tech post: body and headings Pretendard, code and logo JetBrains Mono, UI default Pretendard', async ({ page }) => {
+test('tech post: body, headings and logo Pretendard, code JetBrains Mono, UI default Pretendard', async ({ page }) => {
   await mockPost(page, [tech]);
   await page.goto(href(tech.post.slug));
   await expect(page.locator('h1')).toHaveText(tech.post.title);
   expect(await ff(page.locator('.article'))).toMatch(/^"Pretendard Variable"/);
   expect(await ff(page.locator('h1'))).toMatch(/^"Pretendard Variable"/);
-  expect(await ff(page.locator('.site-header__name'))).toMatch(/^"JetBrains Mono"/);
+  expect(await ff(page.locator('.site-header__name'))).toMatch(/^"Pretendard Variable"/);
   expect(await ff(page.locator('pre code').first())).toMatch(/^"JetBrains Mono"/);
   expect(await ff(page.locator('body'))).toMatch(/^"Pretendard Variable"/);
 });
@@ -40,11 +40,11 @@ test('essay post: body and title Gowun Batang', async ({ page }) => {
   expect(await ff(page.locator('h1'))).toMatch(/^"Gowun Batang"/);
 });
 
-test('lists: essay titles in Gowun Batang, other titles Pretendard', async ({ page }) => {
+test('home: card and featured titles in Pretendard, essays too (시안 A: the serif is for the essay page)', async ({ page }) => {
   await mockSite(page);
   await page.goto('/');
   await expect(page.locator('.home-feature__title')).toBeVisible();
-  expect(await ff(page.locator('.home-feature__title'))).toMatch(/^"Gowun Batang"/);
+  expect(await ff(page.locator('.home-feature__title a'))).toMatch(/^"Pretendard Variable"/);
   expect(await ff(page.locator('.post-entry[data-section="tech"] .post-entry__link').first())).toMatch(/^"Pretendard Variable"/);
-  expect(await ff(page.locator('.post-entry[data-section="essays"] .post-entry__link').first())).toMatch(/^"Gowun Batang"/);
+  expect(await ff(page.locator('.post-entry[data-section="essays"] .post-entry__link').first())).toMatch(/^"Pretendard Variable"/);
 });

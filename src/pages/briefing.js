@@ -11,7 +11,7 @@ import { yieldToMain } from '../lib/yield.js';
 
 let cleanups = [];
 
-// Date list: a sticky column from 901px, the reserved "다른 날짜 보기" box below. Filled after the first render (the body
+// Date list: a sticky "ARCHIVE" card from 861px, the reserved "다른 날짜 보기" box (two columns) under the summary cards. Filled after the first render (the body
 // never waits for it); the newest week first (stretched to the open date), "이전 날짜 더 보기" adds a week to both copies.
 function mountDays(root, current) {
   const col = root.querySelector('.b-days');
@@ -30,7 +30,7 @@ function mountDays(root, current) {
       let shown = firstCount(dates, current);
       const btn = shown < dates.length ? '<button type="button" class="b-days__more">이전 날짜 더 보기</button>' : '';
       const list = `<ul class="b-days__list">${briefingDaysHtml(dates.slice(0, shown), current)}</ul>${btn}`;
-      col.innerHTML = `<nav class="b-days__nav" aria-label="${BRIEFING_DAYS_LABEL}"><p class="b-days__label" aria-hidden="true">${BRIEFING_DAYS_LABEL}</p>${list}</nav>`;
+      col.innerHTML = `<nav class="b-days__nav" aria-label="${BRIEFING_DAYS_LABEL}"><p class="b-days__label" aria-hidden="true">ARCHIVE</p>${list}</nav>`;
       mobile?.insertAdjacentHTML('beforeend', `<nav class="b-days__nav" aria-label="${BRIEFING_DAYS_LABEL}">${list}</nav>`); // reserved: no shift
       more = (clicked) => {
         const next = Math.min(dates.length, shown + DAYS_STEP);
@@ -54,20 +54,26 @@ function mountDays(root, current) {
   };
 }
 
-// Section chips above the body: one per h2 ("국내 뉴스" …), plain in-page links (the router reveals the skipped blocks)
-const jumpHtml = (jumps) =>
-  jumps.length < 2
-    ? ''
-    : `<nav class="b-jump" aria-label="이 브리핑의 구성"><ul>${jumps.map((j) => `<li><a href="#${e(j.id)}">${e(j.label)}</a></li>`).join('')}</ul></nav>`;
+// Summary cards under the header: one per known area (briefing-layout.js counts them), each a plain in-page link to the
+// area's heading (the router reveals the skipped blocks). Labels and sub lines come from the body: escaped.
+const statsHtml = (stats) =>
+  stats.length
+    ? `<nav class="b-stats" aria-label="오늘의 브리핑 요약">${stats
+        .map((s) => `<a class="b-stat" href="#${e(s.id)}"><span class="b-stat__label">${e(s.label)}</span> <span class="b-stat__n">${e(s.n)}<span class="b-stat__unit">건</span></span>${s.sub ? ` <span class="b-stat__sub">${e(s.sub)}</span>` : ''}</a>`)
+        .join('')}</nav>`
+    : '';
 
+// Prev/next cards; the newest briefing says so where "다음 브리핑" would be (the oldest keeps an empty cell)
 const navHtml = ({ prev, next }) => {
   const card = (date, rel, label) =>
     date
       ? `<a class="post-nav__${rel}" rel="${rel}" data-link href="${e(briefingHref(date))}"><span class="post-nav__label">${label}</span><span class="post-nav__title">${e(briefingTitle(date))}</span></a>`
-      : '<span></span>';
+      : rel === 'next'
+        ? `<p class="post-nav__next post-nav__none"><span class="post-nav__label">${label}</span><span>오늘이 최신 브리핑이에요</span></p>`
+        : '<span></span>';
   return `<nav class="post-nav" aria-label="이전·다음 브리핑">
   ${card(prev, 'prev', '<span aria-hidden="true">← </span>이전 브리핑')}
-  ${card(next, 'next', '다음 브리핑<span aria-hidden="true"> →</span>')}
+  ${card(next, 'next', next ? '다음 브리핑<span aria-hidden="true"> →</span>' : '다음 브리핑')}
 </nav>`;
 };
 
@@ -103,19 +109,19 @@ export default {
     }
     if (data.empty) return;
     cleanups.push(mountDays(root, data.date));
-    // v2 layout (same task as the insert, so before the first paint); a body in another shape stays as rendered
+    // 시안 A layout (same task as the insert, so before the first paint); a body in another shape stays as rendered
     let article = root.querySelector('.article');
     const backup = article.cloneNode(true);
-    let jumps = [];
+    let stats = [];
     try {
-      jumps = data.arrangeBriefing(article);
+      stats = data.arrangeBriefing(article);
     } catch {
       article.replaceWith(backup);
       article = backup;
     }
-    article.parentElement.insertAdjacentHTML('beforebegin', jumpHtml(jumps));
+    root.querySelector('.b-head').insertAdjacentHTML('afterend', statsHtml(stats));
     data.enhanceCodeBlocks(article);
-    enterIn([...root.querySelector('.b-head').children, ...root.querySelectorAll('.b-jump, .article > *')]);
+    enterIn([...root.querySelector('.b-head').children, ...root.querySelectorAll('.b-stats, .article > *')]);
   },
 
   unmount() {

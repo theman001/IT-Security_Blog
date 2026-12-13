@@ -297,12 +297,6 @@ test('OS theme change is ignored when a stored theme exists', async ({ page }) =
   await expect(btn).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('footer still mounts (within ~2s) when the page data request never answers', async ({ page }) => {
-  await page.route('**/api/**', () => {}); // never fulfilled
-  await page.goto('/');
-  await expect(page.locator('footer a[href="/privacy"]')).toBeVisible({ timeout: 2000 });
-});
-
 // What the edge sends: the footer filled but `hidden`. The Vite dev server has no edge, so inject it into the document.
 const edgeHiddenFooter = (page, path = '/about') =>
   page.route((url) => url.pathname === path, async (route) => {
@@ -322,12 +316,16 @@ test('edge-sent hidden footer: shown once after the first render, never duplicat
   await expect(page.locator('footer[hidden]')).toHaveCount(0);
 });
 
-test('edge-sent hidden footer stays hidden, then shows within ~2s when the page data request never answers', async ({ page }) => {
-  await page.route('**/api/**', () => {}); // never fulfilled; `/` loads data, so this exercises the 1.5s cap
+test('edge-sent hidden footer waits for the first render, however slow (no time cap), and comes once the data request fails', async ({ page }) => {
+  let release;
+  const held = new Promise((r) => (release = r));
+  await page.route('**/api/**', async (route) => { await held; await route.abort(); }); // `/` loads data in dev
   await edgeHiddenFooter(page, '/');
   await page.goto('/');
-  await expect(page.locator('footer')).toBeHidden({ timeout: 500 }); // no `display` on .site-footer, or `hidden` would not hide it
-  await expect(page.locator('footer a[href="/privacy"]')).toBeVisible({ timeout: 2000 });
+  await page.waitForTimeout(2000); // past the old 1.5s cap
+  await expect(page.locator('footer')).toBeHidden(); // no `display` on .site-footer, or `hidden` would not hide it
+  release();
+  await expect(page.locator('footer a[href="/privacy"]')).toBeVisible();
 });
 
 test('webfont chunk aborted: no page error; retried once on `online`', async ({ page }) => {

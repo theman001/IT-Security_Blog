@@ -1,20 +1,18 @@
-/* Post detail: header, body + TOC grid, tags, related cards, prev/next. Tokens only. */
-.post {
-  padding-bottom: var(--space-16);
-}
+/* Post detail (시안 A): header, body + TOC grid, tags, related cards, prev/next, support. Tokens only. */
 
-/* header: crumb, h1, lead, date line between two rules */
+/* header: scarlet dot + crumb, h1, lead, date line between two rules */
 .post-crumb {
   display: flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-2);
   font-size: var(--text-14);
-  color: var(--color-fg-muted);
+  color: var(--color-fg-faint);
 }
 .post-crumb ol {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  row-gap: calc(var(--touch) - var(--text-14) * var(--leading-base)); /* wrapped rows: hit areas do not overlap */
   margin: 0;
   padding: 0;
   list-style: none;
@@ -28,36 +26,38 @@
 .post-crumb li + li::before {
   content: "/";
   content: "/" / "";
-  padding-inline: var(--space-1-5);
+  padding-inline: var(--space-2);
+  color: var(--color-on-solid-muted);
 }
 .post-crumb a {
   display: inline-flex;
   align-items: center;
   min-height: var(--touch);
+  margin-block: calc((var(--text-14) * var(--leading-base) - var(--touch)) / 2); /* 44px hit area, a text-high row */
   color: var(--color-fg-muted);
   text-decoration: none;
 }
 .post-crumb a.post-crumb__sec {
-  color: var(--section-color);
-  font-weight: var(--weight-semibold);
+  color: var(--color-link);
+  font-weight: var(--weight-bold);
 }
 .post-crumb a:hover {
   color: var(--color-fg);
   text-decoration: underline;
 }
 .post-title {
-  margin-top: var(--space-1);
+  margin-top: var(--space-3-75);
   font-family: var(--font-display);
-  font-size: var(--text-36);
-  font-weight: var(--weight-bold);
+  font-size: var(--text-40);
+  font-weight: var(--weight-heavy);
   line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-display);
+  letter-spacing: var(--tracking-section);
   overflow-wrap: anywhere;
 }
 .post-lead {
   margin-top: var(--space-4);
   font-size: var(--text-18);
-  line-height: var(--leading-base);
+  line-height: var(--leading-relaxed);
   color: var(--color-fg-muted);
   overflow-wrap: anywhere;
 }
@@ -65,16 +65,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4-5);
+  gap: var(--space-1-5) var(--space-5);
   margin-top: var(--space-6);
   padding-block: var(--space-3-5);
   border-block: var(--rule);
   font-size: var(--text-14);
-  color: var(--color-fg-muted);
+  color: var(--color-fg-faint);
+}
+.post--tech .post-info__mins {
+  font-family: var(--font-mono);
+  font-size: var(--text-13);
 }
 @media (max-width: 640px) {
   .post-title {
-    font-size: var(--text-28);
+    font-size: var(--text-30);
   }
   /* a revision date gets its own second line: three parts fit one line in Pretendard but not in the fallback font,
      and a line that wraps only before the webfont arrives shifts the body (CLS) */
@@ -84,16 +88,19 @@
   }
 }
 
-/* body + TOC: one column up to 1040px (TOC in a collapsed box above the body), then body 700px + sticky TOC 220px */
-.post-body > .article {
+/* body + TOC: one column up to 980px (TOC in a collapsed card above the body), then the body + a sticky 260px TOC card */
+.post--tech .post-body > .article {
   min-width: 0;
+  max-width: var(--post-width);
+  margin-top: var(--space-12);
 }
 .post-toc {
   display: none;
 }
 .post-toc-mobile {
   margin-top: var(--space-5);
-  border: var(--border);
+  background: var(--color-card);
+  border: var(--hairline) solid var(--color-card-border);
   border-radius: var(--radius-lg);
 }
 .post-toc-mobile summary {
@@ -102,31 +109,35 @@
   min-height: var(--space-12);
   padding-inline: var(--space-4);
   font-size: var(--text-15);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
   cursor: pointer;
 }
 .post-toc-mobile nav {
-  padding: 0 var(--space-4) var(--space-3);
+  padding: 0 var(--space-2) var(--space-2-5);
 }
 .post-toc__box {
   position: sticky;
   top: var(--sticky-top);
   max-height: calc(100vh - var(--sticky-top) - var(--space-4));
   overflow-y: auto;
+  padding: var(--space-4-5) var(--space-3-5) var(--space-3-5);
+  background: var(--color-card);
+  border: var(--hairline) solid var(--color-card-border);
+  border-radius: var(--radius-xl);
 }
 .post-toc__label {
-  margin-bottom: var(--space-2-5);
+  margin: 0 0 var(--space-2) var(--space-2-5);
   font-size: var(--text-13);
-  font-weight: var(--weight-semibold);
-  color: var(--color-fg-muted);
+  font-weight: var(--weight-bold);
+  color: var(--color-fg);
 }
 .post-toc__top {
   display: inline-flex;
   align-items: center;
   min-height: var(--space-9);
-  margin-top: var(--space-4);
+  margin: var(--space-2) 0 0 var(--space-2-5);
   font-size: var(--text-13);
-  color: var(--color-fg-muted);
+  color: var(--color-fg-faint);
   text-decoration: none;
 }
 .post-toc__top:hover {
@@ -134,11 +145,10 @@
   text-decoration: underline;
 }
 /* The columns exist whether or not the TOC has arrived or exists, so the body never moves. */
-@media (min-width: 1041px) {
+@media (min-width: 981px) {
   .post--tech {
     display: grid;
-    grid-template-columns: minmax(0, var(--post-width)) var(--toc-width);
-    justify-content: space-between;
+    grid-template-columns: minmax(0, 1fr) var(--toc-width);
     column-gap: var(--space-16);
     align-items: start;
   }
@@ -164,56 +174,62 @@
   right: 0;
   z-index: 20;
   height: var(--progress);
-  background: var(--color-accent);
+  background: var(--color-scarlet);
   transform: scaleX(0);
   transform-origin: 0 50%;
   pointer-events: none;
 }
 
-/* tags: bordered words, no links */
+/* tags: round chips, no links */
 .post-tags {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: var(--space-12);
+  margin-top: var(--space-14);
 }
 .post-tag {
   display: inline-flex;
   align-items: center;
-  min-height: var(--space-8);
-  padding: 0 var(--space-2-5);
-  border: var(--border);
-  border-radius: var(--radius-md);
-  font-size: var(--text-13-5);
+  min-height: var(--space-7-5);
+  padding: 0 var(--space-3);
+  background: var(--color-card);
+  border: var(--hairline) solid var(--color-card-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-13);
   color: var(--color-fg-muted);
   overflow-wrap: anywhere;
 }
 
-/* related cards */
+/* related cards ("이 글에서 이어진 글", the essay's "이 생각의 계기가 된 글") */
 .related-card {
-  padding: var(--space-4) var(--space-4-5);
-  border: var(--border);
-  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-5-5);
+  background: var(--color-card);
+  border: var(--hairline) solid var(--color-card-border);
+  border-radius: var(--radius-xl);
+  transition: border-color var(--duration-fast) var(--ease);
+}
+.related-card:hover {
+  border-color: var(--color-sky);
 }
 .post--essay > .related-card {
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-14);
 }
 .related-card__label {
   margin: 0;
   font-family: var(--font-body);
   font-size: var(--text-13);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
   color: var(--color-fg-muted);
 }
 .related-card__title {
   margin-top: var(--space-1);
-  font-size: var(--text-16);
-  font-weight: var(--weight-semibold);
+  font-size: var(--text-17);
+  font-weight: var(--weight-heavy);
   line-height: var(--leading-snug);
 }
 .related-card__title a {
   display: inline-block;
-  padding-block: var(--space-2);
+  padding-block: var(--space-1);
   color: var(--color-fg);
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -222,20 +238,17 @@
   text-decoration: underline;
 }
 .related-card__excerpt {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  font-size: var(--text-15);
+  overflow-wrap: anywhere; /* the whole excerpt (a meta-length description or a 180-character body start), as in the design */
+  font-size: var(--text-14-5);
+  line-height: var(--leading-base);
   color: var(--color-fg-muted);
 }
 .related-card__date {
   display: block;
-  margin-top: var(--space-2);
-  font-size: var(--text-13);
-  color: var(--color-fg-muted);
+  margin-top: var(--space-2-5);
+  font-family: var(--font-mono);
+  font-size: var(--text-12-5);
+  color: var(--color-fg-faint);
 }
 .related-by {
   margin-top: var(--space-8);
@@ -244,50 +257,62 @@
   margin-top: var(--space-3);
 }
 
-/* prev / next cards side by side (also on phones), the whole category, support */
+/* prev / next cards side by side (also on phones), a dashed note where there is none, the whole category, support */
 .post-nav {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
-  margin-top: var(--space-8);
+  margin-top: var(--space-7);
 }
-.post-nav a {
+.post-nav > * {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-4) var(--space-4-5);
-  border: var(--border);
+  margin: 0;
+  padding: var(--space-4-5) var(--space-5-5);
   border-radius: var(--radius-lg);
+}
+.post-nav a {
+  background: var(--color-card);
+  border: var(--hairline) solid var(--color-card-border);
   color: var(--color-fg);
   text-decoration: none;
-  transition: background var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
+  transition: border-color var(--duration-fast) var(--ease);
 }
 .post-nav a:hover {
-  border-color: var(--color-border-strong);
-  background: var(--color-surface);
+  border-color: var(--color-sky);
+}
+.post-nav__none {
+  justify-content: center;
+  border: var(--hairline) dashed var(--color-border-strong);
+  font-size: var(--text-14-5);
+  font-weight: var(--weight-semibold);
+  color: var(--color-fg-muted);
 }
 .post-nav__next {
   text-align: right;
 }
 .post-nav__label {
   font-size: var(--text-13);
-  color: var(--color-fg-muted);
+  font-weight: var(--weight-regular);
+  color: var(--color-fg-faint);
 }
 .post-nav__title {
   font-size: var(--text-16);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
   line-height: var(--leading-snug);
   overflow-wrap: anywhere;
 }
 .post-all {
-  margin-top: var(--space-3-5);
+  margin-top: var(--space-4);
   text-align: center;
 }
 .post-all a {
   display: inline-flex;
   align-items: center;
-  min-height: var(--space-10);
-  font-size: var(--text-14);
+  min-height: var(--touch);
+  font-size: var(--text-14-5);
+  font-weight: var(--weight-semibold);
   color: var(--color-fg-muted);
   text-decoration: none;
 }
@@ -296,17 +321,13 @@
   text-decoration: underline;
 }
 .post > .support-box {
-  margin-top: var(--space-8);
-}
-.post > .support-box .support-box__text {
-  color: var(--color-body);
-  font-weight: var(--weight-regular);
+  margin-top: var(--space-7);
 }
 @media (max-width: 640px) {
   .post-nav {
     gap: var(--space-2);
   }
-  .post-nav a {
+  .post-nav > * {
     padding: var(--space-3) var(--space-3-5);
   }
   .post-nav__title {
@@ -319,14 +340,15 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .post-nav a {
+  .post-nav a,
+  .related-card {
     transition: none;
   }
 }
 
-/* Essay: one centered 640px column; ring + "사유", serif title, "날짜 · N분", a short rule; "다음 사유", the list, support */
+/* Essay: one centered 720px column; ring + "사유", serif title, "날짜 · N분", a short scarlet rule; "다음 사유", the list, support */
 .post--essay {
-  max-width: var(--essay-width);
+  max-width: var(--essay-post-width);
   margin-inline: auto;
 }
 .post--essay .post-head {
@@ -335,43 +357,40 @@
 .post--essay .post-head::after {
   content: "";
   display: block;
-  width: var(--space-8);
-  height: var(--hairline);
-  margin: var(--space-10) auto 0;
-  background: var(--color-border-strong);
+  width: var(--space-9);
+  height: var(--essay-mark);
+  margin: var(--space-8) auto 0;
+  background: var(--color-scarlet);
 }
 .post--essay .post-crumb {
   justify-content: center;
   gap: var(--space-2);
 }
-.post--essay .post-crumb a.post-crumb__sec {
-  color: var(--color-fg-muted);
-  font-weight: var(--weight-regular);
-}
-.post--essay .post-crumb a.post-crumb__sec:hover {
-  color: var(--color-fg);
-}
 .post--essay .post-title {
-  margin-top: var(--space-3);
-  font-size: var(--text-42);
-  letter-spacing: var(--tracking-heading);
+  margin-top: var(--space-4-5);
+  font-size: var(--text-44);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-title);
 }
 .post--essay .post-info {
   display: block;
   margin-top: var(--space-4-5);
   padding: 0;
   border: 0;
+  font-size: var(--text-14);
 }
 .post--essay .post-body {
-  margin-top: var(--space-10);
+  margin-top: var(--space-6);
 }
-.post--essay .reading-progress {
-  height: calc(2 * var(--hairline));
-  background: var(--color-fg);
-}
+/* "다음 사유" (or its empty note) and the 목록 button, centered under a rule */
 .essay-end {
-  margin-top: var(--space-16);
-  padding-top: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  margin-top: var(--space-12);
+  padding-top: var(--space-9);
   border-top: var(--rule);
   text-align: center;
 }
@@ -384,6 +403,13 @@
 .essay-next__label {
   display: block;
   font-size: var(--text-13);
+  color: var(--color-fg-faint);
+}
+.essay-next__none {
+  display: block;
+  margin-top: var(--space-1-5);
+  font-size: var(--text-15);
+  font-weight: var(--weight-semibold);
   color: var(--color-fg-muted);
 }
 .essay-next__title {
@@ -399,31 +425,28 @@
   text-decoration: underline;
   text-underline-offset: var(--space-1-5);
 }
-.essay-list {
-  margin-top: var(--space-5);
-}
-.essay-next + .essay-list {
-  margin-top: var(--space-6);
-}
 .essay-list a {
   display: inline-flex;
   align-items: center;
   min-height: var(--touch);
   padding: 0 var(--space-5);
-  border: var(--border);
-  border-radius: var(--radius-md);
-  font-size: var(--text-14);
+  background: var(--color-card);
+  border: var(--hairline) solid var(--color-card-border);
+  border-radius: var(--radius-btn);
+  font-size: var(--text-14-5);
+  font-weight: var(--weight-semibold);
   color: var(--color-fg);
   text-decoration: none;
+  transition: border-color var(--duration-fast) var(--ease);
 }
 .essay-list a:hover {
-  background: var(--color-surface);
+  border-color: var(--color-sky);
 }
 .post--essay .post-tags {
   justify-content: center;
 }
 .post--essay > .support-box {
-  margin-top: var(--space-12);
+  margin-top: var(--space-10);
 }
 @media (max-width: 640px) {
   .post--essay .post-title {

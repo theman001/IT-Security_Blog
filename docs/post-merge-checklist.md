@@ -48,7 +48,7 @@ for p in / /tech /essays /nope /categories/tech /sitemap.xml /rss.xml /robots.tx
 
 ## 3. 검색·공유
 - [ ] 네이버 서치어드바이저 등록, `sitemap.xml`과 `rss.xml` 제출, Google Search Console도 동일 ([seo.md](seo.md))
-- [ ] OG 미리보기: 카카오톡 공유 디버거(주소 확인 필요: https://developers.kakao.com/tool/debugger/sharing), Slack에 링크 붙여넣기, 필요하면 Facebook 공유 디버거. 글 URL로 제목·설명과 기본 공유 이미지(`og-default.png`)가 보이는지 확인. 이전 미리보기가 캐시돼 있으면 디버거에서 "캐시 초기화"를 한다. 2026-12-08 색상 개편으로 `og-default.png`와 파비콘이 녹색으로 바뀌었으니, 이 병합 뒤에는 캐시 초기화를 꼭 한다(브라우저 탭 아이콘도 캐시돼 하루쯤 옛 색으로 보일 수 있다).
+- [ ] OG 미리보기: 카카오톡 공유 디버거(주소 확인 필요: https://developers.kakao.com/tool/debugger/sharing), Slack에 링크 붙여넣기, 필요하면 Facebook 공유 디버거. 글 URL로 제목·설명과 기본 공유 이미지(`og-default.png`)가 보이는지 확인. 이전 미리보기가 캐시돼 있으면 디버거에서 "캐시 초기화"를 한다. 시안 A(2026-12-13)로 `og-default.png`와 파비콘이 새 로고·팔레트로 바뀌었으니, 이 변경이 운영에 나간 뒤에는 캐시 초기화를 꼭 한다(브라우저 탭 아이콘도 캐시돼 하루쯤 옛 모양으로 보일 수 있다).
 
 ## 4. 캐시
 - [ ] 엣지 캐시는 Workers Cache API 래퍼(`functions/_lib/cache.js`)다. `s-maxage`만으로는 Function 응답이 캐시되지 않는다. TTL은 200/301 600초, 404 60초, 5xx/405/400/`no-store`는 저장하지 않는다.
@@ -65,7 +65,7 @@ for p in / /tech /essays /nope /categories/tech /sitemap.xml /rss.xml /robots.tx
 - 롤백해도 DB 내용은 그대로다. 옛 프론트가 새 DB 구조(섹션 슬러그, 새 샘플 글)에서 어떻게 보이는지는 별도로 확인한다.
 
 ## 6. 알려진 사항
-- 파비콘은 펜촉(사유를 적는다) 아이콘이다: `public/favicon.svg`(OS 다크 모드에 따라 색이 바뀜), `favicon.ico`(32px), `apple-touch-icon.png`(180px). 색은 `DESIGN.md`의 accent 값을 SVG에 직접 적었다(SVG는 CSS 변수를 쓸 수 없음). accent를 바꾸면 SVG를 고치고 ico/png를 다시 만든다(`docs/dev.md` 파비콘 절). 홈 화면 추가용 192/512 PNG와 manifest는 만들지 않았다.
+- 파비콘은 시안 A 로고(남색 둥근 사각형 안 막대 세 줄)다: `public/favicon.svg`(OS 다크 모드에 따라 사각형 색이 바뀜), `favicon.ico`(32px), `apple-touch-icon.png`(180px). 색은 `DESIGN.md`의 값을 SVG에 직접 적었다(SVG는 CSS 변수를 쓸 수 없음). 로고 색을 바꾸면 SVG를 고치고 ico/png를 다시 만든다(`docs/dev.md` 파비콘 절). 홈 화면 추가용 192/512 PNG와 manifest는 만들지 않았다.
 - 기술 샘플 글(`sample-android-auth`)의 일반 링크 텍스트 "링크"는 Lighthouse SEO 감점 원인이다(콘텐츠 문제, [seo.md](seo.md) 6절). 샘플 글을 지우면 사라진다.
 
 ## 7. 권장(사용자 결정): `app_reader` 비밀번호 교체
