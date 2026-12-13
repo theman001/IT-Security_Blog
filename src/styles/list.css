@@ -175,16 +175,11 @@
   opacity: 0.75;
 }
 
-/* entries: one rule above the list, one below each entry */
+/* entries: 시안 A cards (cards.css), 15px apart */
 .list-rows {
-  border-top: var(--rule);
-}
-.list-rows:empty {
-  border-top: 0;
-}
-.list-rows .post-entry {
-  border-top: 0;
-  border-bottom: var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3-75);
 }
 .list-rows .post-entry__meta {
   flex-wrap: wrap;

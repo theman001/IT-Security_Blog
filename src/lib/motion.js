@@ -72,19 +72,3 @@ export function spinIcon(el) {
   if (!el || reduced()) return;
   loadAnime().then((A) => A?.animate(el, { rotate: [-90, 0], opacity: [0, 1], duration: ms('--duration-spin'), ease: 'outBack' }));
 }
-
-/** Slide an underline bar under `tab` (filter tabs). `instant` skips the animation (first layout, resize). */
-export function slideBar(bar, tab, instant = false) {
-  if (!bar || !tab) return;
-  const x = `${tab.offsetLeft}px`;
-  const w = `${tab.offsetWidth}px`;
-  if (instant || reduced()) {
-    bar.style.transform = `translateX(${x})`;
-    bar.style.width = w;
-    return;
-  }
-  loadAnime().then((A) => {
-    if (A) A.animate(bar, { translateX: x, width: w, duration: ms('--duration-enter'), ease: 'outExpo' });
-    else slideBar(bar, tab, true);
-  });
-}

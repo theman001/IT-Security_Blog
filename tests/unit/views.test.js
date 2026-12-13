@@ -42,6 +42,26 @@ test('feedHtml groups consecutive posts by date; moreHtml shows the button only 
   assert.equal(moreHtml(null), '');
 });
 
+test('home cards: Korean category trail from the categories list; tab counts and the 더 보기 count', async () => {
+  const { homeModel, remainingOf, moreHtml, feedHtml, HOME_LIMIT } = await import('../../src/lib/home-view.js');
+  const { catTrail } = await import('../../src/components/post-card.js');
+  const cat = (path, name, totalPostCount = 0) => ({ path, name, depth: path.split('/').length, totalPostCount });
+  const categories = [cat('tech', '기술', 30), cat('tech/security', '보안', 27), cat('tech/security/mitre', 'MITRE <ATT&CK>', 5), cat('trends/ai', 'AI', 12)];
+  const p = post('tech/security/mitre/a', { categoryPath: 'tech/security/mitre', categoryName: 'MITRE <ATT&CK>' });
+  const m = homeModel({ essays: [], recent: [p], tech: [p], trends: [], briefings: [], categories });
+  assert.deepEqual(catTrail(p, m.nameOf), ['보안', 'MITRE <ATT&CK>']);
+  assert.deepEqual(catTrail(p), ['MITRE <ATT&CK>']); // no list: the leaf only
+  assert.deepEqual(catTrail(post('tech/x', { categoryPath: 'tech', categoryName: '기술' }), m.nameOf), []); // section root: no trail
+  assert.ok(feedHtml([p], 'all', m.nameOf).includes('보안 › MITRE &lt;ATT&amp;CK&gt;'));
+  assert.deepEqual(m.totals, { tech: 30, trends: 12, essays: 0, all: 42 }); // a root row wins, else the sum of depth-2 rows
+  assert.equal(remainingOf(m, 'all', HOME_LIMIT), 22);
+  const full = Array.from({ length: HOME_LIMIT }, (_, i) => post(`p${i}`));
+  assert.ok(moreHtml(full, false, 22).includes('이전 글 더 보기 (22개)'));
+  assert.ok(moreHtml(full, false, 0).includes('home-end'));
+  assert.equal(remainingOf(homeModel({ essays: [], recent: [], tech: [], trends: [], briefings: [] }), 'all', 3), null);
+  assert.ok(moreHtml(full, false, null).includes('이전 글 더 보기</button>'));
+});
+
 test('dates: display forms without local-time shifts', async () => {
   const { shortDate, dotDate, monthDay, longDate, weekday } = await import('../../src/lib/dates.js');
   assert.equal(shortDate('2026-01-05'), '01.05');

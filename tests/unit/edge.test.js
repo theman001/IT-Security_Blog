@@ -138,7 +138,7 @@ test('catch-all: about/privacy/contact prerender the body (one h1, mail placehol
   const home = (await handleCatchAll(mk('/'), deps(fakeDb()))).rewrite.main;
   assert.equal(home.match(/<h1\b/g).length, 1);
   // prerendered markup: the h1 leads it; only the tagline shows, the site name is visually hidden but still its text
-  assert.ok(home.startsWith('<div class="home-hero">\n  <h1 class="home-hero__title"><span class="home-sr">TheMan의 Patch Notes: </span>기술을 읽고, 생각을 적는다</h1>'));
+  assert.ok(home.startsWith('<div class="home-hero">\n  <div class="home-hero__text">\n    <p class="home-hero__eyebrow">IT · AI · SECURITY</p>\n    <h1 class="home-hero__title"><span class="home-sr">TheMan의 Patch Notes: </span>기술을 읽고, <br><span class="home-hero__hl">생각을 적는다</span></h1>'));
   const h1 = { '/about/': 'About', '/privacy': '개인정보처리방침', '/contact': '문의하기' };
   for (const [p, title] of Object.entries(h1)) {
     const main = (await handleCatchAll(mk(p), deps(fakeDb()))).rewrite.main;
@@ -399,7 +399,7 @@ test('home: main has the shared markup with post links and #home-data (escaped)'
   const json = main.match(/<script type="application\/json" id="home-data">(.*?)<\/script>/s)[1];
   assert.ok(!json.includes('<'));
   const data = JSON.parse(json);
-  assert.deepEqual(Object.keys(data).sort(), ['briefings', 'essays', 'recent', 'tech', 'trends']);
+  assert.deepEqual(Object.keys(data).sort(), ['briefings', 'categories', 'essays', 'recent', 'tech', 'trends']);
   assert.equal(data.essays[0].title, 'T<1>"');
   assert.deepEqual(data.briefings, [{ date: '2026-01-03' }]);
   assert.equal(r.headers.get('cache-control'), 'public, max-age=0, s-maxage=600, stale-while-revalidate=60');

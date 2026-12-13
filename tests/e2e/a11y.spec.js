@@ -31,12 +31,12 @@ test('keyboard: Enter on a post card link navigates and moves focus to #main wit
   await page.goto('/');
   await expect(page.locator('.home-feature')).toBeVisible();
   await page.locator('.theme-toggle').focus();
-  for (let i = 0; i < 12 && !(await activeIs(page, '.home-feature__title')); i++) await page.keyboard.press('Tab');
-  expect(await activeIs(page, '.home-feature__title')).toBe(true);
+  for (let i = 0; i < 12 && !(await activeIs(page, '.home-feature__title a')); i++) await page.keyboard.press('Tab');
+  expect(await activeIs(page, '.home-feature__title a')).toBe(true);
   await page.keyboard.press('Shift+Tab');
-  expect(await activeIs(page, '.home-feature__title')).toBe(false);
+  expect(await activeIs(page, '.home-feature__title a')).toBe(false);
   await page.keyboard.press('Tab');
-  expect(await activeIs(page, '.home-feature__title')).toBe(true);
+  expect(await activeIs(page, '.home-feature__title a')).toBe(true);
   const marker = await page.evaluate(() => (window.__same = 1));
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(postHref(site.lead.slug));
@@ -79,7 +79,7 @@ test('keyboard: focused links, buttons, chips and summaries show a visible outli
   };
   await page.goto('/');
   await expect(page.locator('.home-feature')).toBeVisible();
-  await expectRing('.home-feature__title');
+  await expectRing('.home-feature__title a');
   await expectRing('.site-header__nav a');
   await expectRing('.theme-toggle');
   await page.goto('/categories/tech/security');

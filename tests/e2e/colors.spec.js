@@ -29,16 +29,18 @@ test('links are the sky link color and the focus ring is sky on every page (no s
   }
 });
 
-test('home feed names each post\'s section in Korean, in that section\'s color; no slug path', async ({ page }) => {
+test('home feed names each post\'s section in Korean on that section\'s tag colors; no slug path', async ({ page }) => {
   await mockSite(page);
   await page.goto('/');
-  const names = page.locator('.post-entry__sec');
+  const names = page.locator('.home-feed .sec-tag');
   await expect(names.first()).toBeVisible();
   expect(await names.count()).toBeGreaterThan(3);
+  const token = (v) => page.evaluate((v) => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, v);
   for (const s of ['tech', 'trends', 'essays']) {
-    const name = page.locator(`.post-entry[data-section="${s}"] .post-entry__sec`).first();
+    const name = page.locator(`.post-entry[data-section="${s}"] .sec-tag`).first();
     await expect(name).toHaveText(LABEL[s]);
-    expect(await name.evaluate((el) => getComputedStyle(el).color)).toBe(await page.evaluate((v) => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, `--color-tag-${s}`));
+    expect(await name.evaluate((el) => getComputedStyle(el).color)).toBe(await token(`--color-tag-${s}`));
+    expect(await name.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(await token(`--color-tag-${s}-bg`));
   }
   await expect(page.locator('.post-entry__meta', { hasText: /\b(tech|trends|essays)\b/ })).toHaveCount(0);
 });

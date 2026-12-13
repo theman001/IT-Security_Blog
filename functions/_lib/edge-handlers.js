@@ -138,11 +138,12 @@ export const handleCatchAll = (ctx, deps) =>
       try {
         const db = deps.getDb(ctx.env);
         const posts = async (q) => (await listPosts(db, q)).items;
-        const [essays, recent, tech, trends, briefings] = await Promise.all([
+        // categories name the cards' category trail and count each tab (optional: without them the cards show the leaf name)
+        const [essays, recent, tech, trends, briefings, categories] = await Promise.all([
           posts(HOME_QUERIES.essays), posts(HOME_QUERIES.recent), posts(HOME_QUERIES.tech), posts(HOME_QUERIES.trends),
-          listBriefings(db, { limit: HOME_BRIEFINGS_LIMIT }),
+          listBriefings(db, { limit: HOME_BRIEFINGS_LIMIT }), listCategories(db).catch(() => null),
         ]);
-        const data = { essays, recent, tech, trends, briefings };
+        const data = { essays, recent, tech, trends, briefings, categories };
         return page(ctx, deps, meta, { mainHtml: homeHtml(homeModel(data)) + inlineData(data, 'home-data') });
       } catch (e) {
         return degraded(ctx, deps, meta, e, h1(`${SITE}: ${SITE_TAGLINE}`, 'home-sr'));

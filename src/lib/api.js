@@ -98,14 +98,15 @@ export async function getHomeData() {
   inlineHome = null;
   if (data) return data;
   const items = (p) => p.then((r) => r.items, () => null);
-  const [essays, recent, tech, trends, briefings] = await Promise.all([
+  const [essays, recent, tech, trends, briefings, categories] = await Promise.all([
     items(getPosts(HOME_QUERIES.essays)),
     items(getPosts(HOME_QUERIES.recent)),
     items(getPosts(HOME_QUERIES.tech)),
     items(getPosts(HOME_QUERIES.trends)),
     items(getBriefings({ limit: HOME_BRIEFINGS_LIMIT })),
+    items(getCategories()),
   ]);
-  return { essays, recent, tech, trends, briefings };
+  return { essays, recent, tech, trends, briefings, categories };
 }
 
 // -> { categories, posts }; the inline payload only counts for the same path and cursor
