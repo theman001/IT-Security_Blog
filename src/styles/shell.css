@@ -258,7 +258,7 @@ body {
   z-index: 30;
   width: 40%;
   height: var(--progress);
-  background: var(--color-accent);
+  background: var(--color-sky);
   pointer-events: none;
   animation: loading-line var(--duration-loading) var(--ease) infinite;
 }

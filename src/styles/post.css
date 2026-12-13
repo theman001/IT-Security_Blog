@@ -164,7 +164,7 @@
   right: 0;
   z-index: 20;
   height: var(--progress);
-  background: var(--color-accent);
+  background: var(--color-scarlet);
   transform: scaleX(0);
   transform-origin: 0 50%;
   pointer-events: none;
@@ -364,10 +364,6 @@
 }
 .post--essay .post-body {
   margin-top: var(--space-10);
-}
-.post--essay .reading-progress {
-  height: calc(2 * var(--hairline));
-  background: var(--color-fg);
 }
 .essay-end {
   margin-top: var(--space-16);

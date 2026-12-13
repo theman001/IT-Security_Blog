@@ -13,28 +13,20 @@ const tokenIn = (page, sel, token) =>
   }, token);
 const LABEL = { tech: '기술', trends: '동향', essays: '사유' };
 
-test('post pages take their section accent (links, focus ring); the current menu item is the foreground color; other pages keep the default', async ({ page }) => {
+test('links are the sky link color and the focus ring is sky on every page (no section accent); the current menu item is the foreground color', async ({ page }) => {
   const { tech, essay } = await mockSite(page);
-  await page.goto(postHref(tech.post.slug));
-  await expect(page.locator('.post-crumb a').first()).toBeVisible();
-  const base = await tokenIn(page, 'body', '--color-accent');
-  const techAccent = await tokenIn(page, 'body', '--accent-tech');
-  // v2 palette: the tech color is the default accent (DESIGN.md)
-  await expect(page.locator('.post-crumb a').first()).toHaveCSS('color', techAccent);
-  const fg = await tokenIn(page, 'body', '--color-fg');
-  await expect(page.locator('.site-header__nav a[aria-current="page"]')).toHaveCSS('color', fg);
-  await page.locator('.post-crumb a').first().focus();
-  await expect(page.locator('.post-crumb a').first()).toHaveCSS('outline-color', techAccent);
-
-  await page.goto(postHref(essay.post.slug));
-  await expect(page.locator('.article.essay')).toBeVisible();
-  const essayAccent = await tokenIn(page, 'body', '--accent-essays');
-  expect(await tokenIn(page, '.post', '--color-accent')).toBe(essayAccent);
-  await expect(page.locator('.site-header__nav a[aria-current="page"]')).toHaveCSS('color', fg);
-
-  await page.goto('/');
-  await expect(page.locator('.home-feature__title')).toBeVisible();
-  expect(await tokenIn(page, '#main', '--color-accent')).toBe(base);
+  const link = async () => tokenIn(page, 'body', '--color-link');
+  for (const url of [postHref(tech.post.slug), postHref(essay.post.slug)]) {
+    await page.goto(url);
+    await expect(page.locator('.article p').first()).toBeVisible();
+    // the fixtures have no inline links: add one to the body (styles are what is under test)
+    await page.locator('.article p').first().evaluate((p) => p.insertAdjacentHTML('beforeend', ' <a id="probe-link" href="/tech">링크</a>'));
+    const a = page.locator('#probe-link');
+    await expect(a).toHaveCSS('color', await link());
+    await a.focus();
+    await expect(a).toHaveCSS('outline-color', await tokenIn(page, 'body', '--color-sky'));
+    await expect(page.locator('.site-header__nav a[aria-current="page"]')).toHaveCSS('color', await tokenIn(page, 'body', '--color-fg'));
+  }
 });
 
 test('home feed names each post\'s section in Korean, in that section\'s color; no slug path', async ({ page }) => {
@@ -46,7 +38,7 @@ test('home feed names each post\'s section in Korean, in that section\'s color; 
   for (const s of ['tech', 'trends', 'essays']) {
     const name = page.locator(`.post-entry[data-section="${s}"] .post-entry__sec`).first();
     await expect(name).toHaveText(LABEL[s]);
-    expect(await name.evaluate((el) => getComputedStyle(el).color)).toBe(await page.evaluate((v) => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, `--accent-${s}`));
+    expect(await name.evaluate((el) => getComputedStyle(el).color)).toBe(await page.evaluate((v) => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, `--color-tag-${s}`));
   }
   await expect(page.locator('.post-entry__meta', { hasText: /\b(tech|trends|essays)\b/ })).toHaveCount(0);
 });

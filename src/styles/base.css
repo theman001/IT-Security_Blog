@@ -49,7 +49,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 ::selection {
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--color-sky) 22%, transparent);
 }
 
 h1,
@@ -84,7 +84,7 @@ pre {
 }
 
 a {
-  color: var(--color-accent);
+  color: var(--color-link);
   text-decoration: underline;
   text-underline-offset: var(--space-1);
   text-decoration-thickness: 0.06em;

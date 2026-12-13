@@ -139,13 +139,13 @@
   background: var(--section-color);
 }
 .static-page li:has(> p > strong > a[href="/tech"]) {
-  --section-color: var(--accent-tech);
+  --section-color: var(--color-tag-tech);
 }
 .static-page li:has(> p > strong > a[href="/trends"]) {
-  --section-color: var(--accent-trends);
+  --section-color: var(--color-tag-trends);
 }
 .static-page li:has(> p > strong > a[href="/essays"]) {
-  --section-color: var(--accent-essays);
+  --section-color: var(--color-tag-essays);
 }
 .static-page li:has(> p > strong > a[href="/essays"])::before {
   background: transparent;

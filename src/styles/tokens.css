@@ -1,26 +1,48 @@
 /* Design tokens. Source of truth: DESIGN.md. Only this file may contain raw px/color values. */
 
+/* 시안 A palette (owner spec 2026-12-13): Cloud White paper, navy ink, Skyblue for what can be pressed, Scarlet for
+   "here / the key point". Text pairs >= 4.5:1 except --color-link (owner's choice, DESIGN.md 1). */
 :root {
-  /* UI v2 palette (owner spec 2026-12-10, "khaki"): cream paper, dark forest ink. Every text pair >= 4.5:1. */
-  --color-bg: #FFFBEB;
-  --color-surface: #F8F0D2; /* selected item, cards, boxes, inline code */
-  --color-fg: #15370D; /* titles */
-  --color-body: #1E3F15; /* running text */
-  --color-fg-muted: #4C6448;
-  --color-border: #EEE4C4;
-  --color-border-strong: #E5CD82;
-  --color-accent: #2F5E27; /* links, current place, section marks only */
-  --color-on-accent: #FFFFFF;
+  --color-bg: #F8FAFC;
+  --color-card: #FFFFFF;
+  --color-fg: #0F172A; /* titles (ink) */
+  --color-body: #111827; /* running text */
+  --color-fg-muted: #334155;
+  --color-fg-faint: #475569;
+  --color-border: #E2E8F0; /* rules */
+  --color-card-border: #E2E8F0;
+  --color-border-strong: #CBD5E1; /* hover line */
+  --color-surface: #F1F5F9; /* soft fill: table heads, AI boxes */
+  --color-surface-2: #EEF2F7; /* inline code */
+  --color-link: #6CC0EE; /* sky text: links, paths, numbers (owner exception to 4.5:1) */
+  --color-btn: #1A73A8; /* filled buttons, white text */
+  --color-btn-hover: #155E8A;
+  --color-on-btn: #FFFFFF;
+  --color-sky: #2C99D6; /* decoration: header band, logo bar, arrows, focus ring */
+  --color-scarlet: #EB2F33; /* dots, lines, underlines, borders */
+  --color-scarlet-text: #D0262A; /* small scarlet text */
+  --color-scarlet-soft: #FDECEC; /* scarlet outline button hover */
+  --color-hl: #FFE16D; /* highlighter band */
+  --color-solid: #0F172A; /* selected cell */
+  --color-on-solid: #FFFFFF;
+  --color-on-solid-muted: #CBD5E1;
+  --color-logo-bg: #0F172A;
   --color-danger: #B3261E;
-  /* section colors: dots, section names, post-page accent ([data-accent] below) */
-  --accent-tech: #2F5E27;
-  --accent-trends: #7E6114;
-  --accent-essays: #15370D;
+  --color-crit: #B3261E; /* briefing severity >= 9.0 */
+  --color-high: #A15C00; /* >= 7.0 */
+  /* section tags: background / text (independent of the palette) */
+  --color-tag-tech-bg: #E5ECF6;
+  --color-tag-tech: #2B4068;
+  --color-tag-trends-bg: #DBEFE6;
+  --color-tag-trends: #0D3C2A;
+  --color-tag-essays-bg: #F4EAF5;
+  --color-tag-essays: #5A3D57;
   /* code blocks are dark in both themes (shared syntax colors: the theme-independent block below) */
-  --code-bg: #15370D;
-  --code-fg: #FFF2B4;
-  --code-comment: #A9B79F; /* language label, comments */
-  --code-rule: #24501A; /* lines inside a code block */
+  --code-bg: #0F172A;
+  --code-frame: #0F172A; /* 1px border: invisible in light, the card line in dark */
+  --code-fg: #E2E8F0;
+  --code-comment: #94A3B8; /* language label, comments */
+  --code-rule: #1E293B; /* lines inside a code block */
 
   /* typography (families only; self-hosted via npm font packages, src/styles/fonts.css, loaded after first render) */
   --font-body: "Pretendard Variable", Pretendard, system-ui, sans-serif;
@@ -127,13 +149,14 @@
 
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
-  --radius-lg: 0.625rem; /* boxes, cards, code blocks, tables */
+  --radius-lg: 0.875rem; /* 14px boxes, cards, code blocks, tables */
+  --radius-xl: 1rem; /* 16px large cards */
   --radius-pill: 999px;
 
   /* rules, focus, motion */
   /* scrollbars: derived from the theme colors, so light/dark follow automatically */
   --scrollbar-thumb: color-mix(in oklch, var(--color-fg-muted) 45%, transparent);
-  --scrollbar-thumb-hover: var(--color-accent);
+  --scrollbar-thumb-hover: var(--color-sky);
   --border: 1px solid var(--color-border);
   --border-strong: 1px solid var(--color-border-strong);
   --rule: 1px solid var(--color-border);
@@ -149,23 +172,44 @@
 }
 
 :root[data-theme="dark"] {
-  --color-bg: #1A1812;
-  --color-surface: #221F17;
-  --color-fg: #EDE6CC;
-  --color-body: #D9D2BA;
-  --color-fg-muted: #BAB399;
-  --color-border: #2D2A20;
-  --color-border-strong: #433F2F;
-  --color-accent: #A9CBA2;
-  --color-on-accent: #1A1812;
-  --color-danger: #F2837B;
-  --accent-tech: #A9CBA2;
-  --accent-trends: #D8C690;
-  --accent-essays: #EDE6CC;
-  --code-bg: #12110C;
-  --code-fg: #D9D2BA;
-  --code-comment: #9E987F;
-  --code-rule: #2A281E;
+  --color-bg: #0B1220;
+  --color-card: #111B2E;
+  --color-fg: #F1F5F9;
+  --color-body: #E2E8F0;
+  --color-fg-muted: #B4C0CF;
+  --color-fg-faint: #8D9BB0;
+  --color-border: #1E2A3F;
+  --color-card-border: #22304A;
+  --color-border-strong: #3B4D6B;
+  --color-surface: #16233A;
+  --color-surface-2: #1C2A44;
+  --color-link: #1A73A8;
+  --color-btn: #1A73A8;
+  --color-btn-hover: #155E8A;
+  --color-on-btn: #FFFFFF;
+  --color-sky: #2C99D6;
+  --color-scarlet: #EB2F33;
+  --color-scarlet-text: #FF7477;
+  --color-scarlet-soft: #3A1418;
+  --color-hl: #7A5F0A;
+  --color-solid: #E2E8F0;
+  --color-on-solid: #0B1220;
+  --color-on-solid-muted: #475569;
+  --color-logo-bg: #1A2742;
+  --color-danger: #FF7477;
+  --color-crit: #FF7477;
+  --color-high: #F2AE5C;
+  --color-tag-tech-bg: #1B2A47;
+  --color-tag-tech: #AFC8F2;
+  --color-tag-trends-bg: #123528;
+  --color-tag-trends: #8FE3C0;
+  --color-tag-essays-bg: #38223A;
+  --color-tag-essays: #EBBDE6;
+  --code-bg: #060B14;
+  --code-frame: #22304A;
+  --code-fg: #E2E8F0;
+  --code-comment: #94A3B8;
+  --code-rule: #1E293B;
 }
 
 /* narrow screens: 18px side padding */
@@ -178,60 +222,72 @@
 /* OS dark when no explicit theme is chosen */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-bg: #1A1812;
-    --color-surface: #221F17;
-    --color-fg: #EDE6CC;
-    --color-body: #D9D2BA;
-    --color-fg-muted: #BAB399;
-    --color-border: #2D2A20;
-    --color-border-strong: #433F2F;
-    --color-accent: #A9CBA2;
-    --color-on-accent: #1A1812;
-    --color-danger: #F2837B;
-    --accent-tech: #A9CBA2;
-    --accent-trends: #D8C690;
-    --accent-essays: #EDE6CC;
-    --code-bg: #12110C;
-    --code-fg: #D9D2BA;
-    --code-comment: #9E987F;
-    --code-rule: #2A281E;
+    --color-bg: #0B1220;
+    --color-card: #111B2E;
+    --color-fg: #F1F5F9;
+    --color-body: #E2E8F0;
+    --color-fg-muted: #B4C0CF;
+    --color-fg-faint: #8D9BB0;
+    --color-border: #1E2A3F;
+    --color-card-border: #22304A;
+    --color-border-strong: #3B4D6B;
+    --color-surface: #16233A;
+    --color-surface-2: #1C2A44;
+    --color-link: #1A73A8;
+    --color-btn: #1A73A8;
+    --color-btn-hover: #155E8A;
+    --color-on-btn: #FFFFFF;
+    --color-sky: #2C99D6;
+    --color-scarlet: #EB2F33;
+    --color-scarlet-text: #FF7477;
+    --color-scarlet-soft: #3A1418;
+    --color-hl: #7A5F0A;
+    --color-solid: #E2E8F0;
+    --color-on-solid: #0B1220;
+    --color-on-solid-muted: #475569;
+    --color-logo-bg: #1A2742;
+    --color-danger: #FF7477;
+    --color-crit: #FF7477;
+    --color-high: #F2AE5C;
+    --color-tag-tech-bg: #1B2A47;
+    --color-tag-tech: #AFC8F2;
+    --color-tag-trends-bg: #123528;
+    --color-tag-trends: #8FE3C0;
+    --color-tag-essays-bg: #38223A;
+    --color-tag-essays: #EBBDE6;
+    --code-bg: #060B14;
+    --code-frame: #22304A;
+    --code-fg: #E2E8F0;
+    --code-comment: #94A3B8;
+    --code-rule: #1E293B;
   }
 }
 
 /* Theme-independent colors: declared once, the same in light and dark. */
 :root {
-  --code-keyword: #A9CBA2;
-  --code-string: #E5CD82;
-  --code-punct: #D8CFA0;
+  --code-keyword: #6CC0EE;
+  --code-string: #FFE16D;
+  --code-punct: #CBD5E1;
   --code-border: 1px solid var(--code-rule);
-  --focus-ring-code: 2px solid var(--code-fg); /* on the code background the accent is too dark for a focus ring */
+  --color-feat-bg: #D0262A; /* "대표 글" badge, white text */
+  --color-feat: #FFFFFF;
+  --color-focus: var(--color-sky);
+  --focus-ring: 2px solid var(--color-focus);
+  --focus-ring-code: 2px solid var(--code-fg); /* on the code background */
 }
 
-/* Derived tokens: declared again on every [data-accent] element so they follow its section accent
-   (a custom property that uses var() resolves where it is declared, not where it is used). */
-:root,
-[data-accent] {
-  --color-focus: var(--color-accent);
-  --focus-ring: 2px solid var(--color-focus);
-}
-[data-accent="tech"] {
-  --color-accent: var(--accent-tech);
-}
-[data-accent="essays"] {
-  --color-accent: var(--accent-essays);
-}
-[data-accent="trends"] {
-  --color-accent: var(--accent-trends);
-}
-/* Section color for dots and section names ([data-section] on list items, crumbs, rows) */
+/* Section color for dots, names and tags ([data-section] on list items, crumbs, rows) */
 [data-section="tech"] {
-  --section-color: var(--accent-tech);
+  --section-color: var(--color-tag-tech);
+  --section-bg: var(--color-tag-tech-bg);
 }
 [data-section="trends"] {
-  --section-color: var(--accent-trends);
+  --section-color: var(--color-tag-trends);
+  --section-bg: var(--color-tag-trends-bg);
 }
 /* Essay titles (post page, list rows, home lead) */
 [data-section="essays"] {
-  --section-color: var(--accent-essays);
+  --section-color: var(--color-tag-essays);
+  --section-bg: var(--color-tag-essays-bg);
   --font-display: var(--font-essay);
 }

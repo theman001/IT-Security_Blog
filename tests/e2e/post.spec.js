@@ -110,9 +110,9 @@ test('essay layout: centered 640px column, ring + 사유, serif 42px title, "날
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('reading progress: a line scaled with the scroll, 3px accent on tech posts, 2px foreground on essays', async ({ page }) => {
+test('reading progress: a 3px scarlet line scaled with the scroll, on tech posts and essays', async ({ page }) => {
   await mockPost(page, [tech, essay]);
-  for (const [fx, h, color] of [[tech, '3px', '--color-accent'], [essay, '2px', '--color-fg']]) {
+  for (const [fx, h, color] of [[tech, '3px', '--color-scarlet'], [essay, '3px', '--color-scarlet']]) {
     await page.goto(href(fx.post.slug));
     const bar = page.locator('.reading-progress');
     const width = () => bar.evaluate((el) => el.getBoundingClientRect().width / innerWidth);

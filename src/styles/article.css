@@ -162,7 +162,7 @@
 }
 
 .article a {
-  color: var(--color-accent);
+  color: var(--color-link);
   text-decoration: underline;
   text-decoration-thickness: var(--hairline);
   text-underline-offset: var(--space-1);
@@ -261,7 +261,7 @@
   overflow: hidden;
   background: var(--code-bg);
   color: var(--code-fg);
-  border: var(--code-border);
+  border: var(--hairline) solid var(--code-frame); /* invisible in light, the card line in dark */
   border-radius: var(--radius-lg);
 }
 .code-block__bar {
@@ -397,7 +397,7 @@ nav[aria-label="이 글의 목차"] a:hover {
 nav[aria-label="이 글의 목차"] a[aria-current="true"] {
   color: var(--color-fg);
   font-weight: var(--weight-semibold);
-  border-left-color: var(--color-accent);
+  border-left-color: var(--color-scarlet);
 }
 @media (prefers-reduced-motion: reduce) {
   nav[aria-label="이 글의 목차"] a,
@@ -418,7 +418,7 @@ nav[aria-label="이 글의 목차"] a[aria-current="true"] {
   overflow-wrap: anywhere;
 }
 .article a.link-card:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-sky);
 }
 .link-card__host {
   display: block;
@@ -426,7 +426,7 @@ nav[aria-label="이 글의 목차"] a[aria-current="true"] {
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   letter-spacing: var(--tracking-label);
-  color: var(--color-accent);
+  color: var(--color-link);
 }
 .link-card__title {
   display: block;
@@ -458,7 +458,7 @@ nav[aria-label="이 글의 목차"] a[aria-current="true"] {
   overflow: hidden;
 }
 .video-embed:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-sky);
 }
 .article a.video-embed__play {
   position: relative;
@@ -488,13 +488,13 @@ nav[aria-label="이 글의 목차"] a[aria-current="true"] {
   height: var(--space-12);
   margin-block: auto;
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--color-btn);
 }
 .video-embed__icon::after {
   content: "";
   position: absolute;
   inset: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-  background: var(--color-on-accent);
+  background: var(--color-on-btn);
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .video-embed__caption {
@@ -568,7 +568,7 @@ nav[aria-label="이 글의 목차"] a[aria-current="true"] {
   cursor: pointer;
 }
 .image-zoom__close:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-sky);
 }
 
 /* no layout shift: a link card waiting for its metadata keeps the room of a title + two description lines */
