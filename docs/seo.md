@@ -88,6 +88,8 @@ LLM 크롤러용 안내 파일은 아직 없다. 추가하려면 `public/llms.tx
 
 2026-12-10 UI v2 미리보기(배포 bf24f0c, 모바일 기본 설정, 2회): 홈 95/99, `/tech` 99/94, `/trends` 99/99, `/essays` 100/100, `/briefing` 94/95, `/about` 100/100, 기술 글 100/99, 사유 글 97/99, 동향 글 96/98. TBT 10~280ms, LCP 0.9~1.3s, CLS 0~0.02. 접근성 100(브리핑만 96: 화면 밖으로 건너뛴 취약점 공급사 목록이 작은 추정 높이 밖으로 넘쳐 푸터 링크와 겹친 것으로 계산된 target-size, cac7d98에서 목록 줄 수로 추정 높이를 정해 로컬 100), 권장사항 100, SEO 66/69(미리보기 noindex).
 
+수정 배포(64fa613) 뒤 `/briefing` 5회(엣지 캐시를 피하려고 `?v=` 쿼리): 접근성 100(5회 모두), 성능 92/96/84/91/95(중앙값 92, TBT 210~620ms), LCP 1.0~1.5s, CLS 0~0.014.
+
 재측정 (Lighthouse 기본값이 모바일 에뮬레이션 + 스로틀링):
 ```bash
 npx lighthouse "https://<URL>/" --only-categories=performance,accessibility,best-practices,seo \
