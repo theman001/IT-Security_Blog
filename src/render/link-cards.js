@@ -5,7 +5,7 @@ export function hydrateLinkCards(root) {
   const ctl = new AbortController();
   for (const a of root.querySelectorAll('a.link-card[data-preview]')) {
     fetch(`/api/link-preview?url=${encodeURIComponent(a.getAttribute('href'))}`, { signal: ctl.signal, headers: { accept: 'application/json' } })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => res.json().then((meta) => (res.ok ? meta : null))) // read an error's body too: unread, Chrome keeps the request open
       .then((meta) => {
         if (!meta) return;
         // textContent only: the values come from a third-party page

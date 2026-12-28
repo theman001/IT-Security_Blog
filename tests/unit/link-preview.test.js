@@ -62,23 +62,30 @@ test('referenced url -> 200 {title, description}; request is a plain GET with ma
   assert.doesNotMatch(JSON.stringify(seen[0].init.headers), /cookie|authorization/i);
 });
 
-test('redirects are re-validated: public hop followed, private/oversized chains -> 502', async () => {
+// 200, not 502: Cloudflare swaps a 5xx body for its own page, and a site that refuses us is no error of this API
+const emptyPreview = async (r) => {
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await r.json(), { title: '', description: '' });
+};
+
+test('redirects are re-validated: public hop followed, private/oversized chains -> an empty preview', async () => {
   const route = (map) => async (url) => map[url] ?? html('<title>end</title>');
   const redirect = (to) => new Response(null, { status: 302, headers: { location: to } });
   let r = await handleLinkPreview(ctx('https://example.org/a'), { ...db(), fetchImpl: route({ 'https://example.org/a': redirect('/b') }) });
   assert.deepEqual(await r.json(), { title: 'end', description: '' });
   r = await handleLinkPreview(ctx('https://example.org/a'), { ...db(), fetchImpl: route({ 'https://example.org/a': redirect('http://127.0.0.1/admin') }) });
-  assert.equal(r.status, 502);
+  await emptyPreview(r);
   r = await handleLinkPreview(ctx('https://example.org/a'), { ...db(), fetchImpl: route({ 'https://example.org/a': redirect('https://example.org/b'), 'https://example.org/b': redirect('https://example.org/c'),
     'https://example.org/c': redirect('https://example.org/d'), 'https://example.org/d': redirect('https://example.org/e') }) });
-  assert.equal(r.status, 502);
+  await emptyPreview(r);
 });
 
-test('upstream problems -> 502 (not cached); non-html, error status, timeout; db error -> 500', async () => {
+test('upstream problems (non-html, error status, timeout) -> an empty preview, not cached; db error -> 500', async () => {
   const same = (fetchImpl) => handleLinkPreview(ctx('https://example.org/x'), { ...db(), fetchImpl });
-  assert.equal((await same(async () => html('%PDF', 'application/pdf'))).status, 502);
-  assert.equal((await same(async () => html('<title>x</title>', 'text/html', 500))).status, 502);
-  assert.equal((await same(async () => { throw new DOMException('t', 'TimeoutError'); })).status, 502);
+  await emptyPreview(await same(async () => html('%PDF', 'application/pdf')));
+  await emptyPreview(await same(async () => html('<title>x</title>', 'text/html', 500)));
+  await emptyPreview(await same(async () => { throw new DOMException('t', 'TimeoutError'); }));
   const bad = await handleLinkPreview(ctx('https://example.org/x'), { getDb: () => ({ query: async () => { throw new Error('secret conn'); } }), fetchImpl: async () => html('') });
   assert.equal(bad.status, 500);
   assert.equal(bad.headers.get('cache-control'), 'no-store');

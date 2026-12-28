@@ -412,6 +412,15 @@ test('external link card in a post is filled from /api/link-preview (text only);
     if (u === url) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ title: '<img src=x onerror=alert(1)>메타 제목', description: '메타 설명 & 요약' }) });
     return route.fulfill({ status: 502, contentType: 'application/json', body: '{"error":{"code":"upstream_failed","message":"x"}}' });
   });
+  await page.addInitScript(() => {
+    const { fetch } = window;
+    window.previews = [];
+    window.fetch = async (...a) => {
+      const r = await fetch(...a);
+      if (String(a[0]).includes('/api/link-preview')) window.previews.push(r);
+      return r;
+    };
+  });
   await page.goto(href(essay.post.slug));
   const cards = page.locator('.article a.link-card');
   await expect(cards).toHaveCount(3);
@@ -422,6 +431,8 @@ test('external link card in a post is filled from /api/link-preview (text only);
   await expect(cards.nth(1).locator('.link-card__desc')).toHaveCount(0);
   await expect(cards.nth(2).locator('.link-card__title')).toHaveText('손으로 쓴 제목');
   expect(asked.sort()).toEqual([url, 'https://down.example.org/z'].sort()); // hand-written card is never looked up
+  // an unread error body leaves its request open in Chrome, so the page never goes idle
+  await expect.poll(() => page.evaluate(() => window.previews.map((r) => r.bodyUsed))).toEqual([true, true]);
 });
 
 test('youtube fence: only the thumbnail loads before click, no iframe; click swaps in a youtube-nocookie iframe; modified click and bad ids do not', async ({ page }) => {
