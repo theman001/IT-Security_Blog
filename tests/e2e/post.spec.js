@@ -558,6 +558,20 @@ test('long tech article: off-screen blocks skip layout (content-visibility) with
   expect((await cv('.article.essay > p'))[0]).toBe('visible'); // the reading-progress bar reads scrollHeight
 });
 
+test('long tech article: a closing list of links keeps its real height, so its rows never lie over the links below (target-size)', async ({ page }) => {
+  const text = Array.from({ length: 30 }, () => '화면 밖으로 밀어내는 문단이다.').join('\n\n');
+  const links = Array.from({ length: 12 }, (_, i) => `- [참고 자료 ${i + 1}](https://example.com/${i + 1})`).join('\n');
+  await mockPost(page, [clone(tech, { contentMd: `${text}\n\n${links}` })]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(href(tech.post.slug));
+  await expect(page.locator('.post-all a')).toBeAttached();
+  const [last, end] = await page.evaluate(() => [
+    [...document.querySelectorAll('.article a')].at(-1).getBoundingClientRect().bottom,
+    document.querySelector('.article').getBoundingClientRect().bottom,
+  ]);
+  expect(last).toBeLessThanOrEqual(end);
+});
+
 // Long Korean paragraphs, as in real posts, and webfonts that arrive after the jump, as on a real network: the swap
 // rewraps the text above the target, so it changes height.
 async function deepLinkBeforeFonts(page) {
