@@ -118,6 +118,11 @@ export default {
     const bar = root.querySelector('.reading-progress');
     if (bar) cleanups.push(mountProgress(bar));
     if (sectionOfSlug(data.post.slug) === 'essays') return; // essays have no table of contents
+    // for the height estimate of a block with links while it is skipped off screen (article.css); before the "#" links below
+    for (const b of article.querySelectorAll(':scope > :has([href])')) {
+      b.style.setProperty('--len', b.textContent.length);
+      b.style.setProperty('--rows', b.querySelectorAll('tr').length);
+    }
 
     const toc = buildToc(article);
     // "#" link on each heading, shown on hover, for mouse users only: hidden from screen readers and Tab, so a heading's
