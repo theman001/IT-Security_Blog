@@ -558,18 +558,22 @@ test('long tech article: off-screen blocks skip layout (content-visibility) with
   expect((await cv('.article.essay > p'))[0]).toBe('visible'); // the reading-progress bar reads scrollHeight
 });
 
-test('long tech article: a closing list of links keeps its real height, so its rows never lie over the links below (target-size)', async ({ page }) => {
+test('long tech article: blocks with links keep their real height off screen, so a link never lies over the next block (target-size)', async ({ page }) => {
   const text = Array.from({ length: 30 }, () => '화면 밖으로 밀어내는 문단이다.').join('\n\n');
-  const links = Array.from({ length: 12 }, (_, i) => `- [참고 자료 ${i + 1}](https://example.com/${i + 1})`).join('\n');
-  await mockPost(page, [clone(tech, { contentMd: `${text}\n\n${links}` })]);
+  const link = (i) => `[참고 자료 ${i + 1}](https://example.com/${i + 1})`;
+  const rows = Array.from({ length: 12 }, (_, i) => link(i));
+  const table = ['| 자료 | 설명 |', '|---|---|', ...rows.map((r) => `| ${r} | 설명 |`)].join('\n');
+  const long = `${'링크 앞에 놓인 긴 한국어 문장이다. '.repeat(20)}${link(0)}`;
+  await mockPost(page, [clone(tech, { contentMd: [text, table, long, '사이 문단이다.', rows.map((r) => `- ${r}`).join('\n')].join('\n\n') })]);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(href(tech.post.slug));
   await expect(page.locator('.post-all a')).toBeAttached();
-  const [last, end] = await page.evaluate(() => [
-    [...document.querySelectorAll('.article a')].at(-1).getBoundingClientRect().bottom,
-    document.querySelector('.article').getBoundingClientRect().bottom,
-  ]);
-  expect(last).toBeLessThanOrEqual(end);
+  const over = await page.evaluate(() =>
+    [...document.querySelectorAll('.article > *')].flatMap((b) => {
+      const links = b.querySelectorAll('[href]');
+      return links.length ? [[b.tagName, Math.max(0, Math.round([...links].at(-1).getBoundingClientRect().bottom - b.getBoundingClientRect().bottom))]] : [];
+    }));
+  expect(over).toEqual([['DIV', 0], ['P', 0], ['UL', 0]]); // the table, the long paragraph, the closing list
 });
 
 // Long Korean paragraphs, as in real posts, and webfonts that arrive after the jump, as on a real network: the swap

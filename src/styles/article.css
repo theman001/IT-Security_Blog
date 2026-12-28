@@ -67,10 +67,21 @@
   .article:not(.essay) > .b-sec > .b-items {
     content-visibility: visible;
   }
-  /* the last block renders: a post mostly ends with a long list of source links, and skipped at the estimate its rows
-     lay over the prev/next cards and the category link below (Lighthouse target-size) */
+  /* Links in a skipped block taller than its estimate lie over the links below it (Lighthouse target-size). So the last
+     block (mostly a long list of sources) renders, and any other block with links takes its estimate from its text length
+     (--len, post.js), on the long side: up to ~1.2px per character at 412px, half that from 641px; a table one line per
+     row (--rows) plus the wrapped text (measured on every post, 2026-12-28). Rendering all of them doubled the TBT of a
+     post with 19 such paragraphs. */
   .article:not(.essay) > :last-child {
     content-visibility: visible;
+  }
+  .article:not(.essay) > [style*='--len'] {
+    --len-unit: 0.045em;
+    contain-intrinsic-block-size: auto max(2 * var(--space-16), var(--len) * var(--len-unit));
+  }
+  .article:not(.essay) > .table-wrap[style*='--len'] {
+    --len-unit: 0.035em;
+    contain-intrinsic-block-size: auto calc(var(--rows) * var(--space-12) + var(--len) * var(--len-unit));
   }
   .article:not(.essay) > .b-sec > .b-items > .b-item {
     content-visibility: auto;
@@ -83,6 +94,12 @@
     contain-intrinsic-block-size: auto calc(var(--rows) * var(--space-12));
   }
   @media (max-width: 640px) {
+    .article:not(.essay) > [style*='--len'] {
+      --len-unit: 0.08em;
+    }
+    .article:not(.essay) > .table-wrap[style*='--len'] {
+      --len-unit: 0.12em;
+    }
     .article:not(.essay) > .b-sec > .b-vendors {
       contain-intrinsic-block-size: auto calc(var(--rows) * var(--space-14));
     }

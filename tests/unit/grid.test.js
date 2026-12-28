@@ -30,7 +30,7 @@ test('line heights go through --lh, which base.css rounds to 4px', () => {
 test('every custom property used in the styles is defined', () => {
   const all = files.map(read).join('\n');
   const defined = new Set([...all.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
-  defined.add('--rows'); // set by src/render/briefing-layout.js
+  defined.add('--rows').add('--len'); // set by src/render/briefing-layout.js and src/pages/post.js
   const missing = [...all.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]).filter((n) => !defined.has(n));
   assert.deepEqual([...new Set(missing)], []);
 });
