@@ -12,13 +12,13 @@
   font-size: var(--text-17);
 }
 .article.static-page > * + * {
-  margin-top: var(--space-3-5);
+  margin-top: var(--space-4);
 }
 .static-page h1,
 .nf h1 {
   font-size: var(--text-36);
   font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
+  --lh: var(--leading-tight);
   letter-spacing: var(--tracking-display);
   color: var(--color-fg);
 }
@@ -26,7 +26,7 @@
 .article.static-page > h1 + p {
   margin-top: var(--space-4);
   font-size: var(--text-19);
-  line-height: var(--leading-base);
+  --lh: var(--leading-base);
   color: var(--color-fg);
 }
 .static-page h1 + p strong {
@@ -36,7 +36,7 @@
 .article.static-page h2 {
   margin-top: var(--space-14);
   font-size: var(--text-21);
-  line-height: var(--leading-snug);
+  --lh: var(--leading-snug);
   letter-spacing: var(--tracking-heading);
 }
 @media (max-width: 640px) {
@@ -67,7 +67,7 @@
   margin: 0;
   padding: var(--space-4) var(--space-10) var(--space-4) var(--space-1);
   border-bottom: var(--rule);
-  line-height: var(--leading-normal);
+  --lh: var(--leading-normal);
 }
 .static-page ul:has(a[href="/tech"]) > li:hover,
 .static-page ul:has(a[href="/rss.xml"]) > li:hover {
@@ -96,7 +96,7 @@
 .static-page ul:has(a[href="/tech"]) > li:has(a:focus-visible),
 .static-page ul:has(a[href="/rss.xml"]) > li:has(a:focus-visible) {
   outline: var(--focus-ring);
-  outline-offset: calc(-1 * var(--space-0-5)); /* inside the row: the ring is not cut by the next row */
+  outline-offset: calc(-2 * var(--hairline)); /* inside the row: the ring is not cut by the next row */
 }
 .static-page ul:has(a[href="/tech"]) > li::after,
 .static-page ul:has(a[href="/rss.xml"]) > li::after {
@@ -104,9 +104,9 @@
   position: absolute;
   top: 50%;
   right: var(--space-2);
-  width: var(--space-4-5);
-  height: var(--space-4-5);
-  margin-top: calc(-1 * var(--space-4-5) / 2);
+  width: var(--space-4);
+  height: var(--space-4);
+  margin-top: calc(-1 * var(--space-4) / 2);
   background: var(--color-fg-muted);
   -webkit-mask: var(--icon-chevron) center / contain no-repeat;
   mask: var(--icon-chevron) center / contain no-repeat;
@@ -117,14 +117,14 @@
 }
 /* sections: a dot in the section color (essays: a ring); "기술 Tech" (English name muted), the description below */
 .static-page ul:has(a[href="/tech"]) > li {
-  padding-left: calc(var(--space-1) + var(--dot) + var(--space-3-5));
+  padding-left: calc(var(--space-1) + var(--dot) + var(--space-3));
   color: var(--color-fg-muted);
 }
 .static-page ul:has(a[href="/tech"]) > li > p {
   margin: 0;
 }
 .static-page ul:has(a[href="/tech"]) > li > p + p {
-  margin-top: var(--space-0-5);
+  margin-top: var(--space-1);
   font-size: var(--text-15);
 }
 .static-page ul:has(a[href="/tech"]) > li::before {
@@ -153,7 +153,7 @@
 }
 /* contacts: the bold label in a narrow column on the left */
 .static-page ul:has(a[href="/rss.xml"]) > li {
-  padding-left: calc(var(--space-1) + var(--space-18) + var(--space-3-5));
+  padding-left: calc(var(--space-1) + var(--space-18) + var(--space-3));
   color: var(--color-body);
 }
 .static-page ul:has(a[href="/rss.xml"]) > li > strong:first-child {
@@ -163,7 +163,7 @@
   width: var(--space-18);
   font-size: var(--text-14);
   font-weight: var(--weight-regular);
-  line-height: calc(var(--text-17) * var(--leading-normal)); /* one content line tall: the label sits on the first line */
+  line-height: var(--space-6); /* one content line tall: the label sits on the first line */
   color: var(--color-fg-muted);
 }
 /* the line under the contact rows */
@@ -177,14 +177,14 @@
 .page-error > p {
   margin-top: var(--space-4);
   font-size: var(--text-17);
-  line-height: var(--leading-base);
+  --lh: var(--leading-base);
   color: var(--color-fg-muted);
 }
 .page-error > p[role="alert"] {
   margin-top: 0;
   font-size: var(--text-21);
   font-weight: var(--weight-semibold);
-  line-height: var(--leading-snug);
+  --lh: var(--leading-snug);
   color: var(--color-fg);
   overflow-wrap: anywhere;
 }
@@ -197,7 +197,7 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--touch);
-  padding: 0 var(--space-5);
+  padding: 0 var(--space-6);
   border: var(--border-strong);
   border-radius: var(--radius-md);
   font-size: var(--text-15);
@@ -215,5 +215,5 @@
   margin-bottom: var(--space-3);
   font-size: var(--text-21);
   font-weight: var(--weight-bold);
-  line-height: var(--leading-snug);
+  --lh: var(--leading-snug);
 }

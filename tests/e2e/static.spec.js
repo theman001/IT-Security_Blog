@@ -164,7 +164,7 @@ test('footer: faint © 2026 ~ 2027 THEMAN on the left, About · 문의하기 · 
   for (const a of await links.all()) {
     await expect(a).toHaveCSS('color', await token('--color-fg'));
     await expect(a).toHaveCSS('font-weight', '600');
-    expect((await a.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    expect((await a.boundingBox()).height).toBeGreaterThanOrEqual(48);
   }
   const [cb, nb] = await Promise.all([copy.boundingBox(), page.locator('footer .site-footer__links').boundingBox()]);
   expect(cb.x + cb.width).toBeLessThan(nb.x); // copyright left, links right
@@ -187,7 +187,7 @@ test('header: 3px sky band, logo mark + name links home; menu 기술 · 동향 �
   await expect(page.locator('.site-header__nav a[aria-current]')).toHaveCount(0);
   await expect(page.locator('.site-header__name')).toHaveAttribute('href', '/');
   await expect(page.locator('.site-header__name svg.site-logo')).toHaveAttribute('aria-hidden', 'true');
-  expect((await page.locator('.site-header__name svg').boundingBox()).width).toBe(30);
+  expect((await page.locator('.site-header__name svg').boundingBox()).width).toBe(32);
   await expect(page.locator('header .support-widget')).toHaveCount(0);
   const token = (t) => page.evaluate((v) => { const p = document.createElement('i'); p.style.color = `var(${v})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }, t);
   await expect(page.locator('body > header')).toHaveCSS('border-top', `3px solid ${await token('--color-sky')}`);
@@ -207,8 +207,8 @@ test('theme toggle: icon (not text), follows the theme colors, swaps moon/sun', 
   await page.goto('/about');
   const btn = page.getByRole('button', { name: '다크 모드' });
   await expect(btn).toHaveText('');
-  // a 40px round button with a 1px card border inside a 44px hit area
-  expect((await btn.boundingBox()).width).toBe(44);
+  // a 40px round button with a 1px card border inside a 48px hit area
+  expect((await btn.boundingBox()).width).toBe(48);
   const circle = btn.locator('.theme-toggle__icon');
   expect((await circle.boundingBox()).width).toBe(40);
   await expect(circle).toHaveCSS('border-radius', '999px');
@@ -303,7 +303,7 @@ test('compact header (<= 640px): static, two rows, the four menu cells split the
     expect(g.cells).toHaveLength(4);
     for (const c of g.cells) {
       expect(Math.abs(c.w - g.w / 4), `cell width @${width}`).toBeLessThan(1);
-      expect(c.h).toBeGreaterThanOrEqual(44);
+      expect(c.h).toBeGreaterThanOrEqual(48);
       expect(c.tc).toBe('center');
     }
     expect(g.scroll, `nav clipped @${width}`).toBe(false);

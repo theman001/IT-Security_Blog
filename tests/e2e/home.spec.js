@@ -110,8 +110,8 @@ test('tabs filter the feed by section; the pressed pill is filled', async ({ pag
   const btn = await page.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--color-btn)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
   await expect.poll(() => fill('tech')).toBe(btn); // after the color transition
   expect(await fill('all')).not.toBe(btn);
-  // a 38px pill inside a 44px hit area
-  expect(await tab(page, 'tech').evaluate((el) => [el.getBoundingClientRect().height, parseFloat(getComputedStyle(el, '::before').height)])).toEqual([44, 38]);
+  // a 40px pill inside a 48px hit area
+  expect(await tab(page, 'tech').evaluate((el) => [el.getBoundingClientRect().height, parseFloat(getComputedStyle(el, '::before').height)])).toEqual([48, 40]);
   await tab(page, 'essays').click();
   await expect(entries(page)).toHaveCount(4);
   await tab(page, 'all').click();
@@ -276,7 +276,7 @@ test('long text does not overflow horizontally', async ({ page }) => {
   }
 });
 
-test('touch targets are at least 44px on mobile (an entry link counts its whole entry)', async ({ page }) => {
+test('touch targets are at least 48px on mobile (an entry link counts its whole entry)', async ({ page }) => {
   await mockPosts(page, normal);
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto('/');
@@ -284,7 +284,7 @@ test('touch targets are at least 44px on mobile (an entry link counts its whole 
   const small = await page.evaluate(() =>
     [...document.querySelectorAll('#main a, #main button')]
       .filter((a) => a.getClientRects().length)
-      .filter((a) => (a.closest('.post-entry') ?? a).getBoundingClientRect().height < 44 - 0.5)
+      .filter((a) => (a.closest('.post-entry') ?? a).getBoundingClientRect().height < 48 - 0.5)
       .map((a) => `${a.className} ${a.textContent.trim()}`),
   );
   expect(small).toEqual([]);
@@ -300,7 +300,7 @@ test('hero: two columns on wide screens (eyebrow = card top, buttons = briefing 
   expect(feature.x).toBeGreaterThan(intro.r); // the right column
   expect(eyebrow.y).toBe(feature.y);
   expect([btns.b, support.r]).toEqual([brief.b, intro.r]);
-  expect(brief.b - brief.y).toBe(52);
+  expect(brief.b - brief.y).toBe(56);
   await page.setViewportSize({ width: 860, height: 900 });
   const [btns2, feature2] = await Promise.all(['.home-hero__btns', '.home-feature'].map(box));
   expect(feature2.y).toBeGreaterThan(btns2.b); // under the buttons, full width

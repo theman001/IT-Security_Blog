@@ -11,15 +11,15 @@ const TOC = 'nav[aria-label="이 글의 목차"]';
 const clone = (fx, post, rest = {}) => ({ ...fx, ...rest, post: { ...fx.post, ...post } });
 const nextTech = clone(tech, { slug: 'tech/security/next&two', title: '다음 글 제목' });
 
-test('tech layout: 748px column, 17px body, sticky TOC column, progress line', async ({ page }) => {
+test('tech layout: 752px column, 17px body, sticky TOC column, progress line', async ({ page }) => {
   await mockPost(page, [tech]);
   await page.goto(href(tech.post.slug));
   await expect(page.locator('h1')).toHaveText(tech.post.title);
   const art = page.locator('.article');
   await expect(art).not.toHaveClass(/essay/);
-  expect(Math.round((await art.boundingBox()).width)).toBe(748); // the grid column at 1280px (under --post-width)
+  expect(Math.round((await art.boundingBox()).width)).toBe(752); // the grid column at 1280px (under --post-width)
   const f = await art.evaluate((el) => ({ fs: getComputedStyle(el).fontSize, lh: getComputedStyle(el).lineHeight, ff: getComputedStyle(el).fontFamily }));
-  expect(f).toMatchObject({ fs: '17px', lh: '32.3px' });
+  expect(f).toMatchObject({ fs: '17px', lh: '32px' });
   expect(f.ff).toContain('Pretendard');
   // 3 h2 + 1 h3 -> TOC; the 1280px viewport shows the sticky column (label, links, back to top), not the <details>
   const toc = page.locator(`.post-toc ${TOC}`);
@@ -78,7 +78,7 @@ test('fewer than 3 headings: no TOC, single column', async ({ page }) => {
   await expect(page.locator('details.post-toc-mobile')).toHaveCount(0);
 });
 
-test('essay layout: centered 720px column, ring + 사유, serif 44px title, "날짜 · N분" + short scarlet rule, serif 19px/2.0 body, centered bold pull quote, no TOC', async ({ page }) => {
+test('essay layout: centered 720px column, ring + 사유, serif 44px title, "날짜 · N분" + short scarlet rule, serif 19px/40px body, centered bold pull quote, no TOC', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await mockPost(page, [essay]);
   await page.goto(href(essay.post.slug));
@@ -95,9 +95,9 @@ test('essay layout: centered 720px column, ring + 사유, serif 44px title, "날
   expect(await h1.evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).textAlign, getComputedStyle(el).fontFamily])).toEqual(['44px', 'center', '"Gowun Batang", serif']);
   await expect(page.locator('.post-info')).toHaveText('2026년 11월 20일 · 7분');
   const rule = await page.locator('.post-head').evaluate((el) => { const s = getComputedStyle(el, '::after'); return [s.width, s.height, s.backgroundColor]; });
-  expect(rule).toEqual(['36px', '3px', 'rgb(235, 47, 51)']); // --color-scarlet #EB2F33
+  expect(rule).toEqual(['40px', '3px', 'rgb(235, 47, 51)']); // --color-scarlet #EB2F33
   const f = await art.evaluate((el) => ({ fs: getComputedStyle(el).fontSize, lh: getComputedStyle(el).lineHeight, ff: getComputedStyle(el).fontFamily }));
-  expect(f).toEqual({ fs: '19px', lh: '38px', ff: '"Gowun Batang", serif' });
+  expect(f).toEqual({ fs: '19px', lh: '40px', ff: '"Gowun Batang", serif' });
   await expect(page.locator(TOC)).toHaveCount(0);
   await expect(page.locator('details.post-toc-mobile')).toHaveCount(0);
   await expect(page.locator('.post-lead')).toHaveCount(0);
@@ -515,7 +515,7 @@ test('TOC: a sticky column right of the body from 981px, a collapsed <details> a
     const g = await page.evaluate(() => ({ head: document.querySelector('.post-head').getBoundingClientRect(), art: document.querySelector('.article').getBoundingClientRect(), toc: document.querySelector('.post-toc').getBoundingClientRect() }));
     expect(Math.abs(g.toc.top - g.head.top), `@${width}`).toBeLessThanOrEqual(1); // starts on the crumb row
     expect(g.toc.left).toBeGreaterThanOrEqual(g.art.right + 63); // 64px gap at least
-    expect(Math.round(g.toc.width)).toBe(260);
+    expect(Math.round(g.toc.width)).toBe(256);
   }
   await page.setViewportSize({ width: 980, height: 900 });
   await expect(page.locator('details.post-toc-mobile')).toBeVisible();
