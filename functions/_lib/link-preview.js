@@ -85,7 +85,9 @@ const decodeBody = (bytes, contentType) => {
   }
 };
 
-const upstream = () => fail(502, 'upstream_failed', 'Preview unavailable');
+// The site refused, timed out or sent no HTML: an empty preview (the card keeps its domain), not stored, so the next view
+// asks again. Not a 502: that is a console error on the page, and Cloudflare swaps its body for its own.
+const upstream = () => json({ title: '', description: '' }, { cache: 'none' });
 
 export async function handleLinkPreview({ request, env }, { getDb, fetchImpl = fetch }) {
   if (request.method !== 'GET') return fail(405, 'method_not_allowed', 'Only GET is supported', { headers: { Allow: 'GET' } });

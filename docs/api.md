@@ -91,8 +91,8 @@ Category = {
 ```
 `og:title`/`twitter:title`/`<title>`, `og:description`/`twitter:description`/`description` 순으로 읽고 공백을 정리해 제목 120자, 설명 200자로 줄인다(없으면 빈 문자열). 값은 제3자 텍스트이므로 클라이언트는 `textContent`로만 넣는다.
 - 남용(SSRF/오픈 프록시) 방지: ① `url`이 **공개된 글 본문에 문자 그대로 들어 있어야** 한다(`strpos(content_md, $1)`, 바인딩, 본문은 SELECT하지 않음), 없으면 404. ② `http(s)`만, IP 주소·`localhost`류·`user:pass@`·포트 지정·점 없는 호스트는 400. ③ 리다이렉트는 수동으로 최대 3번, 매 단계 ②를 다시 검사. ④ 타임아웃 5초, `text/html`만, 본문 앞 256KB만 읽음. ⑤ 쿠키·인증 헤더 없이 일반 GET.
-- 오류: 잘못된 url 400, 글에 없는 url 404, 상대 사이트 응답 실패/HTML 아님/타임아웃 502(`upstream_failed`, 저장 안 함), DB 오류 500. 클라이언트는 어떤 오류든 카드를 도메인+링크 그대로 둔다.
-- 캐시: 성공(200)은 엣지에 **24시간**(`ttl: 86400`) 저장, 404는 60초. 구현: `functions/_lib/link-preview.js`, `functions/api/link-preview.js`.
+- 오류: 잘못된 url 400, 글에 없는 url 404, DB 오류 500. 상대 사이트의 거부/응답 실패/HTML 아님/타임아웃은 오류가 아니라 빈 미리보기다: 200 `{ "title": "", "description": "" }`, `no-store`(저장 안 함). 클라이언트는 어떤 오류든 카드를 도메인+링크 그대로 둔다.
+- 캐시: 가져온 미리보기(200)는 엣지에 **24시간**(`ttl: 86400`) 저장, 404는 60초. 구현: `functions/_lib/link-preview.js`, `functions/api/link-preview.js`.
 
 ## `GET /api/briefings?limit=` · `GET /api/briefings/latest|YYYY-MM-DD`
 하루 한 번 올라오는 보안 브리핑(Neon `briefings` 테이블, `docs/sql/briefings.sql`). 목록과 상세 두 가지다.
