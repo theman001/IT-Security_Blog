@@ -67,6 +67,11 @@
   .article:not(.essay) > .b-sec > .b-items {
     content-visibility: visible;
   }
+  /* the last block renders: a post mostly ends with a long list of source links, and skipped at the estimate its rows
+     lay over the prev/next cards and the category link below (Lighthouse target-size) */
+  .article:not(.essay) > :last-child {
+    content-visibility: visible;
+  }
   .article:not(.essay) > .b-sec > .b-items > .b-item {
     content-visibility: auto;
     contain-intrinsic-block-size: auto calc(3 * var(--space-16));
