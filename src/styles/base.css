@@ -8,6 +8,21 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* 8-point grid, line heights: styles set the multiplier (--lh, inherited) and every element rounds its own line to 4px.
+   Browsers without round() use the plain multiplier. */
+*,
+*::before,
+*::after {
+  line-height: var(--lh);
+}
+@supports (line-height: round(1em, 1rem)) {
+  *,
+  *::before,
+  *::after {
+    line-height: round(var(--lh) * 1em, var(--space-1));
+  }
+}
+
 /* Scrollbars (page, code blocks, tables, nav): slim pill thumb, no track, accent on hover. */
 ::-webkit-scrollbar {
   width: var(--space-3);
@@ -43,7 +58,7 @@ body {
   color: var(--color-body);
   font-family: var(--font-body);
   font-size: var(--text-16);
-  line-height: var(--leading-base);
+  --lh: var(--leading-base);
   word-break: keep-all;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
@@ -60,7 +75,7 @@ h4 {
   color: var(--color-fg);
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
+  --lh: var(--leading-tight);
   letter-spacing: var(--tracking-title);
 }
 h1 { font-size: var(--text-3xl); }

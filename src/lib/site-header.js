@@ -18,7 +18,7 @@ const ICONS = `<span class="theme-toggle__icon"><svg class="theme-toggle__moon" 
 
 // Logo mark (시안 A): a rounded square with three left-aligned bars, sky 16 / cloud white 12 / scarlet 8 wide. The colors
 // come from shell.css (tokens); width/height hold its 30px box before CSS. Hidden from screen readers: the link name is the text.
-const LOGO = '<svg class="site-logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><rect class="site-logo__bg" width="32" height="32" rx="8"/><rect class="site-logo__b1" x="8" y="9" width="16" height="3" rx="1.5"/><rect class="site-logo__b2" x="8" y="14.5" width="12" height="3" rx="1.5"/><rect class="site-logo__b3" x="8" y="20" width="8" height="3" rx="1.5"/></svg>';
+const LOGO = '<svg class="site-logo" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><rect class="site-logo__bg" width="32" height="32" rx="8"/><rect class="site-logo__b1" x="8" y="9" width="16" height="3" rx="1.5"/><rect class="site-logo__b2" x="8" y="14.5" width="12" height="3" rx="1.5"/><rect class="site-logo__b3" x="8" y="20" width="8" height="3" rx="1.5"/></svg>';
 
 // /tech/..., /posts/tech/..., /categories/tech/... -> 'tech'; the home page has no segment ('')
 export const sectionOf = (pathname) => {

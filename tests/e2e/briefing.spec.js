@@ -129,7 +129,7 @@ test('daily format: summary cards, one card per area with its count, news lists,
   const list = vul.locator('.b-vendors').first();
   const rows = (await list.locator('.b-vendor').count()) + (await list.locator('.b-cve').count());
   expect(await list.evaluate((el) => el.style.getPropertyValue('--rows'))).toBe(String(rows));
-  expect(await list.evaluate((el) => getComputedStyle(el).containIntrinsicBlockSize)).toBe(`auto ${rows * 40}px`);
+  expect(await list.evaluate((el) => getComputedStyle(el).containIntrinsicBlockSize)).toBe(`auto ${rows * 48}px`);
   await expect(vul.locator('.b-ai__h')).toHaveText(['인사이트']);
 
   // ransomware: the table in a box, group chips

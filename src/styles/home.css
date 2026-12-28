@@ -10,7 +10,7 @@
 }
 .home-notice {
   margin: 0;
-  padding: var(--space-7) var(--space-6);
+  padding: var(--space-8) var(--space-6);
   background: var(--color-card);
   border: var(--hairline) dashed var(--color-card-border);
   border-radius: var(--radius-lg);
@@ -38,15 +38,15 @@
   font-family: var(--font-mono);
   font-size: var(--text-13);
   font-weight: var(--weight-medium);
-  line-height: 1;
+  --lh: var(--leading-heading);
   letter-spacing: var(--tracking-label);
   color: var(--color-link);
 }
 .home-hero__title {
-  margin: var(--space-3-5) 0 0;
+  margin: var(--space-4) 0 0;
   font-size: var(--text-54);
   font-weight: var(--weight-heavy);
-  line-height: var(--leading-display);
+  --lh: var(--leading-display);
   letter-spacing: var(--tracking-hero);
 }
 .home-hero__hl {
@@ -57,7 +57,7 @@
 .home-hero__intro {
   margin: var(--space-6) 0 0;
   font-size: var(--text-17);
-  line-height: var(--leading-relaxed);
+  --lh: var(--leading-relaxed);
   color: var(--color-body);
 }
 .home-hero__btns {
@@ -65,14 +65,14 @@
   padding-top: var(--space-8);
   display: flex;
   align-items: center;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
 }
 .btn {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   min-height: var(--btn-height);
-  padding: 0 var(--space-5-5);
+  padding: 0 var(--space-6);
   border: var(--hairline-thick) solid transparent;
   border-radius: var(--radius-pill);
   font-size: var(--text-15);
@@ -100,14 +100,14 @@
 .home-hero__side {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3-5);
+  gap: var(--space-4);
   min-width: 0;
 }
 
 /* featured essay card */
 .home-feature {
   flex: 1;
-  padding: var(--space-6-5) var(--space-7) var(--space-7);
+  padding: var(--space-6);
   background: var(--color-card);
   border: var(--hairline) solid var(--color-card-border);
   border-radius: var(--radius-xl);
@@ -122,13 +122,13 @@
 .home-feature__badge {
   display: inline-flex;
   align-items: center;
-  padding: var(--hairline) var(--space-2);
+  padding: 0 var(--space-2);
   border-radius: var(--radius-tag);
   background: var(--color-feat-bg);
   color: var(--color-feat);
   font-size: var(--text-13);
   font-weight: var(--weight-semibold);
-  line-height: var(--leading-tag);
+  --lh: var(--leading-loose);
   letter-spacing: var(--tracking-label);
 }
 .home-feature__date {
@@ -139,10 +139,10 @@
 }
 .home-feature__title {
   font-family: var(--font-body); /* sans like the design, also on essays (serif only on the essay page) */
-  margin: var(--space-3-5) 0 0;
+  margin: var(--space-4) 0 0;
   font-size: var(--text-25);
   font-weight: var(--weight-heavy);
-  line-height: var(--leading-tight);
+  --lh: var(--leading-tight);
   letter-spacing: var(--tracking-display);
 }
 .home-feature__title a {
@@ -158,7 +158,7 @@
 .home-feature__excerpt {
   margin: var(--space-3) 0 0;
   font-size: var(--text-15);
-  line-height: var(--leading-base);
+  --lh: var(--leading-base);
   color: var(--color-fg-muted);
 }
 .home-feature__more {
@@ -187,7 +187,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   min-height: var(--btn-height);
-  padding: 0 var(--space-5-5);
+  padding: 0 var(--space-6);
   background: var(--color-card);
   border: var(--hairline) solid var(--color-card-border);
   border-radius: var(--radius-lg);
@@ -210,8 +210,8 @@ a.home-brief:hover {
 }
 .home-brief__arrow {
   flex: none;
-  width: var(--text-18);
-  height: var(--text-18);
+  width: var(--space-4);
+  height: var(--space-4);
   fill: none;
   stroke: var(--color-sky);
   stroke-width: 2.4;
@@ -221,14 +221,14 @@ a.home-brief:hover {
 
 /* feed */
 .home-feed {
-  padding-top: var(--space-19);
+  padding-top: var(--space-20);
 }
 .home-feed__head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--space-5);
+  gap: var(--space-6);
 }
 .home-feed__eyebrow {
   margin: 0;
@@ -247,10 +247,10 @@ a.home-brief:hover {
   background: var(--color-scarlet);
 }
 .home-feed__title {
-  margin: var(--space-1-5) 0 0;
+  margin: var(--space-2) 0 0;
   font-size: var(--text-36);
   font-weight: var(--weight-heavy);
-  line-height: var(--leading-heading);
+  --lh: var(--leading-heading);
   letter-spacing: var(--tracking-section);
 }
 .home-feed__desc {
@@ -299,12 +299,12 @@ a.home-brief:hover {
   position: sticky;
   top: var(--sticky-top);
   margin: 0;
-  padding-top: var(--space-5);
+  padding-top: var(--space-6);
 }
 .home-day__date time {
   display: flex;
   flex-direction: column;
-  gap: var(--space-0-5);
+  gap: 0;
 }
 .home-day__md {
   font-family: var(--font-mono);
@@ -319,7 +319,7 @@ a.home-brief:hover {
 .home-day__posts {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3-75);
+  gap: var(--space-4);
   min-width: 0;
 }
 .home-more {
@@ -332,7 +332,7 @@ a.home-brief:hover {
   display: inline-flex;
   align-items: center;
   min-height: var(--space-12);
-  padding: 0 var(--space-5-5);
+  padding: 0 var(--space-6);
   border: var(--hairline-thick) solid var(--color-fg);
   border-radius: var(--radius-pill);
   background: transparent;
@@ -384,7 +384,7 @@ a.home-brief:hover {
   .home-tabs {
     display: none;
   }
-  /* touch targets: a one-line title and the read link are shorter than 44px */
+  /* touch targets: a one-line title and the read link are shorter than 48px */
   .home-feature__title a {
     display: block;
     min-height: var(--touch);
@@ -394,7 +394,7 @@ a.home-brief:hover {
   }
   .home-day {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--space-2-5);
+    row-gap: var(--space-2);
   }
   .home-day__date {
     position: static;

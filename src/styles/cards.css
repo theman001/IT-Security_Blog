@@ -2,7 +2,7 @@
 /* Card: the title link covers the whole card (::after); hover changes only the border to sky */
 .post-entry {
   position: relative;
-  padding: var(--space-5-5) var(--space-6) var(--space-6);
+  padding: var(--space-6);
   background: var(--color-card);
   border: var(--hairline) solid var(--color-card-border);
   border-radius: var(--radius-lg);
@@ -24,13 +24,13 @@
 .sec-tag {
   display: inline-flex;
   align-items: center;
-  padding: var(--hairline) var(--space-2);
+  padding: 0 var(--space-2);
   border-radius: var(--radius-tag);
   background: var(--section-bg);
   color: var(--section-color);
   font-size: var(--text-13);
   font-weight: var(--weight-semibold);
-  line-height: var(--leading-tag);
+  --lh: var(--leading-loose);
 }
 .post-entry__cat {
   min-width: 0;
@@ -49,10 +49,10 @@
 }
 .post-entry__title {
   font-family: var(--font-body); /* sans like the design, also on essays (serif only on the essay page) */
-  margin: var(--space-2-5) 0 0;
+  margin: var(--space-2) 0 0;
   font-size: var(--text-20);
   font-weight: var(--weight-heavy);
-  line-height: var(--leading-snug);
+  --lh: var(--leading-snug);
   letter-spacing: var(--tracking-heading);
 }
 .post-entry__link {
@@ -74,16 +74,16 @@
   overflow: hidden;
   overflow-wrap: anywhere;
   font-size: var(--text-15);
-  line-height: var(--leading-excerpt);
+  --lh: var(--leading-excerpt);
   color: var(--color-fg-muted);
 }
-/* pills: a 38px pill drawn inside a 44px hit area; the pressed/current fill is set by the page */
+/* pills: a 40px pill drawn inside a 48px hit area; the pressed/current fill is set by the page */
 .pill {
   position: relative;
   isolation: isolate;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-2);
   min-height: var(--touch);
   padding: 0 var(--space-4);
   border: 0;
@@ -116,7 +116,7 @@
 }
 @media (max-width: 640px) {
   .post-entry {
-    padding: var(--space-4-5) var(--space-4-5) var(--space-5);
+    padding: var(--space-4);
   }
   .post-entry__title {
     font-size: var(--text-18);

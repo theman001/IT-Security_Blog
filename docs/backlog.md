@@ -29,4 +29,4 @@
 ## 5. 검색 (보류, 2026-12-10 소유자 결정)
 - UI v2 디자인(`blog-ui-v2/`)의 헤더에는 테두리 있는 "검색" 버튼이 메뉴와 테마 버튼 사이에 있다. 기능이 없어 이번 개편에서는 넣지 않았다.
 - 만들 때 정할 것: 검색 범위(제목·설명·태그만 / 본문 포함), 방식(Function + SQL 바인딩 검색 / 목록 API로 받은 제목·요약을 브라우저에서 거르기), 한글 검색 품질(Postgres 전문 검색은 한글 형태소를 모른다: `ILIKE`나 `pg_trgm` 검토), 결과 화면의 URL(`/search?q=`는 `noindex`), 브리핑 포함 여부(항상 `noindex`라 제외 권장).
-- 지킬 것: DB는 SELECT 전용 역할, 값은 바인딩만, 본문(`content_md`)을 목록 응답에 싣지 않기(`blog-platform` 스킬 1), 결과의 DB 문자열은 `escapeHtml`/`textContent`, 헤더 버튼은 44px 누름 영역과 640px 이하 두 줄 헤더에 맞추기.
+- 지킬 것: DB는 SELECT 전용 역할, 값은 바인딩만, 본문(`content_md`)을 목록 응답에 싣지 않기(`blog-platform` 스킬 1), 결과의 DB 문자열은 `escapeHtml`/`textContent`, 헤더 버튼은 48px 누름 영역과 640px 이하 두 줄 헤더에 맞추기.
