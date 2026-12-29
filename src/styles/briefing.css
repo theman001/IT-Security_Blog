@@ -606,6 +606,13 @@
 .article .b-rw td:nth-child(4) {
   color: var(--color-fg-muted);
 }
+.b-rw mark {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-feat-bg);
+  color: var(--color-feat);
+  font-weight: var(--weight-bold);
+}
 
 /* prev/next: the cards of post.css, 16px under the last area; "오늘이 최신 브리핑이에요" in a dashed box */
 .briefing .post-nav {
