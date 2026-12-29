@@ -136,6 +136,7 @@ test('daily format: summary cards, one card per area with its count, news lists,
   const rw = secs.nth(4);
   await expect(rw.locator('.b-rw th')).toHaveText(['피해 조직', '그룹', '국가', '업종']);
   await expect(rw.locator('.b-rw td .b-chip')).toHaveText(['payload', 'akira']);
+  await expect(rw.locator('.b-rw td mark')).toHaveText(['KR']); // only Korean victims are highlighted
   await expect(rw.locator('.b-ai__h')).toHaveText(['주요 동향', '대응 권고']);
 
   // emoji leave headings, box labels and severity text

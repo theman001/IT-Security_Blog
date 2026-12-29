@@ -1,7 +1,7 @@
 // Rearranges a rendered briefing body (DOMPurify output, already in the page) into the 시안 A layout: one card <section> per
 // h2 with a count in the heading; news/notice lists as title + one-line summary + source chip; each AI analysis part in an
 // open box (its deeper headings and bold-only labels become subheads); vulnerability count chips, groups and CVE rows with
-// a level dot; the ransomware table with group chips. It only moves sanitized nodes and writes textContent: nothing is
+// a level dot; the ransomware table with group chips and KR marked. It only moves sanitized nodes and writes textContent: nothing is
 // parsed again. Each part is checked before anything moves; a part that does not look like the daily format stays as
 // rendered, and a body without h2 is left alone. Emoji come off headings, box labels and severity text.
 
@@ -230,6 +230,8 @@ function arrangeArea(nodes) {
         const chip = el('span', 'b-chip');
         chip.append(...cell.childNodes);
         cell.append(chip);
+        const country = tr.cells[2]; // Korean victims stand out
+        if (country?.textContent.trim() === 'KR') country.replaceChildren(el('mark', null, 'KR'));
       }
       info.rows = rows.length;
       info.groups = new Set(rows.map((tr) => tr.cells[1]?.textContent.trim()).filter(Boolean)).size;
